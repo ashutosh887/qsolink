@@ -11,7 +11,8 @@ type SendResult =
 interface LinkOptions {
   baud?: number; // bits per second, default 300
   dropRate?: number; // 0..1
-  fadeRate?: number; // 0..1
+  fadeRate?: number; // 0..1, chance a message fades regardless of length
+  fadePerByte?: number; // 0..1, chance per byte on air, so longer transmissions fade more often
   seed?: number;
 }
 
@@ -38,18 +39,21 @@ export class ThrottledLink implements Transport {
   private baud: number;
   private dropRate: number;
   private fadeRate: number;
+  private fadePerByte: number;
 
   constructor(opts: LinkOptions = {}) {
     this.baud = opts.baud ?? 300;
     this.dropRate = opts.dropRate ?? 0;
     this.fadeRate = opts.fadeRate ?? 0;
+    this.fadePerByte = opts.fadePerByte ?? 0;
     this.rand = rng(opts.seed ?? 1);
   }
 
   async send(payload: string): Promise<SendResult> {
     const bytes = new TextEncoder().encode(payload);
     if (this.rand() < this.dropRate) return { status: "dropped", ms: airtimeMs(bytes.length, this.baud) };
-    if (this.rand() < this.fadeRate && bytes.length > 1) {
+    const fade = 1 - (1 - this.fadeRate) * (1 - this.fadePerByte) ** bytes.length;
+    if (this.rand() < fade && bytes.length > 1) {
       const keep = 1 + Math.floor(this.rand() * (bytes.length - 1));
       const part = new TextDecoder().decode(bytes.slice(0, keep)).replace(/\uFFFD+$/, "");
       return { status: "cut", payload: part, ms: airtimeMs(keep, this.baud) };

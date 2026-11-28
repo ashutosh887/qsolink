@@ -10,7 +10,7 @@ export type Parsed =
 
 type Failure = { ok: false; ghost: string };
 
-// One valid example per template. A ghost line always ends with one of these.
+// One valid example per template, used as the KEY when a bad line cannot be repaired.
 export const EXAMPLES: Record<Template, string> = {
   WX: "WX:97035",
   POS: "POS:W1AW",
@@ -27,13 +27,13 @@ function isCallsign(s: string): boolean {
   return CALLSIGN.test(s);
 }
 
-export function ghost(reason: string, template: Template): string {
-  return `ERR:${reason} KEY:${EXAMPLES[template]}`;
+export function ghost(reason: string, template: Template, next: string = EXAMPLES[template]): string {
+  return `ERR:${reason} KEY:${next}`;
 }
 
 const NAMES: Template[] = ["WX", "POS", "EMAIL", "MSG", "HFAsk"];
 
-export function parse(line: string): Parsed | Failure {
+function parseStrict(line: string): Parsed | Failure {
   const raw = line.trim();
   const i = raw.indexOf(":");
   if (i < 0) return { ok: false, ghost: ghost("NO TEMPLATE", "WX") };
@@ -68,4 +68,32 @@ export function parse(line: string): Parsed | Failure {
     case "HFAsk":
       return rest.trim() ? { ok: true, template, question: rest.trim() } : { ok: false, ghost: ghost("MISSING FIELD", "HFAsk") };
   }
+}
+
+// A suggested line is only offered when it is short enough to fit a ghost reply on the slowest band.
+const MAX_REPAIR_BYTES = 160;
+
+// Common keying slips that can be fixed without guessing at content: wrong letter case in the
+// template name, a space instead of the first colon, or words keyed before the template name.
+function repairs(raw: string): { reason: string; line: string }[] {
+  const out: { reason: string; line: string }[] = [];
+  for (const name of NAMES) {
+    const m = raw.match(new RegExp(`(^|\\s)(${name})([:\\s])\\s*(.*)$`, "i"));
+    if (!m) continue;
+    const reason = m.index! > 0 || m[1] ? "EXTRA WORDS" : m[3] !== ":" ? "SEPARATOR" : m[2] !== name ? "CASE" : "";
+    if (reason) out.push({ reason, line: `${name}:${m[4].trim()}` });
+  }
+  return out;
+}
+
+// Parse one line. A failure carries one ghost line whose KEY is a line that parses: the operator's
+// own line repaired when the slip is mechanical, otherwise the template's example.
+export function parse(line: string): Parsed | Failure {
+  const strict = parseStrict(line);
+  if (strict.ok) return strict;
+  for (const fix of repairs(line.trim())) {
+    if (new TextEncoder().encode(fix.line).length > MAX_REPAIR_BYTES) continue;
+    if (parseStrict(fix.line).ok) return { ok: false, ghost: ghost(fix.reason, "WX", fix.line) };
+  }
+  return strict;
 }

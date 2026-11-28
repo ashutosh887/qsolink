@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fc from "fast-check";
 import { handle, finalize, type Agent } from "../src/gateway.ts";
 import { byteLength, budgetFor } from "../src/budget.ts";
-import { parse, EXAMPLES } from "../src/templates.ts";
+import { parse } from "../src/templates.ts";
 
 const CS = "K1ABC";
 const long: Agent = async () => "RAIN ".repeat(200);
@@ -31,13 +31,14 @@ test("P1/P2/P4: any string yields one reply within budget ending with the callsi
   }
 });
 
-test("P3: any malformed line gets exactly one ghost naming a valid template", async () => {
+test("P3: any malformed line gets exactly one ghost whose KEY line parses", async () => {
   await fc.assert(
     fc.asyncProperty(fc.string(), async (line) => {
       fc.pre(!parse(line).ok);
       const r = await handle(line, { agent: echo, callsign: CS });
       assert.match(r, /^ERR:/);
-      assert.ok(Object.values(EXAMPLES).some((e) => r.includes("KEY:" + e)), r);
+      const key = r.match(/ KEY:(.*) K1ABC$/)?.[1] ?? "";
+      assert.ok(parse(key).ok, r);
     }),
     { numRuns: 300 },
   );

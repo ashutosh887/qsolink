@@ -33,3 +33,16 @@ test("same seed gives the same outcomes", async () => {
   };
   assert.deepEqual(await run(), await run());
 });
+
+test("per-byte fading cuts long transmissions more often than short ones", async () => {
+  const rate = async (payload: string) => {
+    let cuts = 0;
+    for (let seed = 1; seed <= 2000; seed++) {
+      if ((await new ThrottledLink({ seed, fadePerByte: 0.001 }).send(payload)).status === "cut") cuts++;
+    }
+    return cuts / 2000;
+  };
+  const short = await rate("x".repeat(30));
+  const long = await rate("x".repeat(500));
+  assert.ok(long > short * 5, `short ${short} long ${long}`);
+});

@@ -5,15 +5,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Agent } from "./gateway.ts";
 import { weatherFor, positionFor } from "./weather.ts";
+import { hfaskAgent, staticSearch } from "./hfask.ts";
 
-// Baseline: raw data-source text, no model, no compression, no hooks. Used as "agent off" in the proof run.
+// Direct agent: answers from the data sources with no model. HFAsk uses the built-in topic table.
 export const directAgent: Agent = async (req) => {
   switch (req.template) {
     case "WX": return weatherFor(req.zip);
     case "POS": return positionFor(req.callsign, process.env.APRS_FI_KEY);
     case "EMAIL": return `QUEUED EMAIL TO ${req.to}`;
     case "MSG": return `QUEUED MSG TO ${req.callsign}`;
-    case "HFAsk": return null; // no model, no answer
+    case "HFAsk": return hfaskAgent(staticSearch)(req, "");
   }
 };
 

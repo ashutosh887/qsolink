@@ -20,6 +20,7 @@ export function hfaskAgent(search: Search, opts: { mode?: Mode; callsign?: strin
 }
 
 const TABLE: { keys: string[]; answer: string; url: string }[] = [
+  { keys: ["evac"], answer: "Evacuation: use the routes posted by county emergency management. Leave early. Take water, ID and medicine.", url: "https://www.ready.gov/evacuation" },
   { keys: ["tornado"], answer: "Tornado warning: go to shelter in the lowest floor, interior room, away from windows.", url: "https://www.weather.gov/safety/tornado" },
   { keys: ["flood"], answer: "Flash flood: move to higher ground. Never drive through a flooded road.", url: "https://www.weather.gov/safety/flood" },
   { keys: ["water", "drink"], answer: "No water safe? Boil water for one minute before drinking water.", url: "https://www.ready.gov/water" },
