@@ -8,4 +8,3 @@ inclusion: always
 - `test/` tests, one file per module.
 - `dict/` the published compression dictionary.
 - `.kiro/specs/` specs, `.kiro/steering/` rules, `.kiro/agents/` the runtime agent and its hooks, `.kiro/hooks/scripts/` the hook scripts. Runtime hooks stay in the agent file so they never fire in development sessions.
-- `notes/` is gitignored and holds private notes. Never reference it from code or public docs.
