@@ -1,0 +1,11 @@
+{
+  "name": "qsolink",
+  "version": "0.1.0",
+  "description": "One-shot gateway between HF radio operators and internet data, answered by a Kiro agent.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test --experimental-strip-types test/*.test.ts"
+  },
+  "engines": { "node": ">=22.6" }
+}
