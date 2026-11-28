@@ -6,7 +6,9 @@
   "license": "MIT",
   "scripts": {
     "start": "node --experimental-strip-types src/server.ts",
-    "test": "node --test --experimental-strip-types test/*.test.ts"
+    "test": "node --test --experimental-strip-types test/*.test.ts",
+    "proof": "node --experimental-strip-types proof/run.mjs",
+    "proof:gen": "node --experimental-strip-types proof/generate.mjs"
   },
   "engines": {
     "node": ">=22.6"

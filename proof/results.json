@@ -1,0 +1,331 @@
+{
+  "labels": {
+    "agent": "STUB. Offline deterministic agent; no model and no network were called.",
+    "link": "SIMULATED. ThrottledLink in-process; nothing transmitted on air.",
+    "baselineAgent": "directAgent from src/agents.ts with NOAA and aprs.fi replaced by stub text; no hooks, no compression, no budget fit, no ghost lines",
+    "qsolinkAgent": "handle() from src/gateway.ts with stub WX/POS/EMAIL/MSG text; HFAsk via src/hfask.ts hfaskAgent(staticSearch)"
+  },
+  "setup": {
+    "messages": 200,
+    "malformed": 30,
+    "runs": 5,
+    "seeds": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "link": {
+      "baud": 300,
+      "dropRate": 0.05,
+      "fadeRate": 0.08,
+      "perMessageSeed": "up = seed*100003 + 2*i, down = up + 1 (i = message index)"
+    },
+    "mode": "hf300",
+    "budgetBytes": 256,
+    "callsign": "N0CALL",
+    "definitions": {
+      "meanBytesPerRoundTrip": "uplink bytes keyed + downlink reply bytes sent, averaged over all 200 messages",
+      "validUsableShare": "valid lines whose single reply arrived intact and is not an error (no follow-up needed)",
+      "malformedGhostShare": "malformed lines whose single reply arrived intact and is exactly one ghost line naming a valid next line",
+      "repliesWithinBudgetShare": "replies sent whose size is <= 256 bytes",
+      "repliesEndWithCallsignShare": "replies sent that end with the station callsign (47 CFR 97.119(a))",
+      "sd": "sample standard deviation over runs"
+    }
+  },
+  "modes": {
+    "baseline": {
+      "stats": {
+        "meanBytesPerRoundTrip": {
+          "mean": 138.924,
+          "sd": 4.934291235831137
+        },
+        "meanAirtimeSecPerRoundTrip": {
+          "mean": 4.46645,
+          "sd": 0.18700646984128644
+        },
+        "validUsableShare": {
+          "mean": 0.6188235294117648,
+          "sd": 0.027084386901697257
+        },
+        "malformedGhostShare": {
+          "mean": 0,
+          "sd": 0
+        },
+        "repliesWithinBudgetShare": {
+          "mean": 0.7586441072693729,
+          "sd": 0.01275307889903706
+        },
+        "repliesEndWithCallsignShare": {
+          "mean": 0,
+          "sd": 0
+        },
+        "maxReplyBytes": {
+          "mean": 431.8,
+          "sd": 0.447213595499958
+        },
+        "validUsableByTemplate": {
+          "WX": {
+            "mean": 0.7470588235294118,
+            "sd": 0.07083290928701345
+          },
+          "POS": {
+            "mean": 0.788235294117647,
+            "sd": 0.06027618097623289
+          },
+          "EMAIL": {
+            "mean": 0.8,
+            "sd": 0.0565746590049157
+          },
+          "MSG": {
+            "mean": 0.7588235294117647,
+            "sd": 0.07021962580184304
+          },
+          "HFAsk": {
+            "mean": 0,
+            "sd": 0
+          }
+        }
+      },
+      "runs": [
+        {
+          "seed": 1,
+          "meanBytesPerRoundTrip": 131.63,
+          "meanAirtimeSecPerRoundTrip": 4.229185,
+          "validUsableShare": 0.5823529411764706,
+          "malformedGhostShare": 0,
+          "repliesWithinBudgetShare": 0.7631578947368421,
+          "repliesEndWithCallsignShare": 0,
+          "repliesSent": 114,
+          "maxReplyBytes": 432,
+          "validUsableByTemplate": {
+            "WX": 0.7058823529411765,
+            "POS": 0.7352941176470589,
+            "EMAIL": 0.8235294117647058,
+            "MSG": 0.6470588235294118,
+            "HFAsk": 0
+          }
+        },
+        {
+          "seed": 2,
+          "meanBytesPerRoundTrip": 142.795,
+          "meanAirtimeSecPerRoundTrip": 4.67336,
+          "validUsableShare": 0.6176470588235294,
+          "malformedGhostShare": 0,
+          "repliesWithinBudgetShare": 0.7377049180327869,
+          "repliesEndWithCallsignShare": 0,
+          "repliesSent": 122,
+          "maxReplyBytes": 431,
+          "validUsableByTemplate": {
+            "WX": 0.8235294117647058,
+            "POS": 0.7941176470588235,
+            "EMAIL": 0.7352941176470589,
+            "MSG": 0.7352941176470589,
+            "HFAsk": 0
+          }
+        },
+        {
+          "seed": 3,
+          "meanBytesPerRoundTrip": 136.305,
+          "meanAirtimeSecPerRoundTrip": 4.33401,
+          "validUsableShare": 0.6352941176470588,
+          "malformedGhostShare": 0,
+          "repliesWithinBudgetShare": 0.7723577235772358,
+          "repliesEndWithCallsignShare": 0,
+          "repliesSent": 123,
+          "maxReplyBytes": 432,
+          "validUsableByTemplate": {
+            "WX": 0.6764705882352942,
+            "POS": 0.7941176470588235,
+            "EMAIL": 0.8823529411764706,
+            "MSG": 0.8235294117647058,
+            "HFAsk": 0
+          }
+        },
+        {
+          "seed": 4,
+          "meanBytesPerRoundTrip": 143.375,
+          "meanAirtimeSecPerRoundTrip": 4.618515,
+          "validUsableShare": 0.6529411764705882,
+          "malformedGhostShare": 0,
+          "repliesWithinBudgetShare": 0.76,
+          "repliesEndWithCallsignShare": 0,
+          "repliesSent": 125,
+          "maxReplyBytes": 432,
+          "validUsableByTemplate": {
+            "WX": 0.8235294117647058,
+            "POS": 0.8823529411764706,
+            "EMAIL": 0.7647058823529411,
+            "MSG": 0.7941176470588235,
+            "HFAsk": 0
+          }
+        },
+        {
+          "seed": 5,
+          "meanBytesPerRoundTrip": 140.515,
+          "meanAirtimeSecPerRoundTrip": 4.477180000000001,
+          "validUsableShare": 0.6058823529411764,
+          "malformedGhostShare": 0,
+          "repliesWithinBudgetShare": 0.76,
+          "repliesEndWithCallsignShare": 0,
+          "repliesSent": 125,
+          "maxReplyBytes": 432,
+          "validUsableByTemplate": {
+            "WX": 0.7058823529411765,
+            "POS": 0.7352941176470589,
+            "EMAIL": 0.7941176470588235,
+            "MSG": 0.7941176470588235,
+            "HFAsk": 0
+          }
+        }
+      ]
+    },
+    "qsolink": {
+      "stats": {
+        "meanBytesPerRoundTrip": {
+          "mean": 196.32999999999998,
+          "sd": 5.030677141300158
+        },
+        "meanAirtimeSecPerRoundTrip": {
+          "mean": 6.276414,
+          "sd": 0.13932846359412707
+        },
+        "validUsableShare": {
+          "mean": 0.6623529411764706,
+          "sd": 0.02958770903519832
+        },
+        "malformedGhostShare": {
+          "mean": 0.74,
+          "sd": 0.06411794687223785
+        },
+        "repliesWithinBudgetShare": {
+          "mean": 1,
+          "sd": 0
+        },
+        "repliesEndWithCallsignShare": {
+          "mean": 1,
+          "sd": 0
+        },
+        "maxReplyBytes": {
+          "mean": 256,
+          "sd": 0
+        },
+        "validUsableByTemplate": {
+          "WX": {
+            "mean": 0.7470588235294118,
+            "sd": 0.07083290928701345
+          },
+          "POS": {
+            "mean": 0.788235294117647,
+            "sd": 0.06027618097623289
+          },
+          "EMAIL": {
+            "mean": 0.8,
+            "sd": 0.0565746590049157
+          },
+          "MSG": {
+            "mean": 0.7588235294117647,
+            "sd": 0.07021962580184304
+          },
+          "HFAsk": {
+            "mean": 0.21764705882352944,
+            "sd": 0.026306682088232815
+          }
+        }
+      },
+      "runs": [
+        {
+          "seed": 1,
+          "meanBytesPerRoundTrip": 187.99,
+          "meanAirtimeSecPerRoundTrip": 6.03212,
+          "validUsableShare": 0.6235294117647059,
+          "malformedGhostShare": 0.7333333333333333,
+          "repliesWithinBudgetShare": 1,
+          "repliesEndWithCallsignShare": 1,
+          "repliesSent": 179,
+          "maxReplyBytes": 256,
+          "validUsableByTemplate": {
+            "WX": 0.7058823529411765,
+            "POS": 0.7352941176470589,
+            "EMAIL": 0.8235294117647058,
+            "MSG": 0.6470588235294118,
+            "HFAsk": 0.20588235294117646
+          }
+        },
+        {
+          "seed": 2,
+          "meanBytesPerRoundTrip": 195.79,
+          "meanAirtimeSecPerRoundTrip": 6.29546,
+          "validUsableShare": 0.6529411764705882,
+          "malformedGhostShare": 0.6666666666666666,
+          "repliesWithinBudgetShare": 1,
+          "repliesEndWithCallsignShare": 1,
+          "repliesSent": 184,
+          "maxReplyBytes": 256,
+          "validUsableByTemplate": {
+            "WX": 0.8235294117647058,
+            "POS": 0.7941176470588235,
+            "EMAIL": 0.7352941176470589,
+            "MSG": 0.7352941176470589,
+            "HFAsk": 0.17647058823529413
+          }
+        },
+        {
+          "seed": 3,
+          "meanBytesPerRoundTrip": 197.57,
+          "meanAirtimeSecPerRoundTrip": 6.33162,
+          "validUsableShare": 0.6823529411764706,
+          "malformedGhostShare": 0.7,
+          "repliesWithinBudgetShare": 1,
+          "repliesEndWithCallsignShare": 1,
+          "repliesSent": 190,
+          "maxReplyBytes": 256,
+          "validUsableByTemplate": {
+            "WX": 0.6764705882352942,
+            "POS": 0.7941176470588235,
+            "EMAIL": 0.8823529411764706,
+            "MSG": 0.8235294117647058,
+            "HFAsk": 0.23529411764705882
+          }
+        },
+        {
+          "seed": 4,
+          "meanBytesPerRoundTrip": 199.575,
+          "meanAirtimeSecPerRoundTrip": 6.368595,
+          "validUsableShare": 0.7,
+          "malformedGhostShare": 0.8333333333333334,
+          "repliesWithinBudgetShare": 1,
+          "repliesEndWithCallsignShare": 1,
+          "repliesSent": 192,
+          "maxReplyBytes": 256,
+          "validUsableByTemplate": {
+            "WX": 0.8235294117647058,
+            "POS": 0.8823529411764706,
+            "EMAIL": 0.7647058823529411,
+            "MSG": 0.7941176470588235,
+            "HFAsk": 0.23529411764705882
+          }
+        },
+        {
+          "seed": 5,
+          "meanBytesPerRoundTrip": 200.725,
+          "meanAirtimeSecPerRoundTrip": 6.3542749999999995,
+          "validUsableShare": 0.6529411764705882,
+          "malformedGhostShare": 0.7666666666666667,
+          "repliesWithinBudgetShare": 1,
+          "repliesEndWithCallsignShare": 1,
+          "repliesSent": 194,
+          "maxReplyBytes": 256,
+          "validUsableByTemplate": {
+            "WX": 0.7058823529411765,
+            "POS": 0.7352941176470589,
+            "EMAIL": 0.7941176470588235,
+            "MSG": 0.7941176470588235,
+            "HFAsk": 0.23529411764705882
+          }
+        }
+      ]
+    }
+  }
+}

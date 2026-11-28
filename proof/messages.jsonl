@@ -1,0 +1,200 @@
+{"id":"P001","template":"WX","line":"WX:78701","malformed":false,"expect":"ok"}
+{"id":"P002","template":"WX","line":"WX:28202","malformed":false,"expect":"ok"}
+{"id":"P003","template":"POS","line":"POS:WD5TOR","malformed":false,"expect":"ok"}
+{"id":"P004","template":"MSG","line":"MSG:N2MWB:HAVE ROOM FOR TWO AT MY HOUSE","malformed":false,"expect":"ok"}
+{"id":"P005","template":"HFAsk","line":"HFAsk:WHERE TO GET POTABLE WATER IN NEW ORLEANS","malformed":false,"expect":"ok"}
+{"id":"P006","template":"MSG","line":"MSG:W6RHK:SEND MEDICAL TEAM TO GYM","malformed":false,"expect":"ok"}
+{"id":"P007","template":"MSG","line":"MSG:KF5TEV:SHELTER FULL TRY HIGH SCHOOL","malformed":false,"expect":"ok"}
+{"id":"P008","template":"EMAIL","line":"EMAIL:uncle.tom@example.org:ROAD CLOSED:HIGHWAY FLOODED. WE ARE STAYING PUT. FOOD AND WATER FINE","malformed":false,"expect":"ok"}
+{"id":"P009","template":"POS","line":"POS:W1AW","malformed":false,"expect":"ok"}
+{"id":"P010","template":"WX","line":"WX:39201","malformed":false,"expect":"ok"}
+{"id":"P011","template":"HFAsk","line":"HFAsk:","malformed":true,"expect":"ghost"}
+{"id":"P012","template":"POS","line":"POS:AA4DD","malformed":false,"expect":"ok"}
+{"id":"P013","template":"POS","line":"POS:K8LMN","malformed":false,"expect":"ok"}
+{"id":"P014","template":"WX","line":"WX:84101","malformed":false,"expect":"ok"}
+{"id":"P015","template":"EMAIL","line":"EMAIL:uncle.tom@example.org:WHERE ARE YOU:NO WORD FROM YOU SINCE THE STORM. PLEASE REPLY WHEN YOU CAN","malformed":false,"expect":"ok"}
+{"id":"P016","template":"EMAIL","line":"EMAIL:gran@example.net:EVACUATED:LEFT HOME THIS MORNING. AT REDCROSS SHELTER AT HIGH SCHOOL","malformed":false,"expect":"ok"}
+{"id":"P017","template":"EMAIL","line":"EMAIL:bro@example.org:OK:ALL OK HERE. HOUSE DRY. NO INJURIES. CHECKING ON NEIGHBORS","malformed":false,"expect":"ok"}
+{"id":"P018","template":"POS","line":"POS:N4HUR","malformed":false,"expect":"ok"}
+{"id":"P019","template":"POS","line":"POS:W3XYZ","malformed":false,"expect":"ok"}
+{"id":"P020","template":"WX","line":"WX:98101","malformed":false,"expect":"ok"}
+{"id":"P021","template":"HFAsk","line":"Hfask:FIRST AID FOR BURNS","malformed":true,"expect":"ghost"}
+{"id":"P022","template":"POS","line":"POS:K0JLM","malformed":false,"expect":"ok"}
+{"id":"P023","template":"WX","line":"WX:96813","malformed":false,"expect":"ok"}
+{"id":"P024","template":"HFAsk","line":"HFAsk:HOW TO MARK HOUSE SEARCHED AFTER DISASTER","malformed":false,"expect":"ok"}
+{"id":"P025","template":"POS","line":"POS:N3BRG","malformed":false,"expect":"ok"}
+{"id":"P026","template":"MSG","line":"MSG:KA9CRW:RELAY TO RED CROSS PLEASE","malformed":false,"expect":"ok"}
+{"id":"P027","template":"HFAsk","line":"HFAsk:HOW LONG IS REFRIGERATED FOOD SAFE WITHOUT POWER","malformed":false,"expect":"ok"}
+{"id":"P028","template":"WX","line":"wx:90012","malformed":true,"expect":"ghost"}
+{"id":"P029","template":"EMAIL","line":"EMAIL:cousin.jo@example.com:PICK UP:CAN YOU PICK UP GRANDMA AT THE CHURCH SHELTER TOMORROW","malformed":false,"expect":"ok"}
+{"id":"P030","template":"EMAIL","line":"PLEASE EMAIL:aunt.lee@example.com:EVACUATED:LEFT HOME THIS MORNING. AT REDCROSS SHELTER AT HIGH SCHOOL","malformed":true,"expect":"ghost"}
+{"id":"P031","template":"POS","line":"POS:KJ6GEN","malformed":false,"expect":"ok"}
+{"id":"P032","template":"POS","line":"POS:KA9CRW","malformed":false,"expect":"ok"}
+{"id":"P033","template":"WX","line":"WX:","malformed":true,"expect":"ghost"}
+{"id":"P034","template":"MSG","line":"MSG:W3XYZ:ALL FAMILY ACCOUNTED FOR","malformed":false,"expect":"ok"}
+{"id":"P035","template":"EMAIL","line":"EMAIL:mom@example.org:GENERATOR:GENERATOR IS RUNNING. HAVE FUEL FOR TWO DAYS. ALL WELL","malformed":false,"expect":"ok"}
+{"id":"P036","template":"HFAsk","line":"HFAsk:CPR STEPS FOR ADULT","malformed":false,"expect":"ok"}
+{"id":"P037","template":"HFAsk","line":"HFAsk:SIGNS OF HYPOTHERMIA AND FIRST STEPS","malformed":false,"expect":"ok"}
+{"id":"P038","template":"MSG","line":"MSG:HELLO:ROAD TO COUNTY HOSPITAL OPEN","malformed":true,"expect":"ghost"}
+{"id":"P039","template":"MSG","line":"MSG:N1TGV:POWER OUT SINCE 0300 LOCAL","malformed":false,"expect":"ok"}
+{"id":"P040","template":"MSG","line":"MSG:WD5TOR:SHELTER FULL TRY HIGH SCHOOL","malformed":false,"expect":"ok"}
+{"id":"P041","template":"MSG","line":"MSG:AB2CD:NEED WATER AT 5TH AND MAIN","malformed":false,"expect":"ok"}
+{"id":"P042","template":"MSG","line":"MSG:K7ABC:WILL MONITOR 7.185 AT NOON","malformed":false,"expect":"ok"}
+{"id":"P043","template":"EMAIL","line":"EMAIL:neighbor@example.net:FOUND KIDS:KIDS ARE WITH US AND SAFE. SCHOOL BUS REACHED THE SHELTER","malformed":false,"expect":"ok"}
+{"id":"P044","template":"MSG","line":"MSG N4HUR:BRIDGE ON ROUTE 9 OUT","malformed":true,"expect":"ghost"}
+{"id":"P045","template":"WX","line":"WX:55401","malformed":false,"expect":"ok"}
+{"id":"P046","template":"WX","line":"WX:44113","malformed":false,"expect":"ok"}
+{"id":"P047","template":"MSG","line":"MSG:KE7JJR","malformed":true,"expect":"ghost"}
+{"id":"P048","template":"EMAIL","line":"EMAIL:uncle.tom@example.org:PICK UP:CAN YOU PICK UP GRANDMA AT THE CHURCH SHELTER TOMORROW","malformed":false,"expect":"ok"}
+{"id":"P049","template":"HFAsk","line":"HFAsk:WILDFIRE EVACUATION GO BAG LIST","malformed":false,"expect":"ok"}
+{"id":"P050","template":"EMAIL","line":"EMAIL:gran@example.net:NEED MEDS:DAD NEEDS INSULIN. PLEASE CALL COUNTY HEALTH AND TELL THEM","malformed":false,"expect":"ok"}
+{"id":"P051","template":"EMAIL","line":"EMAIL:cousin.jo@example.com:ROAD CLOSED:HIGHWAY FLOODED. WE ARE STAYING PUT. FOOD AND WATER FINE","malformed":false,"expect":"ok"}
+{"id":"P052","template":"EMAIL","line":"EMAIL:mom@example.org:FOUND KIDS:KIDS ARE WITH US AND SAFE. SCHOOL BUS REACHED THE SHELTER","malformed":false,"expect":"ok"}
+{"id":"P053","template":"HFAsk","line":"HFAsk:WHAT TO DO IF TRAPPED IN CAR IN FLOOD","malformed":false,"expect":"ok"}
+{"id":"P054","template":"POS","line":"WHERE IS POS:N9SHL","malformed":true,"expect":"ghost"}
+{"id":"P055","template":"POS","line":"POS:K2QUK","malformed":false,"expect":"ok"}
+{"id":"P056","template":"WX","line":"WX:80202","malformed":false,"expect":"ok"}
+{"id":"P057","template":"POS","line":"POS:AB2CD","malformed":false,"expect":"ok"}
+{"id":"P058","template":"WX","line":"WX:02108","malformed":false,"expect":"ok"}
+{"id":"P059","template":"EMAIL","line":"EMAIL:sis@example.com:EVACUATED:LEFT HOME THIS MORNING. AT REDCROSS SHELTER AT HIGH SCHOOL","malformed":false,"expect":"ok"}
+{"id":"P060","template":"MSG","line":"TELL THEM MSG:AA4DD:WE ARE SAFE AT SHELTER","malformed":true,"expect":"ghost"}
+{"id":"P061","template":"MSG","line":"MSG:N5XYZ:NEED WATER AT 5TH AND MAIN","malformed":false,"expect":"ok"}
+{"id":"P062","template":"EMAIL","line":"EMAIL:cousin.jo@example.com:GENERATOR:GENERATOR IS RUNNING. HAVE FUEL FOR TWO DAYS. ALL WELL","malformed":false,"expect":"ok"}
+{"id":"P063","template":"EMAIL","line":"EMAIL:sis@example.com:TREE DOWN:TREE HIT THE ROOF BUT NOBODY HURT. STAYING AT NEIGHBORS","malformed":false,"expect":"ok"}
+{"id":"P064","template":"POS","line":"POS:N8PWR","malformed":false,"expect":"ok"}
+{"id":"P065","template":"POS","line":"POS:AC0RLF","malformed":false,"expect":"ok"}
+{"id":"P066","template":"MSG","line":"MSG:K2QUK:LOST CONTACT WITH BASE CAMP","malformed":false,"expect":"ok"}
+{"id":"P067","template":"POS","line":"POS:KB3FLD","malformed":false,"expect":"ok"}
+{"id":"P068","template":"MSG","line":"msg:n9shl:cell towers are down","malformed":true,"expect":"ghost"}
+{"id":"P069","template":"MSG","line":"MSG:W7WND:ROAD TO COUNTY HOSPITAL OPEN","malformed":false,"expect":"ok"}
+{"id":"P070","template":"EMAIL","line":"EMAIL:neighbor@example.net:TREE DOWN:TREE HIT THE ROOF BUT NOBODY HURT. STAYING AT NEIGHBORS","malformed":false,"expect":"ok"}
+{"id":"P071","template":"POS","line":"POS:WA6SGT","malformed":false,"expect":"ok"}
+{"id":"P072","template":"POS","line":"POS:W0RPL","malformed":false,"expect":"ok"}
+{"id":"P073","template":"MSG","line":"MSG:N7QPL:HOUSE DAMAGED BUT SAFE","malformed":false,"expect":"ok"}
+{"id":"P074","template":"MSG","line":"MSG:KI4MED:EVACUATING NORTH AT DAWN","malformed":false,"expect":"ok"}
+{"id":"P075","template":"MSG","line":"MSG:WA6SGT:HOUSE DAMAGED BUT SAFE","malformed":false,"expect":"ok"}
+{"id":"P076","template":"EMAIL","line":"EMAIL:dad@example.net:SAFE:WE ARE SAFE AT THE SHELTER. POWER OUT. WILL CALL WHEN PHONES WORK","malformed":false,"expect":"ok"}
+{"id":"P077","template":"WX","line":"WX:87101","malformed":false,"expect":"ok"}
+{"id":"P078","template":"HFAsk","line":"PLEASE HELP HFAsk:INSULIN STORAGE WITHOUT REFRIGERATION","malformed":true,"expect":"ghost"}
+{"id":"P079","template":"WX","line":"WX:32202","malformed":false,"expect":"ok"}
+{"id":"P080","template":"EMAIL","line":"EMAIL:bro@example.org:SAFE:WE ARE SAFE AT THE SHELTER. POWER OUT. WILL CALL WHEN PHONES WORK","malformed":false,"expect":"ok"}
+{"id":"P081","template":"MSG","line":"MSG:WN4STM:LOST CONTACT WITH BASE CAMP","malformed":false,"expect":"ok"}
+{"id":"P082","template":"HFAsk","line":"HFAsk:SHELTER IN PLACE VS EVACUATE CHEMICAL SPILL","malformed":false,"expect":"ok"}
+{"id":"P083","template":"POS","line":"POS:N2MWB","malformed":false,"expect":"ok"}
+{"id":"P084","template":"HFAsk","line":"HFAsk:SAFE DRINKING WATER AFTER HURRICANE","malformed":false,"expect":"ok"}
+{"id":"P085","template":"WX","line":"WX:77002","malformed":false,"expect":"ok"}
+{"id":"P086","template":"WX","line":"WX:372AB","malformed":true,"expect":"ghost"}
+{"id":"P087","template":"POS","line":"POS:KC1ABC","malformed":false,"expect":"ok"}
+{"id":"P088","template":"HFAsk","line":"HFAsk:HOW TO TURN OFF ELECTRICITY AT PANEL","malformed":false,"expect":"ok"}
+{"id":"P089","template":"EMAIL","line":"EMAIL:sis@example.com:OK:ALL OK HERE. HOUSE DRY. NO INJURIES. CHECKING ON NEIGHBORS","malformed":false,"expect":"ok"}
+{"id":"P090","template":"MSG","line":"MSG:99999:EVACUATING NORTH AT DAWN","malformed":true,"expect":"ghost"}
+{"id":"P091","template":"EMAIL","line":"EMAIL:uncle.tom@example.org:NEED MEDS:DAD NEEDS INSULIN. PLEASE CALL COUNTY HEALTH AND TELL THEM","malformed":false,"expect":"ok"}
+{"id":"P092","template":"MSG","line":"MSG:K4RHT:CHECKING IN FROM FLOODED AREA","malformed":false,"expect":"ok"}
+{"id":"P093","template":"MSG","line":"MSG:W0RPL:WILL MONITOR 7.185 AT NOON","malformed":false,"expect":"ok"}
+{"id":"P094","template":"POS","line":"POS:K7ABC","malformed":false,"expect":"ok"}
+{"id":"P095","template":"WX","line":"WX:27601","malformed":false,"expect":"ok"}
+{"id":"P096","template":"HFAsk","line":"HFAsk:WHAT TO PACK FOR 72 HOUR KIT","malformed":false,"expect":"ok"}
+{"id":"P097","template":"MSG","line":"MSG:K5EMG:NEED INSULIN AT COMMUNITY CENTER","malformed":false,"expect":"ok"}
+{"id":"P098","template":"WX","line":"WX:33602","malformed":false,"expect":"ok"}
+{"id":"P099","template":"WX","line":"WX:89101","malformed":false,"expect":"ok"}
+{"id":"P100","template":"HFAsk","line":"HFAsk:SIGNS OF DEHYDRATION IN CHILDREN","malformed":false,"expect":"ok"}
+{"id":"P101","template":"EMAIL","line":"EMAIL:family@example.org:WHERE ARE YOU:NO WORD FROM YOU SINCE THE STORM. PLEASE REPLY WHEN YOU CAN","malformed":false,"expect":"ok"}
+{"id":"P102","template":"HFAsk","line":"HFAsk:TORNADO SAFE ROOM IN MOBILE HOME","malformed":false,"expect":"ok"}
+{"id":"P103","template":"EMAIL","line":"EMAIL:gran@example.net:WHERE ARE YOU:NO WORD FROM YOU SINCE THE STORM. PLEASE REPLY WHEN YOU CAN","malformed":false,"expect":"ok"}
+{"id":"P104","template":"POS","line":"pos:k6fir","malformed":true,"expect":"ghost"}
+{"id":"P105","template":"HFAsk","line":"HFAsk:WHAT IS A STORM SURGE EVACUATION LEVEL","malformed":false,"expect":"ok"}
+{"id":"P106","template":"EMAIL","line":"EMAIL:familyATexample.org:PICK UP:CAN YOU PICK UP GRANDMA AT THE CHURCH SHELTER TOMORROW","malformed":true,"expect":"ghost"}
+{"id":"P107","template":"HFAsk","line":"HFAsk:DOGS AND PETS IN EVACUATION SHELTERS","malformed":false,"expect":"ok"}
+{"id":"P108","template":"POS","line":"POS:N1!!","malformed":true,"expect":"ghost"}
+{"id":"P109","template":"HFAsk","line":"HFAsk:FEMA DISASTER ASSISTANCE PHONE NUMBER","malformed":false,"expect":"ok"}
+{"id":"P110","template":"EMAIL","line":"EMAIL:dad@example.net:FOUND KIDS:KIDS ARE WITH US AND SAFE. SCHOOL BUS REACHED THE SHELTER","malformed":false,"expect":"ok"}
+{"id":"P111","template":"WX","line":"WX:36602","malformed":false,"expect":"ok"}
+{"id":"P112","template":"MSG","line":"MSG:AG6RSC:REPEATER DOWN USE SIMPLEX 146.52","malformed":false,"expect":"ok"}
+{"id":"P113","template":"WX","line":"WX:35203","malformed":false,"expect":"ok"}
+{"id":"P114","template":"POS","line":"POS:N5XYZ","malformed":false,"expect":"ok"}
+{"id":"P115","template":"POS","line":"POS:AG6RSC","malformed":false,"expect":"ok"}
+{"id":"P116","template":"POS","line":"POS:N7QPL","malformed":false,"expect":"ok"}
+{"id":"P117","template":"POS","line":"POS:WB8CPT","malformed":false,"expect":"ok"}
+{"id":"P118","template":"HFAsk","line":"HFAsk:BOIL WATER ADVISORY HOW LONG TO BOIL","malformed":false,"expect":"ok"}
+{"id":"P119","template":"MSG","line":"MSG:W1AW:POWER OUT SINCE 0300 LOCAL","malformed":false,"expect":"ok"}
+{"id":"P120","template":"POS","line":"POS:K5EMG","malformed":false,"expect":"ok"}
+{"id":"P121","template":"MSG","line":"MSG:W9ZZZ:REPEATER DOWN USE SIMPLEX 146.52","malformed":false,"expect":"ok"}
+{"id":"P122","template":"WX","line":"WX:38103","malformed":false,"expect":"ok"}
+{"id":"P123","template":"MSG","line":"MSG:WB8CPT:TELL MOM I AM OK","malformed":false,"expect":"ok"}
+{"id":"P124","template":"MSG","line":"MSG:N8PWR:GENERATOR FUEL LOW","malformed":false,"expect":"ok"}
+{"id":"P125","template":"MSG","line":"MSG:K6FIR:SEND MEDICAL TEAM TO GYM","malformed":false,"expect":"ok"}
+{"id":"P126","template":"HFAsk","line":"HFAsk:EVACUATION ROUTE FOR ZONE 12","malformed":false,"expect":"ok"}
+{"id":"P127","template":"HFAsk","line":"HFAsk:HOW TO PURIFY FLOOD WATER","malformed":false,"expect":"ok"}
+{"id":"P128","template":"WX","line":"PLEASE SEND WX:10001","malformed":true,"expect":"ghost"}
+{"id":"P129","template":"WX","line":"WX:63101","malformed":false,"expect":"ok"}
+{"id":"P130","template":"EMAIL","line":"EMAIL:neighbor@example.net:PICK UP:CAN YOU PICK UP GRANDMA AT THE CHURCH SHELTER TOMORROW","malformed":false,"expect":"ok"}
+{"id":"P131","template":"WX","line":"WX 60601","malformed":true,"expect":"ghost"}
+{"id":"P132","template":"POS","line":"POS:W7WND","malformed":false,"expect":"ok"}
+{"id":"P133","template":"EMAIL","line":"EMAIL:neighbor@example.net:GENERATOR:GENERATOR IS RUNNING. HAVE FUEL FOR TWO DAYS. ALL WELL","malformed":false,"expect":"ok"}
+{"id":"P134","template":"EMAIL","line":"EMAIL:cousin.jo@example.com:WHERE ARE YOU:NO WORD FROM YOU SINCE THE STORM. PLEASE REPLY WHEN YOU CAN","malformed":false,"expect":"ok"}
+{"id":"P135","template":"HFAsk","line":"HFAsk:HOW TO CHECK HOUSE FOR GAS LEAK","malformed":false,"expect":"ok"}
+{"id":"P136","template":"HFAsk","line":"HFAsk:WHAT TO DO DURING EARTHQUAKE AFTERSHOCK","malformed":false,"expect":"ok"}
+{"id":"P137","template":"HFAsk","line":"HFAsk;HOW TO STOP SEVERE BLEEDING","malformed":true,"expect":"ghost"}
+{"id":"P138","template":"WX","line":"WX:85004","malformed":false,"expect":"ok"}
+{"id":"P139","template":"WX","line":"WX:11201","malformed":false,"expect":"ok"}
+{"id":"P140","template":"MSG","line":"MSG:K8LMN:CELL TOWERS ARE DOWN","malformed":false,"expect":"ok"}
+{"id":"P141","template":"WX","line":"WX:92101","malformed":false,"expect":"ok"}
+{"id":"P142","template":"HFAsk","line":"HFAsk:SANDBAG PLACEMENT FOR FLOOD","malformed":false,"expect":"ok"}
+{"id":"P143","template":"EMAIL","line":"EMAIL:bro@example.org:EVACUATED:LEFT HOME THIS MORNING. AT REDCROSS SHELTER AT HIGH SCHOOL","malformed":false,"expect":"ok"}
+{"id":"P144","template":"MSG","line":"MSG:N3BRG:NEED INSULIN AT COMMUNITY CENTER","malformed":false,"expect":"ok"}
+{"id":"P145","template":"POS","line":"POS:K4RHT","malformed":false,"expect":"ok"}
+{"id":"P146","template":"WX","line":"WX:48201","malformed":false,"expect":"ok"}
+{"id":"P147","template":"HFAsk","line":"HFAsk:NEAREST OPEN SHELTER TO 97035","malformed":false,"expect":"ok"}
+{"id":"P148","template":"POS","line":"POS:W6RHK","malformed":false,"expect":"ok"}
+{"id":"P149","template":"EMAIL","line":"EMAIL;bro@example.org;NEED MEDS;DAD NEEDS INSULIN. PLEASE CALL COUNTY HEALTH AND TELL THEM","malformed":true,"expect":"ghost"}
+{"id":"P150","template":"HFAsk","line":"HFAsk:HOW TO CALL 911 WITHOUT CELL SERVICE","malformed":false,"expect":"ok"}
+{"id":"P151","template":"WX","line":"WX:20001","malformed":false,"expect":"ok"}
+{"id":"P152","template":"WX","line":"WX:94102","malformed":false,"expect":"ok"}
+{"id":"P153","template":"EMAIL","line":"EMAIL:aunt.lee@example.com:ROAD CLOSED:HIGHWAY FLOODED. WE ARE STAYING PUT. FOOD AND WATER FINE","malformed":false,"expect":"ok"}
+{"id":"P154","template":"EMAIL","line":"EMAIL:dad@example.net:OK:ALL OK HERE. HOUSE DRY. NO INJURIES. CHECKING ON NEIGHBORS","malformed":false,"expect":"ok"}
+{"id":"P155","template":"MSG","line":"MSG:W5LEV:BRIDGE ON ROUTE 9 OUT","malformed":false,"expect":"ok"}
+{"id":"P156","template":"WX","line":"WX:23510","malformed":false,"expect":"ok"}
+{"id":"P157","template":"HFAsk","line":"HFAsk:RIVER CREST FORECAST FOR SPRINGFIELD","malformed":false,"expect":"ok"}
+{"id":"P158","template":"HFAsk","line":"HFAsk:SAFE TO DRIVE ON ICE ROADS","malformed":false,"expect":"ok"}
+{"id":"P159","template":"MSG","line":"MSG:KJ6GEN:WE ARE SAFE AT SHELTER","malformed":false,"expect":"ok"}
+{"id":"P160","template":"HFAsk","line":"HFAsk:HOW TO SHUT OFF NATURAL GAS","malformed":false,"expect":"ok"}
+{"id":"P161","template":"MSG","line":"MSG:KB3FLD:HAVE ROOM FOR TWO AT MY HOUSE","malformed":false,"expect":"ok"}
+{"id":"P162","template":"POS","line":"POS:KI4MED","malformed":false,"expect":"ok"}
+{"id":"P163","template":"HFAsk","line":"HFAsk HOW TO TREAT HEAT STROKE","malformed":true,"expect":"ghost"}
+{"id":"P164","template":"POS","line":"POS;KD9QRS","malformed":true,"expect":"ghost"}
+{"id":"P165","template":"EMAIL","line":"EMAIL:family@example.org","malformed":true,"expect":"ghost"}
+{"id":"P166","template":"WX","line":"WX:73102","malformed":false,"expect":"ok"}
+{"id":"P167","template":"WX","line":"WX:29401","malformed":false,"expect":"ok"}
+{"id":"P168","template":"POS","line":"POS:12345","malformed":true,"expect":"ghost"}
+{"id":"P169","template":"HFAsk","line":"HFAsk:WHERE TO FIND RED CROSS SHELTER IN HOUSTON","malformed":false,"expect":"ok"}
+{"id":"P170","template":"POS","line":"POS:KF5TEV","malformed":false,"expect":"ok"}
+{"id":"P171","template":"MSG","line":"MSG:KC1ABC:TELL MOM I AM OK","malformed":false,"expect":"ok"}
+{"id":"P172","template":"WX","line":"WX:33101","malformed":false,"expect":"ok"}
+{"id":"P173","template":"EMAIL","line":"EMAIL:aunt.lee@example.com:NEED MEDS:DAD NEEDS INSULIN. PLEASE CALL COUNTY HEALTH AND TELL THEM","malformed":false,"expect":"ok"}
+{"id":"P174","template":"HFAsk","line":"HFAsk:HOW TO RESTART GENERATOR AFTER FLOOD","malformed":false,"expect":"ok"}
+{"id":"P175","template":"EMAIL","line":"EMAIL:mom@example.org:SAFE:WE ARE SAFE AT THE SHELTER. POWER OUT. WILL CALL WHEN PHONES WORK","malformed":false,"expect":"ok"}
+{"id":"P176","template":"POS","line":"POS:W5LEV","malformed":false,"expect":"ok"}
+{"id":"P177","template":"HFAsk","line":"HFAsk:HOW TO FIND MISSING FAMILY AFTER DISASTER","malformed":false,"expect":"ok"}
+{"id":"P178","template":"WX","line":"WX:97035","malformed":false,"expect":"ok"}
+{"id":"P179","template":"MSG","line":"MSG:KD9QRS:CHECKING IN FROM FLOODED AREA","malformed":false,"expect":"ok"}
+{"id":"P180","template":"WX","line":"WX:99501","malformed":false,"expect":"ok"}
+{"id":"P181","template":"HFAsk","line":"HFAsk:WHAT FREQUENCIES FOR ARES NET","malformed":false,"expect":"ok"}
+{"id":"P182","template":"EMAIL","line":"EMAIL:nobody@nowhere:OK:ALL OK HERE. HOUSE DRY. NO INJURIES. CHECKING ON NEIGHBORS","malformed":true,"expect":"ghost"}
+{"id":"P183","template":"POS","line":"POS:","malformed":true,"expect":"ghost"}
+{"id":"P184","template":"HFAsk","line":"hfask:carbon monoxide symptoms","malformed":true,"expect":"ghost"}
+{"id":"P185","template":"EMAIL","line":"EMAIL:sis@example.com:SAFE:WE ARE SAFE AT THE SHELTER. POWER OUT. WILL CALL WHEN PHONES WORK","malformed":false,"expect":"ok"}
+{"id":"P186","template":"WX","line":"WX:30303","malformed":false,"expect":"ok"}
+{"id":"P187","template":"EMAIL","line":"EMAIL:family@example.org:GENERATOR:GENERATOR IS RUNNING. HAVE FUEL FOR TWO DAYS. ALL WELL","malformed":false,"expect":"ok"}
+{"id":"P188","template":"POS","line":"POS:W2EVC","malformed":false,"expect":"ok"}
+{"id":"P189","template":"HFAsk","line":"HFAsk:HOW TO MAKE SHELTER IN WINTER STORM","malformed":false,"expect":"ok"}
+{"id":"P190","template":"POS","line":"POS:W9ZZZ","malformed":false,"expect":"ok"}
+{"id":"P191","template":"WX","line":"WX:2120","malformed":true,"expect":"ghost"}
+{"id":"P192","template":"MSG","line":"MSG:AC0RLF:GENERATOR FUEL LOW","malformed":false,"expect":"ok"}
+{"id":"P193","template":"EMAIL","line":"EMAIL:mom@example.org:TREE DOWN:TREE HIT THE ROOF BUT NOBODY HURT. STAYING AT NEIGHBORS","malformed":false,"expect":"ok"}
+{"id":"P194","template":"EMAIL","line":"EMAIL:dad@example.net:TREE DOWN:TREE HIT THE ROOF BUT NOBODY HURT. STAYING AT NEIGHBORS","malformed":false,"expect":"ok"}
+{"id":"P195","template":"MSG","line":"MSG:K1ICE:RELAY TO RED CROSS PLEASE","malformed":false,"expect":"ok"}
+{"id":"P196","template":"EMAIL","line":"email:gran@example.net:road closed:highway flooded. we are staying put. food and water fine","malformed":true,"expect":"ghost"}
+{"id":"P197","template":"WX","line":"WX:70112","malformed":false,"expect":"ok"}
+{"id":"P198","template":"POS","line":"POS:KE7JJR","malformed":false,"expect":"ok"}
+{"id":"P199","template":"HFAsk","line":"HFAsk:HOW TO SIGNAL RESCUE HELICOPTER","malformed":false,"expect":"ok"}
+{"id":"P200","template":"HFAsk","line":"HFAsk:HOW TO RATION FOOD FOR THREE DAYS","malformed":false,"expect":"ok"}
