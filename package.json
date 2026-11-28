@@ -5,6 +5,7 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
+    "start": "node --experimental-strip-types src/server.ts",
     "test": "node --test --experimental-strip-types test/*.test.ts"
   },
   "engines": {

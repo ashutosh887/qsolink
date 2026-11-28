@@ -1,0 +1,108 @@
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import type { Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { createServer } from "../src/server.ts";
+import { directAgent } from "../src/agents.ts";
+import { budgetFor, byteLength } from "../src/budget.ts";
+
+const CS = "K1ABC";
+let server: Server, base: string;
+let limited: Server, limitedBase: string;
+
+async function listen(s: Server): Promise<string> {
+  await new Promise<void>((r) => s.listen(0, "127.0.0.1", r));
+  return `http://127.0.0.1:${(s.address() as AddressInfo).port}`;
+}
+const post = (b: string, line: unknown, seed = 1) =>
+  fetch(b + "/api/key", { method: "POST", body: JSON.stringify({ line, seed }) });
+
+before(async () => {
+  // No random drops or fades, so results are deterministic. Agent lines used here need no network.
+  server = createServer({ agent: directAgent, callsign: CS, rateLimit: 1000, dropRate: 0, fadeRate: 0 });
+  base = await listen(server);
+  limited = createServer({ agent: directAgent, callsign: CS, rateLimit: 20, dropRate: 0, fadeRate: 0 });
+  limitedBase = await listen(limited);
+});
+after(() => { server.close(); limited.close(); });
+
+test("serves web/index.html", async () => {
+  const r = await fetch(base + "/");
+  assert.equal(r.status, 200);
+  assert.match(await r.text(), /Nothing transmits on air/);
+});
+
+test("blocks path traversal", async () => {
+  const r = await fetch(base + "/..%2fpackage.json");
+  assert.equal(r.status, 404);
+});
+
+test("EMAIL line returns the full JSON shape", async () => {
+  const j = await (await post(base, "EMAIL:a@b.org:SUBJ:BODY")).json();
+  assert.equal(j.status, "ok");
+  assert.equal(j.ghost, false);
+  assert.equal(j.nextLine, null);
+  assert.ok(j.reply.endsWith(CS));
+  assert.ok(j.up.ms > 0 && j.up.bytes === byteLength("EMAIL:a@b.org:SUBJ:BODY"));
+  assert.equal(j.down.bytes, byteLength(j.reply));
+  assert.ok(j.down.bytes <= budgetFor());
+  assert.ok(Array.isArray(j.timeline) && j.timeline.length > 0);
+});
+
+test("MSG line is accepted", async () => {
+  const j = await (await post(base, "MSG:W1AW:HELLO")).json();
+  assert.equal(j.status, "ok");
+  assert.match(j.reply, /QUEUED MSG TO W1AW K1ABC$/);
+});
+
+test("malformed line gets a ghost with the next line to key", async () => {
+  const j = await (await post(base, "wx:97035")).json();
+  assert.equal(j.status, "ok");
+  assert.equal(j.ghost, true);
+  assert.equal(j.nextLine, "WX:97035");
+  assert.match(j.reply, /^ERR:CASE KEY:WX:97035 K1ABC$/);
+});
+
+test("no template at all points to WX example", async () => {
+  const j = await (await post(base, "hello")).json();
+  assert.equal(j.ghost, true);
+  assert.equal(j.nextLine, "WX:97035");
+});
+
+test("uplink drop skips the agent and echoes the operator's line", async () => {
+  let called = 0;
+  const s = createServer({ agent: async () => { called++; return "X"; }, callsign: CS, rateLimit: 100, dropRate: 1, fadeRate: 0 });
+  const b = await listen(s);
+  const j = await (await post(b, "MSG:W1AW:HELLO")).json();
+  s.close();
+  assert.equal(j.status, "lost-up");
+  assert.equal(j.reply, "ERR:LINK DROPPED KEY:MSG:W1AW:HELLO");
+  assert.equal(j.nextLine, "MSG:W1AW:HELLO");
+  assert.equal(j.ghost, true);
+  assert.equal(called, 0);
+});
+
+test("uplink fade cuts and skips the agent", async () => {
+  let called = 0;
+  const s = createServer({ agent: async () => { called++; return "X"; }, callsign: CS, rateLimit: 100, dropRate: 0, fadeRate: 1 });
+  const b = await listen(s);
+  const j = await (await post(b, "MSG:W1AW:HELLO")).json();
+  s.close();
+  assert.equal(j.status, "cut-up");
+  assert.equal(j.reply, "ERR:TX CUT KEY:MSG:W1AW:HELLO");
+  assert.equal(j.nextLine, "MSG:W1AW:HELLO");
+  assert.equal(called, 0);
+});
+
+test("rejects lines over 300 chars and non-string lines", async () => {
+  assert.equal((await post(base, "A".repeat(301))).status, 400);
+  assert.equal((await post(base, 42)).status, 400);
+  assert.equal((await post(base, "A".repeat(300))).status, 200);
+});
+
+test("rate limit: 21st request in a minute gets 429", async () => {
+  const codes: number[] = [];
+  for (let i = 0; i < 21; i++) codes.push((await post(limitedBase, "hello")).status);
+  assert.equal(codes.slice(0, 20).every((c) => c === 200), true);
+  assert.equal(codes[20], 429);
+});

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QSOLink: key it yourself</title>
+<meta name="description" content="Key one line over a simulated 300-baud HF link and watch the reply crawl back.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="crt" id="crt">
+  <header class="bar">
+    <h1>QSOLINK <span class="dim">// key it yourself</span></h1>
+    <button id="mute" type="button" aria-pressed="false" title="Mute or unmute modem tones">TONES: ON</button>
+  </header>
+
+  <section aria-label="Example lines" class="examples">
+    <span class="dim">Examples (click, or press 1-5 on an empty line):</span>
+    <ul id="examples"></ul>
+  </section>
+
+  <section id="screen" class="screen" role="log" aria-live="polite" aria-label="Terminal"></section>
+
+  <form id="form" class="prompt" autocomplete="off">
+    <label for="line" class="sr">Line to key</label>
+    <span class="caret" aria-hidden="true">&gt;</span>
+    <input id="line" name="line" type="text" maxlength="300" spellcheck="false" autocapitalize="off" autocomplete="off" autofocus>
+  </form>
+
+  <div class="meter" aria-live="off">
+    <span>REPLY <b id="bytes">0</b>/<span id="budget">256</span> B</span>
+    <span>AIRTIME <b id="air">0.0</b> s</span>
+    <span id="state" class="dim">IDLE</span>
+  </div>
+
+  <footer>
+    <p>A simulated 300-baud link. Nothing transmits on air.</p>
+    <p>366,243 US hams hold HF privileges (FCC data via ARRL, 26 Nov 2026).</p>
+    <p>Position data courtesy of <a href="https://aprs.fi" rel="noopener">aprs.fi</a>.</p>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,147 @@
+import { createServer as httpServer, type Server } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import { handle, type Agent } from "./gateway.ts";
+import { directAgent, kiroAgent } from "./agents.ts";
+import { ThrottledLink } from "./transport.ts";
+import { budgetFor, byteLength } from "./budget.ts";
+import { stationCallsign } from "./part97.ts";
+
+const WEB = resolve(fileURLToPath(new URL("../web", import.meta.url)));
+const MAX_LINE = 300;
+const MAX_BODY = 2048;
+const TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".ico": "image/x-icon",
+};
+
+export interface ServerOptions {
+  agent?: Agent;
+  callsign?: string;
+  rateLimit?: number; // requests per minute per IP
+  dropRate?: number;
+  fadeRate?: number;
+}
+
+export interface TimelineEvent { t: number; event: string; bytes?: number }
+
+function envRate(name: string, fallback: number): number {
+  const v = Number(process.env[name]);
+  return process.env[name] !== undefined && Number.isFinite(v) && v >= 0 && v <= 1 ? v : fallback;
+}
+
+export function pickAgent(): Agent {
+  return process.env.QSOLINK_AGENT === "kiro" ? kiroAgent() : directAgent;
+}
+
+// The next line to key, taken from a ghost reply ("ERR:... KEY:<line> <CALLSIGN>").
+function nextLineFrom(reply: string, callsign: string): string | null {
+  const i = reply.indexOf(" KEY:");
+  if (i < 0) return null;
+  let s = reply.slice(i + 5);
+  if (s.endsWith(" " + callsign)) s = s.slice(0, -(callsign.length + 1));
+  return s.trim() || null;
+}
+
+export function createServer(opts: ServerOptions = {}): Server {
+  const agent = opts.agent ?? pickAgent();
+  const callsign = opts.callsign ?? process.env.QSOLINK_CALLSIGN ?? stationCallsign();
+  const limit = opts.rateLimit ?? 20;
+  const dropRate = opts.dropRate ?? envRate("QSOLINK_DROP_RATE", 0.05);
+  const fadeRate = opts.fadeRate ?? envRate("QSOLINK_FADE_RATE", 0.08);
+  const hits = new Map<string, number[]>();
+
+  function limited(ip: string): boolean {
+    const now = Date.now();
+    const recent = (hits.get(ip) ?? []).filter((t) => now - t < 60_000);
+    recent.push(now);
+    hits.set(ip, recent);
+    if (hits.size > 5000) for (const [k, v] of hits) if (now - v[v.length - 1] >= 60_000) hits.delete(k);
+    return recent.length > limit;
+  }
+
+  return httpServer(async (req, res) => {
+    const send = (code: number, body: unknown, type = "application/json; charset=utf-8") => {
+      res.writeHead(code, { "content-type": type, "x-content-type-options": "nosniff", "cache-control": "no-store" });
+      res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+    };
+    try {
+      const url = new URL(req.url ?? "/", "http://localhost");
+      if (url.pathname === "/api/key") {
+        if (req.method !== "POST") return send(405, { error: "POST only" });
+        if (limited(req.socket.remoteAddress ?? "?")) return send(429, { error: "rate limit: 20 requests per minute" });
+        let raw = "";
+        for await (const chunk of req) {
+          raw += chunk;
+          if (raw.length > MAX_BODY) return send(413, { error: "body too large" });
+        }
+        let data: { line?: unknown; seed?: unknown };
+        try { data = JSON.parse(raw); } catch { return send(400, { error: "bad JSON" }); }
+        if (typeof data.line !== "string") return send(400, { error: "line must be a string" });
+        if (data.line.length > MAX_LINE) return send(400, { error: `line over ${MAX_LINE} chars` });
+        const line = data.line.trim();
+        const seed = typeof data.seed === "number" && Number.isFinite(data.seed) ? data.seed : Math.floor(Math.random() * 2 ** 32);
+        const link = new ThrottledLink({ baud: 300, dropRate, fadeRate, seed });
+
+        const timeline: TimelineEvent[] = [];
+        const up = await link.send(line);
+        const upBytes = byteLength(up.status === "dropped" ? line : up.payload);
+        timeline.push({ t: 0, event: "tx-start", bytes: byteLength(line) });
+        if (up.status !== "delivered") {
+          const cut = up.status === "cut";
+          timeline.push({ t: up.ms, event: cut ? "tx-cut" : "tx-dropped" });
+          const reply = `ERR:${cut ? "TX CUT" : "LINK DROPPED"} KEY:${line}`;
+          return send(200, {
+            status: cut ? "cut-up" : "lost-up",
+            up: { ms: up.ms, bytes: cut ? byteLength(up.payload) : upBytes },
+            reply, down: { ms: 0, bytes: 0 }, ghost: true, nextLine: line, timeline,
+          });
+        }
+        timeline.push({ t: up.ms, event: "tx-end" });
+        const reply = await handle(line, { agent, callsign });
+        timeline.push({ t: up.ms, event: "gateway-reply", bytes: byteLength(reply) });
+        const down = await link.send(reply);
+        const ghost = reply.startsWith("ERR:");
+        if (down.status !== "delivered") {
+          const cut = down.status === "cut";
+          const part = cut ? down.payload : "";
+          timeline.push({ t: up.ms + down.ms, event: cut ? "rx-cut" : "rx-dropped" });
+          return send(200, {
+            status: "lost-down",
+            up: { ms: up.ms, bytes: upBytes },
+            reply: part, down: { ms: down.ms, bytes: byteLength(part) }, ghost: true, nextLine: line, timeline,
+          });
+        }
+        timeline.push({ t: up.ms + down.ms, event: "rx-end", bytes: byteLength(reply) });
+        return send(200, {
+          status: "ok",
+          up: { ms: up.ms, bytes: upBytes },
+          reply, down: { ms: down.ms, bytes: byteLength(reply) }, ghost,
+          nextLine: ghost ? nextLineFrom(reply, callsign) : null,
+          budget: budgetFor(), callsign, timeline,
+        });
+      }
+
+      if (req.method !== "GET" && req.method !== "HEAD") return send(405, { error: "GET only" });
+      let rel = decodeURIComponent(url.pathname);
+      if (rel.endsWith("/")) rel += "index.html";
+      const file = normalize(join(WEB, rel));
+      if (file !== WEB && !file.startsWith(WEB + sep)) return send(404, "not found", "text/plain");
+      const body = await readFile(file).catch(() => null);
+      if (!body) return send(404, "not found", "text/plain");
+      send(200, req.method === "HEAD" ? "" : body, TYPES[extname(file)] ?? "application/octet-stream");
+    } catch {
+      if (!res.headersSent) send(500, { error: "server error" });
+      else res.end();
+    }
+  });
+}
+
+if (import.meta.main) {
+  const port = Number(process.env.PORT) || 8787;
+  createServer().listen(port, () => console.log(`QSOLink key-it-yourself on http://localhost:${port}`));
+}
