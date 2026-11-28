@@ -1,0 +1,38 @@
+import { spawn } from "node:child_process";
+import { mkdtempSync, readFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import type { Agent } from "./gateway.ts";
+import { weatherFor, positionFor } from "./weather.ts";
+
+// Baseline: raw data-source text, no model, no compression, no hooks. Used as "agent off" in the proof run.
+export const directAgent: Agent = async (req) => {
+  switch (req.template) {
+    case "WX": return weatherFor(req.zip);
+    case "POS": return positionFor(req.callsign, process.env.APRS_FI_KEY);
+    case "EMAIL": return `QUEUED EMAIL TO ${req.to}`;
+    case "MSG": return `QUEUED MSG TO ${req.callsign}`;
+    case "HFAsk": return null; // no model, no answer
+  }
+};
+
+// Runtime: one headless Kiro turn per message. The agent answers by calling send_reply, which writes the outbox.
+export function kiroAgent(opts: { timeoutMs?: number; cwd?: string } = {}): Agent {
+  return (_req, line) =>
+    new Promise((resolve) => {
+      const outbox = join(mkdtempSync(join(tmpdir(), "qsolink-")), "outbox.jsonl");
+      const p = spawn("kiro-cli", ["chat", "--v3", "--no-interactive", "--agent", "qsolink", line], {
+        cwd: opts.cwd ?? process.cwd(),
+        env: { ...process.env, QSOLINK_OUTBOX: outbox },
+        stdio: ["ignore", "ignore", "ignore"],
+      });
+      const timer = setTimeout(() => p.kill("SIGKILL"), opts.timeoutMs ?? 120_000);
+      p.on("close", () => {
+        clearTimeout(timer);
+        if (!existsSync(outbox)) return resolve(null);
+        const last = readFileSync(outbox, "utf8").trim().split("\n").pop();
+        try { resolve(JSON.parse(last ?? "").reply ?? null); } catch { resolve(null); }
+      });
+      p.on("error", () => resolve(null));
+    });
+}

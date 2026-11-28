@@ -7,5 +7,10 @@
   "scripts": {
     "test": "node --test --experimental-strip-types test/*.test.ts"
   },
-  "engines": { "node": ">=22.6" }
+  "engines": {
+    "node": ">=22.6"
+  },
+  "devDependencies": {
+    "fast-check": "^4.11.0"
+  }
 }
