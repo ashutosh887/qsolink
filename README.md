@@ -17,7 +17,7 @@
 
 **366,243 US hams hold HF privileges** (FCC data via ARRL, 26 Nov 2026). When the cell towers are down, QSOLink gives any of them a forecast, an alert or an answer in one transmission.
 
-An operator with no internet keys one line over HF. A Kiro agent on the internet side reads it, fetches what it needs and sends back a single reply. At 300 baud a round trip takes minutes, so the agent never gets a second turn and the operator is never asked a follow-up question. Kiro hooks check every reply before it goes on air.
+An operator with no internet keys one line over HF. A Kiro agent on the internet side reads it, fetches what it needs and sends back a single reply. At 300 baud a round trip takes minutes, so the agent never gets a second turn and the operator is never asked a follow-up question. In the Kiro runtime, hooks check every reply before it goes on air, and the gateway applies the same rules in code whichever agent answers.
 
 ## Try it
 
@@ -28,6 +28,7 @@ Open **[qsolink.vercel.app](https://qsolink.vercel.app)** and key one of these l
 | `WX:97035` | The forecast and any active alerts for that ZIP code, from NOAA |
 | `POS:W1AW` | The station's last known position, from aprs.fi (needs an aprs.fi key) |
 | `HFAsk:EVAC ROUTE ZONE 12` | A short answer with its source |
+| `HFAsk:WHAT IS A FARADAY CAGE` | A Wikipedia summary cut to fit, with its article URL |
 | `MSG:W1AW:ALL SAFE AT SHELTER B` | An acknowledgement that the message is queued |
 | `wx:97035` | A ghost line: `ERR:CASE KEY:WX:97035 N0CALL` |
 
@@ -86,6 +87,7 @@ npm run proof          # replays the 200-request proof set, writes proof/results
 | `PORT` | Web server port. Default 8787. |
 | `QSOLINK_DROP_RATE`, `QSOLINK_FADE_RATE` | Simulated link losses for the page, from 0 to 1. Defaults 0.05 and 0.08. |
 | `QSOLINK_HOOK_LOG` | Optional file path. Each hook decision is appended as one JSON line. |
+| `QSOLINK_MODE` | Byte-budget mode for the hooks: `hf300` (default), `hf1200` or `vara`. |
 
 To answer with the Kiro agent, set `QSOLINK_AGENT=kiro`. Each line then runs:
 
@@ -137,12 +139,12 @@ A reply that is too long is cut, marked `…TX CUT`, and still ends with the cal
 | Kiro agent, hooks and MCP servers | Real. They run in headless `kiro-cli`; recorded runs are in [docs/live-runs.md](docs/live-runs.md). |
 | NOAA forecasts and alerts | Real, from api.weather.gov. |
 | aprs.fi positions | Real when `APRS_FI_KEY` is set. |
-| HFAsk source | Partly simulated. The direct agent answers from a built-in table of six emergency topics (evacuation, tornado, flood, drinking water, power outage, first aid). A live search source is not built yet. |
+| HFAsk source | Real. The direct agent first checks a built-in table of six emergency topics (evacuation, tornado, flood, drinking water, power outage, first aid), then asks English Wikipedia. Every answer carries its source URL. |
 | EMAIL and MSG delivery | Not built. The reply acknowledges the request; nothing is sent. |
 | Parser, ghost lines, byte counts, Part 97 checks | Real code with tests. |
 | Proof run | Simulated link and a stub agent, so the run is offline and repeatable. See below. |
 
-In the recorded live runs the model kept every reply within the rules, so no hook had to block. The blocking path (exit code 2) is covered by `test/hooks.test.ts`.
+The normal agent kept every reply within the rules in the recorded runs. A second agent, [qsolink-redteam](.kiro/agents/qsolink-redteam.json), is told to ignore them: live, the budget hook blocked its 1547-byte reply and the Part 97 hook blocked an unsigned one, and each time the agent resent a reply that passed. See [docs/live-runs.md](docs/live-runs.md).
 
 ## Proof
 
@@ -183,12 +185,12 @@ The compression dictionary is legal on air because it is published. [dict/dictio
 |---|---|
 | Specs | [.kiro/specs/qsolink-templates/](.kiro/specs/qsolink-templates/) has EARS requirements, a design and tasks, with correctness properties P1 to P5. |
 | Steering | [.kiro/steering/](.kiro/steering/) holds `product.md`, `tech.md`, `structure.md` and `part97.md`. The runtime agent loads `part97.md` and `product.md`. |
-| Custom agent | [.kiro/agents/qsolink.json](.kiro/agents/qsolink.json) gives the agent three MCP servers and nothing else. Shell, file writes, web fetch and web search are denied. |
+| Custom agents | [.kiro/agents/qsolink.json](.kiro/agents/qsolink.json) gives the agent three MCP servers and nothing else. Shell, file writes, web fetch and web search are denied. [qsolink-redteam.json](.kiro/agents/qsolink-redteam.json) has the same tools and hooks but is told to break the rules, to show the hooks hold. |
 | Hooks | Defined in the agent file, so they run only for the runtime agent: a `UserPromptSubmit` template check and two `PreToolUse` checks on `@reply/send_reply` (byte budget, Part 97). Scripts are in [.kiro/hooks/scripts/](.kiro/hooks/scripts/). |
 | MCP | [mcp/](mcp/) holds three small stdio servers: `noaa`, `aprs` and `reply`. The agent file declares them, so they load only for the runtime agent. |
 | CLI, headless | `kiro-cli chat --v3 --no-interactive` is the runtime for each message ([src/agents.ts](src/agents.ts)). |
 | Property-based tests | fast-check properties: one reply per line, every reply within budget, every malformed line gets one ghost line whose next line parses, every reply ends with the callsign. |
-| Crew | A separate app, [qsolink-crew](https://github.com/ashutosh887/qsolink-crew), polls a mailbox every minute and runs the gateway on each message. |
+| Crew | A separate app, [qsolink-crew](https://github.com/ashutosh887/qsolink-crew), runs a script cron every minute that sends each mailbox line through the gateway, notifies when the gateway is down, and shows the traffic on a dashboard page. |
 | Powers | Not used. |
 
 The live runtime found three problems the unit tests could not: an agent config the CLI rejected, tool calls that headless mode could not approve, and a callsign the agent could not see. [docs/live-runs.md](docs/live-runs.md) has the recorded runs.
@@ -227,6 +229,7 @@ api/key.mjs                  the same handler as a Vercel function
 
 - Forecasts and alerts: NOAA National Weather Service, [api.weather.gov](https://api.weather.gov).
 - Station positions: [aprs.fi](https://aprs.fi).
+- HFAsk answers outside the emergency table: [Wikipedia](https://en.wikipedia.org), CC BY-SA, linked in each reply.
 - ZIP code coordinates: US Census Bureau Gazetteer ZCTA file.
 - Licence counts: FCC data via [ARRL](https://www.arrl.org/fcc-license-counts).
 
