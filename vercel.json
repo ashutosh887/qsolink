@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci --omit=dev",
+  "buildCommand": "npm run setup:data",
+  "outputDirectory": "web",
+  "functions": {
+    "api/key.mjs": {
+      "includeFiles": "{src/**,data/zcta.tsv,dict/**}",
+      "maxDuration": 30
+    }
+  }
+}

@@ -1,5 +1,5 @@
 // HTTP server for the key-it-yourself page: serves web/ and runs one line over the simulated link at /api/key.
-import { createServer as httpServer, type Server } from "node:http";
+import { createServer as httpServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -48,7 +48,18 @@ function nextLineFrom(reply: string, callsign: string): string | null {
   return s.trim() || null;
 }
 
+// Vercel sets x-forwarded-for; a local server sees the client directly.
+function clientIp(req: IncomingMessage): string {
+  const fwd = process.env.VERCEL ? String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() : "";
+  return fwd || req.socket.remoteAddress || "?";
+}
+
 export function createServer(opts: ServerOptions = {}): Server {
+  return httpServer(createHandler(opts));
+}
+
+// The request handler on its own, so a serverless function (api/key.mjs) can run it too.
+export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
   const agent = opts.agent ?? pickAgent();
   const callsign = opts.callsign ?? process.env.QSOLINK_CALLSIGN ?? stationCallsign();
   const limit = opts.rateLimit ?? 20;
@@ -65,7 +76,7 @@ export function createServer(opts: ServerOptions = {}): Server {
     return recent.length > limit;
   }
 
-  return httpServer(async (req, res) => {
+  return async (req, res) => {
     const send = (code: number, body: unknown, type = "application/json; charset=utf-8") => {
       res.writeHead(code, { "content-type": type, "x-content-type-options": "nosniff", "cache-control": "no-store" });
       res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body));
@@ -74,7 +85,7 @@ export function createServer(opts: ServerOptions = {}): Server {
       const url = new URL(req.url ?? "/", "http://localhost");
       if (url.pathname === "/api/key") {
         if (req.method !== "POST") return send(405, { error: "POST only" });
-        if (limited(req.socket.remoteAddress ?? "?")) return send(429, { error: "rate limit: 20 requests per minute" });
+        if (limited(clientIp(req))) return send(429, { error: "rate limit: 20 requests per minute" });
         let raw = "";
         for await (const chunk of req) {
           raw += chunk;
@@ -139,7 +150,7 @@ export function createServer(opts: ServerOptions = {}): Server {
       if (!res.headersSent) send(500, { error: "server error" });
       else res.end();
     }
-  });
+  };
 }
 
 if (import.meta.main) {

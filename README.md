@@ -6,7 +6,7 @@
 
 [![ci](https://github.com/ashutosh887/qsolink/actions/workflows/ci.yml/badge.svg)](https://github.com/ashutosh887/qsolink/actions/workflows/ci.yml)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-green.svg)](LICENSE)
-![node](https://img.shields.io/badge/node-%E2%89%A522.6-blue.svg)
+![node](https://img.shields.io/badge/node-%E2%89%A522.18-blue.svg)
 ![built with Kiro](https://img.shields.io/badge/built%20with-Kiro-7c3aed.svg)
 
 [Try it](#try-it) · [Run it locally](#run-it-locally) · [How it works](#how-it-works) · [Proof](#proof) · [Part 97](#fcc-part-97) · [How Kiro built it](#how-kiro-built-it)
@@ -21,7 +21,7 @@ An operator with no internet keys one line over HF. A Kiro agent on the internet
 
 ## Try it
 
-Start the terminal page (see [Run it locally](#run-it-locally)), open http://localhost:8787 and key one of these lines:
+Open **[qsolink.vercel.app](https://qsolink.vercel.app)** and key one of these lines. The public page runs the direct agent (no model) over the simulated link, with live NOAA data. To run it yourself, see [Run it locally](#run-it-locally).
 
 | Line | What comes back |
 |---|---|
@@ -53,7 +53,7 @@ Every reply ends with the station callsign and fits the byte budget. When a line
 
 ## Run it locally
 
-Requires Node 22.6 or newer. TypeScript runs directly with type stripping, so there is no build step.
+Requires Node 22.18 or newer. TypeScript runs directly with type stripping, so there is no build step.
 
 ```sh
 npm install
@@ -84,6 +84,7 @@ npm run proof          # replays the 200-request proof set, writes proof/results
 | `APRS_FI_KEY` | aprs.fi API key for `POS:`. Free account at [aprs.fi](https://aprs.fi). |
 | `KIRO_API_KEY` | For `kiro-cli` where there is no interactive login, such as CI. |
 | `PORT` | Web server port. Default 8787. |
+| `QSOLINK_DROP_RATE`, `QSOLINK_FADE_RATE` | Simulated link losses for the page, from 0 to 1. Defaults 0.05 and 0.08. |
 | `QSOLINK_HOOK_LOG` | Optional file path. Each hook decision is appended as one JSON line. |
 
 To answer with the Kiro agent, set `QSOLINK_AGENT=kiro`. Each line then runs:
@@ -219,6 +220,7 @@ src/
   weather.ts                 NOAA and aprs.fi lookups
 test/                        tests, one file per module
 web/                         the terminal page
+api/key.mjs                  the same handler as a Vercel function
 ```
 
 ## Credits and licence

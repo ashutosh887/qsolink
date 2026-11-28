@@ -12,7 +12,7 @@
     "setup:data": "node scripts/fetch-zcta.mjs"
   },
   "engines": {
-    "node": ">=22.6"
+    "node": ">=22.18"
   },
   "devDependencies": {
     "fast-check": "^4.11.0"
