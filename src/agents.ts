@@ -21,7 +21,7 @@ export function kiroAgent(opts: { timeoutMs?: number; cwd?: string } = {}): Agen
   return (_req, line) =>
     new Promise((resolve) => {
       const outbox = join(mkdtempSync(join(tmpdir(), "qsolink-")), "outbox.jsonl");
-      const p = spawn("kiro-cli", ["chat", "--v3", "--no-interactive", "--agent", "qsolink", line], {
+      const p = spawn("kiro-cli", ["chat", "--v3", "--no-interactive", "--agent", "qsolink", "--trust-tools=@noaa,@aprs,@reply", line], {
         cwd: opts.cwd ?? process.cwd(),
         env: { ...process.env, QSOLINK_OUTBOX: outbox },
         stdio: ["ignore", "ignore", "ignore"],

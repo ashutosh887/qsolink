@@ -1,4 +1,7 @@
 // Shared by hook scripts: read the event JSON from stdin.
+// Set QSOLINK_HOOK_LOG to a file path to record each hook decision (for the demo and for debugging).
+import { appendFileSync } from "node:fs";
+
 export async function readEvent() {
   let data = "";
   for await (const chunk of process.stdin) data += chunk;
@@ -7,4 +10,9 @@ export async function readEvent() {
   } catch {
     return {};
   }
+}
+
+export function log(hook, decision, detail = "") {
+  const file = process.env.QSOLINK_HOOK_LOG;
+  if (file) appendFileSync(file, JSON.stringify({ t: new Date().toISOString(), hook, decision, detail }) + "\n");
 }

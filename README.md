@@ -105,7 +105,7 @@ The gateway (`src/gateway.ts`) applies the same rules in code, so a reply is alw
 | Byte counts | Real. Measured with UTF-8 byte length in `src/budget.ts`. |
 | Kiro agent definition | Real file, `.kiro/agents/qsolink.json`. |
 
-**Not yet verified:** the hooks, the agent file and the MCP wiring have not been run against live `kiro-cli` in headless mode. The repo has no recorded live run. The hook scripts and MCP servers are tested on their own, and `kiroAgent()` in `src/agents.ts` is written for the headless call, but the end-to-end path through Kiro is untested.
+**Live runs:** the agent, its MCP servers and all three hooks have run end to end in headless `kiro-cli` ([docs/live-runs.md](docs/live-runs.md)). In those runs the model stayed within the rules, so no hook had to block. The block path (exit 2) is tested in `test/hooks.test.ts`.
 
 ## Proof
 
@@ -175,7 +175,7 @@ The compression dictionary is legal on air because it is published. [dict/dictio
 | Hooks | Yes | Three hooks in `.kiro/hooks/qsolink.json`: template check, byte budget, Part 97 check. Scripts are in `.kiro/hooks/scripts/`. |
 | Custom agents | Yes | `.kiro/agents/qsolink.json` limits the agent to the `noaa`, `aprs` and `reply` tools and denies shell, file write, web fetch and web search. |
 | MCP | Yes | `mcp/noaa.mjs`, `mcp/aprs.mjs` and `mcp/reply.mjs`, configured in `.kiro/settings/mcp.json`. |
-| CLI headless | Written, not yet run live | `src/agents.ts` runs `kiro-cli chat --v3 --no-interactive --agent qsolink` for each line when `QSOLINK_AGENT=kiro`. No live run is recorded. |
+| CLI headless | Used, run live | `src/agents.ts` runs `kiro-cli chat --v3 --no-interactive --agent qsolink --trust-tools=@noaa,@aprs,@reply` for each line when `QSOLINK_AGENT=kiro`. Recorded runs: [docs/live-runs.md](docs/live-runs.md). |
 | Property-based testing | Yes | fast-check tests for P1 to P5. They run under `npm test` with node:test, not in the IDE. |
 | IDE | Not recorded | The repo does not record which parts were built in the IDE. |
 | Web | Not used | |
@@ -188,7 +188,7 @@ The compression dictionary is legal on air because it is published. [dict/dictio
 
 ## Technological Implementation
 
-The runtime is one headless Kiro turn per message, with three hooks that block a reply over budget, a reply with no callsign, and business traffic. The custom agent has no shell, file write or web access, and its only outputs are three MCP tools. The parser, budget, link and gateway are covered by 52 tests, including fast-check properties for one reply per line, the byte budget, ghost lines and the trailing callsign. The live headless path has not been run yet.
+The runtime is one headless Kiro turn per message, with three hooks that block a reply over budget, a reply with no callsign, and business traffic. The custom agent has no shell, file write or web access, and its only outputs are three MCP tools. The parser, budget, link and gateway are covered by 52 tests, including fast-check properties for one reply per line, the byte budget, ghost lines and the trailing callsign. The headless path runs live; see docs/live-runs.md.
 
 ## Design
 
