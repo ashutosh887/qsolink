@@ -184,7 +184,7 @@ The compression dictionary is legal on air because it is published. [dict/dictio
 | Steering | [.kiro/steering/](.kiro/steering/) holds `product.md`, `tech.md`, `structure.md` and `part97.md`. The runtime agent loads `part97.md` and `product.md`. |
 | Custom agent | [.kiro/agents/qsolink.json](.kiro/agents/qsolink.json) gives the agent three MCP servers and nothing else. Shell, file writes, web fetch and web search are denied. |
 | Hooks | Defined in the agent file, so they run only for the runtime agent: a `UserPromptSubmit` template check and two `PreToolUse` checks on `@reply/send_reply` (byte budget, Part 97). Scripts are in [.kiro/hooks/scripts/](.kiro/hooks/scripts/). |
-| MCP | [mcp/](mcp/) holds three small stdio servers: `noaa`, `aprs` and `reply`. |
+| MCP | [mcp/](mcp/) holds three small stdio servers: `noaa`, `aprs` and `reply`. The agent file declares them, so they load only for the runtime agent. |
 | CLI, headless | `kiro-cli chat --v3 --no-interactive` is the runtime for each message ([src/agents.ts](src/agents.ts)). |
 | Property-based tests | fast-check properties: one reply per line, every reply within budget, every malformed line gets one ghost line whose next line parses, every reply ends with the callsign. |
 | Crew | A separate app, [qsolink-crew](https://github.com/ashutosh887/qsolink-crew), polls a mailbox every minute and runs the gateway on each message. |
@@ -198,7 +198,6 @@ The live runtime found three problems the unit tests could not: an agent config 
 .kiro/
   agents/qsolink.json        runtime agent: tools, permissions, hooks
   hooks/scripts/             template, budget and Part 97 hook scripts
-  settings/mcp.json          MCP servers for Kiro sessions in this repo
   specs/qsolink-templates/   requirements, design, tasks
   steering/                  product, tech, structure, Part 97
 dict/                        published compression dictionary
