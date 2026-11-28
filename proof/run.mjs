@@ -1,13 +1,14 @@
-// Proof runner: the 200-line set, 5 seeded runs, two modes over the same simulated 300-baud link.
-//   baseline: raw directAgent text sent down the link. No hooks, no compression, no budget fit, no ghost lines.
-//   qsolink:  handle() from src/gateway.ts with an offline stub agent (plus src/hfask.ts when present).
-// Everything is offline and deterministic. The agent is a stub and the link is simulated; results say so.
-import { readFileSync, writeFileSync, existsSync } from "node:fs";
+// Proof runner: replays the 200-line set as operator sessions over a simulated 300-baud link, 5 seeded runs.
+//   baseline: the raw source text sent down the link. No model, no budget fit, no callsign, no ghost lines.
+//   qsolink:  handle() from src/gateway.ts with an offline stub agent standing in for the model turn.
+// An operator gets up to 3 round trips per request. Everything is offline and deterministic.
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join } from "node:path";
 import { handle } from "../src/gateway.ts";
 import { directAgent } from "../src/agents.ts";
 import { parse, EXAMPLES } from "../src/templates.ts";
+import { hfaskAgent } from "../src/hfask.ts";
 import { byteLength, budgetFor, DEFAULT_MODE } from "../src/budget.ts";
 import { ThrottledLink, rng } from "../src/transport.ts";
 import { endsWithCallsign, stationCallsign } from "../src/part97.ts";
@@ -15,7 +16,9 @@ import { endsWithCallsign, stationCallsign } from "../src/part97.ts";
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MODE = DEFAULT_MODE;
 const BUDGET = budgetFor(MODE);
-const LINK = { baud: 300, dropRate: 0.05, fadeRate: 0.08 };
+// 5% of transmissions are lost outright; fades are per byte, so a 256-byte reply fades about 8% of the time.
+const LINK = { baud: 300, dropRate: 0.05, fadePerByte: 0.000325 };
+const MAX_ROUND_TRIPS = 3;
 const SEEDS = [1, 2, 3, 4, 5];
 
 export function loadMessages(file = join(HERE, "messages.jsonl")) {
@@ -64,41 +67,43 @@ const RAW = {
 };
 
 // Baseline agent: directAgent with its network sources (NOAA, aprs.fi) replaced by the stub text above.
-// EMAIL/MSG/HFAsk go through directAgent unchanged; those branches make no network calls.
+// HFAsk gets no answer: the baseline has no model and no search.
 export async function baselineAgent(req, line) {
+  if (req.template === "HFAsk") return null;
   return RAW[req.template] ? RAW[req.template](req) : directAgent(req, line);
 }
 
+// Stub HFAsk source: one long answer per question, as a web page read would return it.
+async function stubSearch(question) {
+  return {
+    answer: `For "${question}": follow instructions from local emergency management. Move to higher ground if water is rising, ` +
+      "do not drive through flood water, keep a battery radio on, boil or treat water before drinking, and check on neighbours " +
+      "who may need help. Shelters are listed by county emergency management and the Red Cross.",
+    url: "https://www.ready.gov/floods",
+  };
+}
+
 // QSOLink stub agent: what a model turn might return before the gateway fits it. Long on purpose.
-async function makeQsolinkAgent() {
-  let hfask = null;
-  if (existsSync(join(HERE, "../src/hfask.ts"))) {
-    const m = await import("../src/hfask.ts");
-    hfask = m.hfaskAgent(m.staticSearch, { mode: MODE, callsign: stationCallsign() });
-  }
-  const agent = async (req, line) => {
+function qsolinkAgent(callsign) {
+  const hfask = hfaskAgent(stubSearch, { mode: MODE, callsign });
+  return async (req, line) => {
     switch (req.template) {
       case "WX":
       case "POS":
         return RAW[req.template](req);
       case "EMAIL":
         return `EMAIL QUEUED TO ${req.to} SUBJ ${req.subject}. Body as received: ${req.body}. ` +
-          `Relayed through the gateway mail queue and will be delivered as soon as the outbound path is up. Delivery receipt will not be sent over the air.`;
+          "Held at the gateway and delivered when the outbound path is up.";
       case "MSG":
-        return `MSG QUEUED FOR ${req.callsign}: ${req.text}. Held at the gateway until ${req.callsign} checks in or is heard on the net. ` +
-          `Message will be read on the next scheduled net if not collected.`;
+        return `MSG QUEUED FOR ${req.callsign}: ${req.text}. Held at the gateway until ${req.callsign} checks in.`;
       case "HFAsk":
-        if (hfask) return hfask(req, line);
-        return `Stub answer for "${req.question}". Follow local emergency management instructions. SRC:ready.gov`;
+        return hfask(req, line);
     }
   };
-  return { agent, hfaskSource: hfask ? "src/hfask.ts hfaskAgent(staticSearch)" : "inline stub" };
 }
 
-// ---- One message over the link. ----
-
-// A fresh link per message, seeded from the run seed and message index, so both modes see
-// the same channel for the same message regardless of what earlier replies looked like.
+// A fresh pair of links per message, seeded from the run seed and message index, so both modes
+// face the same channel for the same message.
 function linksFor(seed, i) {
   return {
     up: new ThrottledLink({ ...LINK, seed: seed * 100003 + 2 * i }),
@@ -106,91 +111,102 @@ function linksFor(seed, i) {
   };
 }
 
-function isGhostFor(reply) {
-  // Exactly one ghost line that names a valid next line to key.
-  if ((reply.match(/ERR:/g) ?? []).length !== 1 || !reply.startsWith("ERR:")) return false;
-  const m = reply.match(/ KEY:(\S+)/);
-  return !!m && Object.values(EXAMPLES).includes(m[1]) && parse(m[1]).ok;
+const keyOf = (reply) => reply.match(/^ERR:\S+(?: \S+)* KEY:(.*?)(?: \S+)?$/)?.[1] ?? null;
+const isAnswer = (reply) => !!reply && !reply.startsWith("ERR:") && !reply.startsWith("NO SOURCE");
+
+// The gateway's reply to one line, or null when it sends nothing.
+async function gatewayReply(mode, heard, agent, callsign) {
+  if (mode === "qsolink") return handle(heard, { agent, callsign, mode: MODE });
+  const p = parse(heard);
+  if (!p.ok) return null;
+  try {
+    const text = await agent(p, heard);
+    return text ? String(text) : null;
+  } catch {
+    return null;
+  }
 }
 
-function isUsable(reply) {
-  return !!reply && !reply.startsWith("ERR:") && !reply.startsWith("NO SOURCE");
-}
-
-async function oneMessage(msg, i, seed, mode, agent, callsign) {
+// One operator request: key a line, wait for the reply, and act on what arrives.
+// Nothing heard, or a reply cut by a fade: key the same line again.
+// A ghost line: key the line it names when it is the operator's own line repaired;
+// when it names the template example (a content error such as a bad ZIP), key the corrected line.
+async function session(msg, i, seed, mode, agent, callsign) {
   const { up, down } = linksFor(seed, i);
-  const upRes = await up.send(msg.line);
-  const upBytes = byteLength(msg.line);
-  let reply = null;
-  if (upRes.status !== "dropped") {
-    const heard = upRes.payload;
-    if (mode === "qsolink") {
-      reply = await handle(heard, { agent, callsign, mode: MODE });
-    } else {
-      const p = parse(heard);
-      if (p.ok) {
-        try { reply = await agent(p, heard); } catch { reply = null; }
-      }
-      if (reply) reply = String(reply); // sent as-is: no fit, no callsign, no compression
-    }
+  let line = msg.line;
+  let bytes = 0;
+  let ms = 0;
+  const replies = [];
+  for (let trip = 1; trip <= MAX_ROUND_TRIPS; trip++) {
+    const u = await up.send(line);
+    bytes += byteLength(line);
+    ms += u.ms;
+    if (u.status === "dropped") continue;
+    const reply = await gatewayReply(mode, u.payload, agent, callsign);
+    if (reply === null) continue;
+    replies.push(reply);
+    const d = await down.send(reply);
+    bytes += byteLength(reply);
+    ms += d.ms;
+    if (d.status !== "delivered") continue;
+    if (isAnswer(d.payload)) return { resolved: true, trips: trip, bytes, ms, replies };
+    const key = keyOf(d.payload);
+    if (key && parse(key).ok) line = Object.values(EXAMPLES).includes(key) ? msg.intended : key;
   }
-  let downRes = null;
-  let downBytes = 0;
-  if (reply) {
-    downRes = await down.send(reply);
-    downBytes = byteLength(reply);
-  }
-  const received = downRes && downRes.status === "delivered" ? downRes.payload : null;
-  return {
-    id: msg.id,
-    template: msg.template,
-    expect: msg.expect,
-    upStatus: upRes.status,
-    downStatus: downRes ? downRes.status : "none",
-    bytes: upBytes + downBytes,
-    airtimeMs: upRes.ms + (downRes ? downRes.ms : 0),
-    reply,
-    usable: msg.expect === "ok" && received !== null && isUsable(received),
-    ghostOk: msg.expect === "ghost" && received !== null && isGhostFor(received),
-    withinBudget: reply !== null ? byteLength(reply) <= BUDGET : null,
-    endsWithCallsign: reply !== null ? endsWithCallsign(reply, callsign) : null,
-  };
+  return { resolved: false, trips: MAX_ROUND_TRIPS, bytes, ms, replies };
 }
 
-function share(rows, pred) {
-  return rows.length ? rows.filter(pred).length / rows.length : 0;
+// Ghost quality, measured at the gateway with no link: does the first reply to a malformed line
+// name a line that parses, and is that line the operator's own line repaired?
+async function ghostQuality(messages, agent, callsign) {
+  const bad = messages.filter((m) => m.malformed);
+  let parses = 0;
+  let own = 0;
+  for (const m of bad) {
+    const key = keyOf(await handle(m.line, { agent, callsign, mode: MODE }));
+    if (key && parse(key).ok) parses++;
+    if (key && key === m.intended) own++;
+  }
+  return { malformed: bad.length, keyParsesShare: parses / bad.length, keyIsOwnLineShare: own / bad.length };
 }
+
+const share = (rows, pred) => (rows.length ? rows.filter(pred).length / rows.length : 0);
+const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
 function summarizeRun(rows) {
   const valid = rows.filter((r) => r.expect === "ok");
   const bad = rows.filter((r) => r.expect === "ghost");
-  const replied = rows.filter((r) => r.reply !== null);
-  const perTemplate = {};
-  for (const t of Object.keys(EXAMPLES)) perTemplate[t] = share(valid.filter((r) => r.template === t), (r) => r.usable);
+  const resolved = rows.filter((r) => r.resolved);
+  const replies = rows.flatMap((r) => r.replies);
+  const byTemplate = {};
+  for (const t of Object.keys(EXAMPLES)) byTemplate[t] = share(rows.filter((r) => r.template === t), (r) => r.resolved);
   return {
-    meanBytesPerRoundTrip: rows.reduce((s, r) => s + r.bytes, 0) / rows.length,
-    meanAirtimeSecPerRoundTrip: rows.reduce((s, r) => s + r.airtimeMs, 0) / rows.length / 1000,
-    validUsableShare: share(valid, (r) => r.usable),
-    malformedGhostShare: share(bad, (r) => r.ghostOk),
-    repliesWithinBudgetShare: share(replied, (r) => r.withinBudget),
-    repliesEndWithCallsignShare: share(replied, (r) => r.endsWithCallsign),
-    repliesSent: replied.length,
-    maxReplyBytes: Math.max(0, ...replied.map((r) => byteLength(r.reply))),
-    validUsableByTemplate: perTemplate,
+    resolvedShare: share(rows, (r) => r.resolved),
+    validResolvedShare: share(valid, (r) => r.resolved),
+    malformedResolvedShare: share(bad, (r) => r.resolved),
+    tripsPerResolved: mean(resolved.map((r) => r.trips)),
+    airtimeSecPerRequest: mean(rows.map((r) => r.ms)) / 1000,
+    bytesPerRequest: mean(rows.map((r) => r.bytes)),
+    repliesWithinBudgetShare: share(replies, (x) => byteLength(x) <= BUDGET),
+    repliesEndWithCallsignShare: share(replies, (x) => endsWithCallsign(x, stationCallsign())),
+    maxReplyBytes: Math.max(0, ...replies.map(byteLength)),
+    resolvedByTemplate: byTemplate,
   };
 }
 
 function meanSd(xs) {
-  const mean = xs.reduce((a, b) => a + b, 0) / xs.length;
-  const sd = xs.length > 1 ? Math.sqrt(xs.reduce((a, b) => a + (b - mean) ** 2, 0) / (xs.length - 1)) : 0;
-  return { mean, sd };
+  const m = mean(xs);
+  const sd = xs.length > 1 ? Math.sqrt(xs.reduce((a, b) => a + (b - m) ** 2, 0) / (xs.length - 1)) : 0;
+  return { mean: m, sd };
 }
 
 const METRICS = [
-  "meanBytesPerRoundTrip",
-  "meanAirtimeSecPerRoundTrip",
-  "validUsableShare",
-  "malformedGhostShare",
+  "resolvedShare",
+  "validResolvedShare",
+  "malformedResolvedShare",
+  "tripsPerResolved",
+  "airtimeSecPerRequest",
+  "bytesPerRequest",
   "repliesWithinBudgetShare",
   "repliesEndWithCallsignShare",
   "maxReplyBytes",
@@ -199,95 +215,97 @@ const METRICS = [
 export async function runProof({ runs = SEEDS.length, messages = loadMessages() } = {}) {
   const seeds = SEEDS.slice(0, runs);
   const callsign = stationCallsign();
-  const { agent: qAgent, hfaskSource } = await makeQsolinkAgent();
-  const modes = { baseline: baselineAgent, qsolink: qAgent };
-  const out = {};
-  for (const [mode, agent] of Object.entries(modes)) {
+  const agents = { baseline: baselineAgent, qsolink: qsolinkAgent(callsign) };
+  const modes = {};
+  for (const [mode, agent] of Object.entries(agents)) {
     const perRun = [];
     for (const seed of seeds) {
       const rows = [];
-      for (let i = 0; i < messages.length; i++) rows.push(await oneMessage(messages[i], i, seed, mode, agent, callsign));
+      for (let i = 0; i < messages.length; i++) {
+        rows.push({ ...messages[i], ...(await session(messages[i], i, seed, mode, agent, callsign)) });
+      }
       perRun.push({ seed, ...summarizeRun(rows) });
     }
     const stats = {};
     for (const k of METRICS) stats[k] = meanSd(perRun.map((r) => r[k]));
-    stats.validUsableByTemplate = {};
-    for (const t of Object.keys(EXAMPLES)) stats.validUsableByTemplate[t] = meanSd(perRun.map((r) => r.validUsableByTemplate[t]));
-    out[mode] = { stats, runs: perRun };
+    stats.resolvedByTemplate = {};
+    for (const t of Object.keys(EXAMPLES)) stats.resolvedByTemplate[t] = meanSd(perRun.map((r) => r.resolvedByTemplate[t]));
+    modes[mode] = { stats, runs: perRun };
   }
   return {
     labels: {
-      agent: "STUB. Offline deterministic agent; no model and no network were called.",
-      link: "SIMULATED. ThrottledLink in-process; nothing transmitted on air.",
-      baselineAgent: "directAgent from src/agents.ts with NOAA and aprs.fi replaced by stub text; no hooks, no compression, no budget fit, no ghost lines",
-      qsolinkAgent: `handle() from src/gateway.ts with stub WX/POS/EMAIL/MSG text; HFAsk via ${hfaskSource}`,
+      agent: "Stub. An offline deterministic agent stands in for the model turn; no model and no network are called.",
+      link: "Simulated. ThrottledLink runs in process; nothing is transmitted on air.",
+      baseline: "The raw source text for each request (directAgent with NOAA and aprs.fi replaced by stub text). No model, so HFAsk gets no answer. No budget fit, no callsign, no ghost lines.",
+      qsolink: "handle() from src/gateway.ts with stub WX, POS, EMAIL and MSG text and hfaskAgent() over a stub search answer.",
+      operator: `Up to ${MAX_ROUND_TRIPS} round trips per request. After silence or a cut reply the operator keys the same line again. After a ghost line the operator keys the line it names, or the corrected line when it names the template example.`,
     },
     setup: {
       messages: messages.length,
       malformed: messages.filter((m) => m.malformed).length,
       runs: seeds.length,
       seeds,
-      link: { ...LINK, perMessageSeed: "up = seed*100003 + 2*i, down = up + 1 (i = message index)" },
+      link: LINK,
+      maxRoundTrips: MAX_ROUND_TRIPS,
       mode: MODE,
       budgetBytes: BUDGET,
       callsign,
-      definitions: {
-        meanBytesPerRoundTrip: "uplink bytes keyed + downlink reply bytes sent, averaged over all 200 messages",
-        validUsableShare: "valid lines whose single reply arrived intact and is not an error (no follow-up needed)",
-        malformedGhostShare: "malformed lines whose single reply arrived intact and is exactly one ghost line naming a valid next line",
-        repliesWithinBudgetShare: `replies sent whose size is <= ${BUDGET} bytes`,
-        repliesEndWithCallsignShare: "replies sent that end with the station callsign (47 CFR 97.119(a))",
-        sd: "sample standard deviation over runs",
-      },
     },
-    modes: out,
+    ghostQuality: await ghostQuality(messages, agents.qsolink, callsign),
+    modes,
   };
 }
 
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
-const fmt = (k, { mean, sd }) =>
-  k.endsWith("Share") || k.startsWith("validUsableBy") ? `${pct(mean)} ± ${pct(sd)}` : `${mean.toFixed(1)} ± ${sd.toFixed(1)}`;
+const PCT = (k) => k.endsWith("Share") || k === "resolvedByTemplate";
+const fmt = (k, { mean, sd }) => (PCT(k) ? `${pct(mean)} ± ${pct(sd)}` : `${mean.toFixed(1)} ± ${sd.toFixed(1)}`);
 
 export function toMarkdown(res) {
   const b = res.modes.baseline.stats;
   const q = res.modes.qsolink.stats;
   const rows = [
-    ["Mean bytes per round trip (up + down)", "meanBytesPerRoundTrip"],
-    ["Mean airtime per round trip at 300 baud (s)", "meanAirtimeSecPerRoundTrip"],
-    ["Valid lines answered, no follow-up", "validUsableShare"],
-    ["Malformed lines answered with one usable ghost line", "malformedGhostShare"],
+    [`Requests answered within ${res.setup.maxRoundTrips} round trips`, "resolvedShare"],
+    ["Well-formed requests answered", "validResolvedShare"],
+    ["Malformed requests answered", "malformedResolvedShare"],
+    ["Round trips per answered request", "tripsPerResolved"],
+    ["Airtime per request (s)", "airtimeSecPerRequest"],
+    ["Bytes on air per request", "bytesPerRequest"],
     [`Replies within ${res.setup.budgetBytes} bytes`, "repliesWithinBudgetShare"],
     ["Replies ending with the callsign", "repliesEndWithCallsignShare"],
     ["Largest reply (bytes)", "maxReplyBytes"],
   ];
-  const lines = [
-    "# QSOLink proof run",
+  const g = res.ghostQuality;
+  return [
+    "# Proof run",
     "",
-    `**Agent: ${res.labels.agent}**`,
-    `**Link: ${res.labels.link}**`,
-    "",
-    `${res.setup.messages} messages (${res.setup.malformed} malformed on purpose), ${res.setup.runs} runs (seeds ${res.setup.seeds.join(", ")}), ` +
-      `${res.setup.link.baud} baud, drop ${res.setup.link.dropRate}, fade ${res.setup.link.fadeRate} each way. Values are mean ± sample SD over runs.`,
+    `${res.setup.messages} requests (${res.setup.malformed} malformed on purpose), ${res.setup.runs} runs (seeds ${res.setup.seeds.join(", ")}), ` +
+      `${res.setup.link.baud} baud, ${pct(res.setup.link.dropRate)} of transmissions lost, fades ${res.setup.link.fadePerByte} per byte. ` +
+      "Values are the mean ± sample standard deviation over the runs.",
     "",
     "| Metric | Baseline | QSOLink |",
     "|---|---|---|",
     ...rows.map(([label, k]) => `| ${label} | ${fmt(k, b[k])} | ${fmt(k, q[k])} |`),
     "",
-    "Valid lines answered, by template:",
+    "Requests answered, by template:",
     "",
     "| Template | Baseline | QSOLink |",
     "|---|---|---|",
-    ...Object.keys(q.validUsableByTemplate).map(
-      (t) => `| ${t} | ${fmt("validUsableBy", b.validUsableByTemplate[t])} | ${fmt("validUsableBy", q.validUsableByTemplate[t])} |`,
+    ...Object.keys(q.resolvedByTemplate).map(
+      (t) => `| ${t} | ${fmt("resolvedByTemplate", b.resolvedByTemplate[t])} | ${fmt("resolvedByTemplate", q.resolvedByTemplate[t])} |`,
     ),
     "",
-    `- Baseline: ${res.labels.baselineAgent}.`,
-    `- QSOLink: ${res.labels.qsolinkAgent}.`,
-    "- Drops and fades hit both modes identically per message; a reply that is cut or dropped on the way down counts as not answered.",
-    "- Regenerate with `npm run proof:gen` and `npm run proof`.",
+    `Ghost lines, measured at the gateway with no link: for ${g.malformed} malformed lines, ${pct(g.keyParsesShare)} of first replies name a line that parses, ` +
+      `and ${pct(g.keyIsOwnLineShare)} name the operator's own line repaired.`,
     "",
-  ];
-  return lines.join("\n");
+    `- Agent: ${res.labels.agent}`,
+    `- Link: ${res.labels.link}`,
+    `- Baseline: ${res.labels.baseline}`,
+    `- QSOLink: ${res.labels.qsolink}`,
+    `- Operator: ${res.labels.operator}`,
+    "",
+    "Regenerate with `npm run proof:gen` and `npm run proof`.",
+    "",
+  ].join("\n");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

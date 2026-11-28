@@ -132,12 +132,12 @@ for (const t of TEMPLATES) {
   const bad = new Set([0, 1, 2, 3, 4, 5].map((k) => k * 6 + Math.floor(rand() * 6))); // spread across 40 slots
   let k = 0;
   for (let i = 0; i < 40; i++) {
-    let line = validLine(t, i);
+    const intended = validLine(t, i);
     const malformed = bad.has(i);
-    if (malformed) line = CORRUPT[t][k++](line);
+    const line = malformed ? CORRUPT[t][k++](intended) : intended;
     const ok = parse(line).ok;
     if (ok === malformed) throw new Error(`generator bug: ${JSON.stringify(line)} malformed=${malformed}`);
-    rows.push({ template: t, line, malformed, expect: malformed ? "ghost" : "ok" });
+    rows.push({ template: t, line, intended, malformed, expect: malformed ? "ghost" : "ok" });
   }
 }
 const out = shuffle(rows).map((r, n) => ({ id: `P${String(n + 1).padStart(3, "0")}`, ...r }));

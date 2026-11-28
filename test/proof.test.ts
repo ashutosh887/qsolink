@@ -4,7 +4,7 @@ import { parse } from "../src/templates.ts";
 // @ts-ignore plain ES module without types
 import { loadMessages, runProof } from "../proof/run.mjs";
 
-const msgs: { id: string; template: string; line: string; malformed: boolean; expect: string }[] = loadMessages();
+const msgs: { id: string; template: string; line: string; intended: string; malformed: boolean; expect: string }[] = loadMessages();
 
 test("messages.jsonl: 200 lines, 40 per template, 30 malformed (6 per template)", () => {
   assert.equal(msgs.length, 200);
@@ -22,18 +22,20 @@ test("messages.jsonl: malformed flag and expect agree with the parser", () => {
   for (const m of msgs) {
     assert.equal(parse(m.line).ok, !m.malformed, m.line);
     assert.equal(m.expect, m.malformed ? "ghost" : "ok");
+    assert.ok(parse(m.intended).ok, m.intended);
   }
   const zips = msgs.filter((m) => m.template === "WX" && !m.malformed).map((m) => m.line);
   assert.equal(new Set(zips).size, zips.length);
 });
 
-test("run.mjs with 1 run: both modes, labeled stub and simulated, qsolink always within budget", async () => {
+test("run.mjs with 1 run: both modes, labelled stub and simulated, every QSOLink reply within budget", async () => {
   const res = await runProof({ runs: 1 });
-  assert.match(res.labels.agent, /STUB/);
-  assert.match(res.labels.link, /SIMULATED/);
+  assert.match(res.labels.agent, /^Stub\./);
+  assert.match(res.labels.link, /^Simulated\./);
   assert.ok(res.modes.baseline && res.modes.qsolink);
   assert.equal(res.modes.qsolink.runs.length, 1);
   assert.equal(res.modes.qsolink.stats.repliesWithinBudgetShare.mean, 1);
   assert.equal(res.modes.qsolink.stats.repliesEndWithCallsignShare.mean, 1);
-  assert.equal(res.modes.baseline.stats.malformedGhostShare.mean, 0);
+  assert.equal(res.modes.baseline.stats.malformedResolvedShare.mean, 0);
+  assert.equal(res.ghostQuality.keyParsesShare, 1);
 });

@@ -1,9 +1,10 @@
 {
   "labels": {
-    "agent": "STUB. Offline deterministic agent; no model and no network were called.",
-    "link": "SIMULATED. ThrottledLink in-process; nothing transmitted on air.",
-    "baselineAgent": "directAgent from src/agents.ts with NOAA and aprs.fi replaced by stub text; no hooks, no compression, no budget fit, no ghost lines",
-    "qsolinkAgent": "handle() from src/gateway.ts with stub WX/POS/EMAIL/MSG text; HFAsk via src/hfask.ts hfaskAgent(staticSearch)"
+    "agent": "Stub. An offline deterministic agent stands in for the model turn; no model and no network are called.",
+    "link": "Simulated. ThrottledLink runs in process; nothing is transmitted on air.",
+    "baseline": "The raw source text for each request (directAgent with NOAA and aprs.fi replaced by stub text). No model, so HFAsk gets no answer. No budget fit, no callsign, no ghost lines.",
+    "qsolink": "handle() from src/gateway.ts with stub WX, POS, EMAIL and MSG text and hfaskAgent() over a stub search answer.",
+    "operator": "Up to 3 round trips per request. After silence or a cut reply the operator keys the same line again. After a ghost line the operator keys the line it names, or the corrected line when it names the template example."
   },
   "setup": {
     "messages": 200,
@@ -19,68 +20,73 @@
     "link": {
       "baud": 300,
       "dropRate": 0.05,
-      "fadeRate": 0.08,
-      "perMessageSeed": "up = seed*100003 + 2*i, down = up + 1 (i = message index)"
+      "fadePerByte": 0.000325
     },
+    "maxRoundTrips": 3,
     "mode": "hf300",
     "budgetBytes": 256,
-    "callsign": "N0CALL",
-    "definitions": {
-      "meanBytesPerRoundTrip": "uplink bytes keyed + downlink reply bytes sent, averaged over all 200 messages",
-      "validUsableShare": "valid lines whose single reply arrived intact and is not an error (no follow-up needed)",
-      "malformedGhostShare": "malformed lines whose single reply arrived intact and is exactly one ghost line naming a valid next line",
-      "repliesWithinBudgetShare": "replies sent whose size is <= 256 bytes",
-      "repliesEndWithCallsignShare": "replies sent that end with the station callsign (47 CFR 97.119(a))",
-      "sd": "sample standard deviation over runs"
-    }
+    "callsign": "N0CALL"
+  },
+  "ghostQuality": {
+    "malformed": 30,
+    "keyParsesShare": 1,
+    "keyIsOwnLineShare": 0.3333333333333333
   },
   "modes": {
     "baseline": {
       "stats": {
-        "meanBytesPerRoundTrip": {
-          "mean": 138.924,
-          "sd": 4.934291235831137
+        "resolvedShare": {
+          "mean": 0.676,
+          "sd": 0.004183300132670382
         },
-        "meanAirtimeSecPerRoundTrip": {
-          "mean": 4.46645,
-          "sd": 0.18700646984128644
+        "validResolvedShare": {
+          "mean": 0.7952941176470588,
+          "sd": 0.004921529567847539
         },
-        "validUsableShare": {
-          "mean": 0.6188235294117648,
-          "sd": 0.027084386901697257
-        },
-        "malformedGhostShare": {
+        "malformedResolvedShare": {
           "mean": 0,
           "sd": 0
         },
+        "tripsPerResolved": {
+          "mean": 1.1714957890287125,
+          "sd": 0.032058096910052354
+        },
+        "airtimeSecPerRequest": {
+          "mean": 6.439584999999999,
+          "sd": 0.12570112385138027
+        },
+        "bytesPerRequest": {
+          "mean": 201.071,
+          "sd": 4.659567308237975
+        },
         "repliesWithinBudgetShare": {
-          "mean": 0.7586441072693729,
-          "sd": 0.01275307889903706
+          "mean": 0.7226741231634065,
+          "sd": 0.009279192090662813
         },
         "repliesEndWithCallsignShare": {
           "mean": 0,
           "sd": 0
         },
         "maxReplyBytes": {
-          "mean": 431.8,
-          "sd": 0.447213595499958
+          "mean": 432,
+          "sd": 0
         },
-        "validUsableByTemplate": {
+        "resolvedByTemplate": {
           "WX": {
-            "mean": 0.7470588235294118,
-            "sd": 0.07083290928701345
+            "mean": 0.8400000000000001,
+            "sd": 0.013693063937629165
           },
           "POS": {
-            "mean": 0.788235294117647,
-            "sd": 0.06027618097623289
+            "mean": 0.845,
+            "sd": 0.011180339887498959
           },
           "EMAIL": {
-            "mean": 0.8,
-            "sd": 0.0565746590049157
+            "mean": 0.85,
+            "sd": 0
           },
           "MSG": {
-            "mean": 0.7588235294117647,
-            "sd": 0.07021962580184304
+            "mean": 0.845,
+            "sd": 0.011180339887498959
           },
           "HFAsk": {
             "mean": 0,
@@ -91,91 +97,96 @@
       "runs": [
         {
           "seed": 1,
-          "meanBytesPerRoundTrip": 131.63,
-          "meanAirtimeSecPerRoundTrip": 4.229185,
-          "validUsableShare": 0.5823529411764706,
-          "malformedGhostShare": 0,
-          "repliesWithinBudgetShare": 0.7631578947368421,
+          "resolvedShare": 0.68,
+          "validResolvedShare": 0.8,
+          "malformedResolvedShare": 0,
+          "tripsPerResolved": 1.2205882352941178,
+          "airtimeSecPerRequest": 6.318854999999999,
+          "bytesPerRequest": 196.355,
+          "repliesWithinBudgetShare": 0.7333333333333333,
           "repliesEndWithCallsignShare": 0,
-          "repliesSent": 114,
           "maxReplyBytes": 432,
-          "validUsableByTemplate": {
-            "WX": 0.7058823529411765,
-            "POS": 0.7352941176470589,
-            "EMAIL": 0.8235294117647058,
-            "MSG": 0.6470588235294118,
+          "resolvedByTemplate": {
+            "WX": 0.85,
+            "POS": 0.85,
+            "EMAIL": 0.85,
+            "MSG": 0.85,
             "HFAsk": 0
           }
         },
         {
           "seed": 2,
-          "meanBytesPerRoundTrip": 142.795,
-          "meanAirtimeSecPerRoundTrip": 4.67336,
-          "validUsableShare": 0.6176470588235294,
-          "malformedGhostShare": 0,
-          "repliesWithinBudgetShare": 0.7377049180327869,
+          "resolvedShare": 0.67,
+          "validResolvedShare": 0.788235294117647,
+          "malformedResolvedShare": 0,
+          "tripsPerResolved": 1.1567164179104477,
+          "airtimeSecPerRequest": 6.403685,
+          "bytesPerRequest": 197.6,
+          "repliesWithinBudgetShare": 0.7248322147651006,
           "repliesEndWithCallsignShare": 0,
-          "repliesSent": 122,
-          "maxReplyBytes": 431,
-          "validUsableByTemplate": {
-            "WX": 0.8235294117647058,
-            "POS": 0.7941176470588235,
-            "EMAIL": 0.7352941176470589,
-            "MSG": 0.7352941176470589,
+          "maxReplyBytes": 432,
+          "resolvedByTemplate": {
+            "WX": 0.825,
+            "POS": 0.85,
+            "EMAIL": 0.85,
+            "MSG": 0.825,
             "HFAsk": 0
           }
         },
         {
           "seed": 3,
-          "meanBytesPerRoundTrip": 136.305,
-          "meanAirtimeSecPerRoundTrip": 4.33401,
-          "validUsableShare": 0.6352941176470588,
-          "malformedGhostShare": 0,
-          "repliesWithinBudgetShare": 0.7723577235772358,
+          "resolvedShare": 0.675,
+          "validResolvedShare": 0.7941176470588235,
+          "malformedResolvedShare": 0,
+          "tripsPerResolved": 1.1703703703703703,
+          "airtimeSecPerRequest": 6.54986,
+          "bytesPerRequest": 206.335,
+          "repliesWithinBudgetShare": 0.7077922077922078,
           "repliesEndWithCallsignShare": 0,
-          "repliesSent": 123,
           "maxReplyBytes": 432,
-          "validUsableByTemplate": {
-            "WX": 0.6764705882352942,
-            "POS": 0.7941176470588235,
-            "EMAIL": 0.8823529411764706,
-            "MSG": 0.8235294117647058,
+          "resolvedByTemplate": {
+            "WX": 0.825,
+            "POS": 0.85,
+            "EMAIL": 0.85,
+            "MSG": 0.85,
             "HFAsk": 0
           }
         },
         {
           "seed": 4,
-          "meanBytesPerRoundTrip": 143.375,
-          "meanAirtimeSecPerRoundTrip": 4.618515,
-          "validUsableShare": 0.6529411764705882,
-          "malformedGhostShare": 0,
-          "repliesWithinBudgetShare": 0.76,
+          "resolvedShare": 0.675,
+          "validResolvedShare": 0.7941176470588235,
+          "malformedResolvedShare": 0,
+          "tripsPerResolved": 1.1333333333333333,
+          "airtimeSecPerRequest": 6.33218,
+          "bytesPerRequest": 199.325,
+          "repliesWithinBudgetShare": 0.7248322147651006,
           "repliesEndWithCallsignShare": 0,
-          "repliesSent": 125,
           "maxReplyBytes": 432,
-          "validUsableByTemplate": {
-            "WX": 0.8235294117647058,
-            "POS": 0.8823529411764706,
-            "EMAIL": 0.7647058823529411,
-            "MSG": 0.7941176470588235,
+          "resolvedByTemplate": {
+            "WX": 0.85,
+            "POS": 0.825,
+            "EMAIL": 0.85,
+            "MSG": 0.85,
             "HFAsk": 0
           }
         },
         {
           "seed": 5,
-          "meanBytesPerRoundTrip": 140.515,
-          "meanAirtimeSecPerRoundTrip": 4.477180000000001,
-          "validUsableShare": 0.6058823529411764,
-          "malformedGhostShare": 0,
-          "repliesWithinBudgetShare": 0.76,
+          "resolvedShare": 0.68,
+          "validResolvedShare": 0.8,
+          "malformedResolvedShare": 0,
+          "tripsPerResolved": 1.1764705882352942,
+          "airtimeSecPerRequest": 6.593345,
+          "bytesPerRequest": 205.74,
+          "repliesWithinBudgetShare": 0.7225806451612903,
           "repliesEndWithCallsignShare": 0,
-          "repliesSent": 125,
           "maxReplyBytes": 432,
-          "validUsableByTemplate": {
-            "WX": 0.7058823529411765,
-            "POS": 0.7352941176470589,
-            "EMAIL": 0.7941176470588235,
-            "MSG": 0.7941176470588235,
+          "resolvedByTemplate": {
+            "WX": 0.85,
+            "POS": 0.85,
+            "EMAIL": 0.85,
+            "MSG": 0.85,
             "HFAsk": 0
           }
         }
@@ -183,21 +194,29 @@
     },
     "qsolink": {
       "stats": {
-        "meanBytesPerRoundTrip": {
-          "mean": 196.32999999999998,
-          "sd": 5.030677141300158
+        "resolvedShare": {
+          "mean": 0.9880000000000001,
+          "sd": 0.005700877125495695
         },
-        "meanAirtimeSecPerRoundTrip": {
-          "mean": 6.276414,
-          "sd": 0.13932846359412707
+        "validResolvedShare": {
+          "mean": 0.9952941176470589,
+          "sd": 0.002630668208823273
         },
-        "validUsableShare": {
-          "mean": 0.6623529411764706,
-          "sd": 0.02958770903519832
+        "malformedResolvedShare": {
+          "mean": 0.9466666666666667,
+          "sd": 0.029814239699997188
         },
-        "malformedGhostShare": {
-          "mean": 0.74,
-          "sd": 0.06411794687223785
+        "tripsPerResolved": {
+          "mean": 1.3258182615768224,
+          "sd": 0.03280834676675311
+        },
+        "airtimeSecPerRequest": {
+          "mean": 9.346026,
+          "sd": 0.15088211960832165
+        },
+        "bytesPerRequest": {
+          "mean": 288.06800000000004,
+          "sd": 3.3987674236405336
         },
         "repliesWithinBudgetShare": {
           "mean": 1,
@@ -211,118 +230,123 @@
           "mean": 256,
           "sd": 0
         },
-        "validUsableByTemplate": {
+        "resolvedByTemplate": {
           "WX": {
-            "mean": 0.7470588235294118,
-            "sd": 0.07083290928701345
+            "mean": 0.985,
+            "sd": 0.03354101966249683
           },
           "POS": {
-            "mean": 0.788235294117647,
-            "sd": 0.06027618097623289
+            "mean": 0.9850000000000001,
+            "sd": 0.013693063937629165
           },
           "EMAIL": {
-            "mean": 0.8,
-            "sd": 0.0565746590049157
+            "mean": 0.99,
+            "sd": 0.013693063937629165
           },
           "MSG": {
-            "mean": 0.7588235294117647,
-            "sd": 0.07021962580184304
+            "mean": 0.99,
+            "sd": 0.013693063937629165
           },
           "HFAsk": {
-            "mean": 0.21764705882352944,
-            "sd": 0.026306682088232815
+            "mean": 0.99,
+            "sd": 0.013693063937629165
           }
         }
       },
       "runs": [
         {
           "seed": 1,
-          "meanBytesPerRoundTrip": 187.99,
-          "meanAirtimeSecPerRoundTrip": 6.03212,
-          "validUsableShare": 0.6235294117647059,
-          "malformedGhostShare": 0.7333333333333333,
+          "resolvedShare": 0.995,
+          "validResolvedShare": 1,
+          "malformedResolvedShare": 0.9666666666666667,
+          "tripsPerResolved": 1.3718592964824121,
+          "airtimeSecPerRequest": 9.322215,
+          "bytesPerRequest": 286.635,
           "repliesWithinBudgetShare": 1,
           "repliesEndWithCallsignShare": 1,
-          "repliesSent": 179,
           "maxReplyBytes": 256,
-          "validUsableByTemplate": {
-            "WX": 0.7058823529411765,
-            "POS": 0.7352941176470589,
-            "EMAIL": 0.8235294117647058,
-            "MSG": 0.6470588235294118,
-            "HFAsk": 0.20588235294117646
+          "resolvedByTemplate": {
+            "WX": 1,
+            "POS": 0.975,
+            "EMAIL": 1,
+            "MSG": 1,
+            "HFAsk": 1
           }
         },
         {
           "seed": 2,
-          "meanBytesPerRoundTrip": 195.79,
-          "meanAirtimeSecPerRoundTrip": 6.29546,
-          "validUsableShare": 0.6529411764705882,
-          "malformedGhostShare": 0.6666666666666666,
+          "resolvedShare": 0.985,
+          "validResolvedShare": 0.9941176470588236,
+          "malformedResolvedShare": 0.9333333333333333,
+          "tripsPerResolved": 1.3401015228426396,
+          "airtimeSecPerRequest": 9.42506,
+          "bytesPerRequest": 288.125,
           "repliesWithinBudgetShare": 1,
           "repliesEndWithCallsignShare": 1,
-          "repliesSent": 184,
           "maxReplyBytes": 256,
-          "validUsableByTemplate": {
-            "WX": 0.8235294117647058,
-            "POS": 0.7941176470588235,
-            "EMAIL": 0.7352941176470589,
-            "MSG": 0.7352941176470589,
-            "HFAsk": 0.17647058823529413
+          "resolvedByTemplate": {
+            "WX": 1,
+            "POS": 1,
+            "EMAIL": 0.975,
+            "MSG": 0.975,
+            "HFAsk": 0.975
           }
         },
         {
           "seed": 3,
-          "meanBytesPerRoundTrip": 197.57,
-          "meanAirtimeSecPerRoundTrip": 6.33162,
-          "validUsableShare": 0.6823529411764706,
-          "malformedGhostShare": 0.7,
+          "resolvedShare": 0.98,
+          "validResolvedShare": 0.9941176470588236,
+          "malformedResolvedShare": 0.9,
+          "tripsPerResolved": 1.2959183673469388,
+          "airtimeSecPerRequest": 9.269395000000001,
+          "bytesPerRequest": 287.895,
           "repliesWithinBudgetShare": 1,
           "repliesEndWithCallsignShare": 1,
-          "repliesSent": 190,
           "maxReplyBytes": 256,
-          "validUsableByTemplate": {
-            "WX": 0.6764705882352942,
-            "POS": 0.7941176470588235,
-            "EMAIL": 0.8823529411764706,
-            "MSG": 0.8235294117647058,
-            "HFAsk": 0.23529411764705882
+          "resolvedByTemplate": {
+            "WX": 0.925,
+            "POS": 0.975,
+            "EMAIL": 1,
+            "MSG": 1,
+            "HFAsk": 1
           }
         },
         {
           "seed": 4,
-          "meanBytesPerRoundTrip": 199.575,
-          "meanAirtimeSecPerRoundTrip": 6.368595,
-          "validUsableShare": 0.7,
-          "malformedGhostShare": 0.8333333333333334,
+          "resolvedShare": 0.99,
+          "validResolvedShare": 0.9941176470588236,
+          "malformedResolvedShare": 0.9666666666666667,
+          "tripsPerResolved": 1.292929292929293,
+          "airtimeSecPerRequest": 9.15906,
+          "bytesPerRequest": 284.21,
           "repliesWithinBudgetShare": 1,
           "repliesEndWithCallsignShare": 1,
-          "repliesSent": 192,
           "maxReplyBytes": 256,
-          "validUsableByTemplate": {
-            "WX": 0.8235294117647058,
-            "POS": 0.8823529411764706,
-            "EMAIL": 0.7647058823529411,
-            "MSG": 0.7941176470588235,
-            "HFAsk": 0.23529411764705882
+          "resolvedByTemplate": {
+            "WX": 1,
+            "POS": 0.975,
+            "EMAIL": 1,
+            "MSG": 0.975,
+            "HFAsk": 1
           }
         },
         {
           "seed": 5,
-          "meanBytesPerRoundTrip": 200.725,
-          "meanAirtimeSecPerRoundTrip": 6.3542749999999995,
-          "validUsableShare": 0.6529411764705882,
-          "malformedGhostShare": 0.7666666666666667,
+          "resolvedShare": 0.99,
+          "validResolvedShare": 0.9941176470588236,
+          "malformedResolvedShare": 0.9666666666666667,
+          "tripsPerResolved": 1.3282828282828283,
+          "airtimeSecPerRequest": 9.5544,
+          "bytesPerRequest": 293.475,
           "repliesWithinBudgetShare": 1,
           "repliesEndWithCallsignShare": 1,
-          "repliesSent": 194,
           "maxReplyBytes": 256,
-          "validUsableByTemplate": {
-            "WX": 0.7058823529411765,
-            "POS": 0.7352941176470589,
-            "EMAIL": 0.7941176470588235,
-            "MSG": 0.7941176470588235,
-            "HFAsk": 0.23529411764705882
+          "resolvedByTemplate": {
+            "WX": 1,
+            "POS": 1,
+            "EMAIL": 0.975,
+            "MSG": 1,
+            "HFAsk": 0.975
           }
         }
       ]
