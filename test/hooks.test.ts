@@ -52,3 +52,27 @@ test("template hook prints the ghost line for a bad line and never blocks", () =
   assert.equal(r.status, 0);
   assert.match(r.stdout, /ERR:CASE KEY:WX:97035 K1ABC/);
 });
+
+test("template hook adds the default budget from src/budget.ts", () => {
+  const r = run("template.mjs", { hook_event_name: "UserPromptSubmit", prompt: "WX:97035" }, { QSOLINK_MODE: "" });
+  assert.match(r.stdout, / BUDGET=256$/m);
+});
+
+test("template hook and budget hook share QSOLINK_MODE", () => {
+  const env = { QSOLINK_MODE: "hf1200" };
+  const t = run("template.mjs", { hook_event_name: "UserPromptSubmit", prompt: "WX:97035" }, env);
+  assert.match(t.stdout, / BUDGET=1024$/m);
+  assert.equal(run("budget.mjs", send("x".repeat(1024)), env).status, 0);
+  const b = run("budget.mjs", send("x".repeat(1025)), env);
+  assert.equal(b.status, 2);
+  assert.equal(b.stderr.trim(), "ERR:BUDGET:1025/1024 BYTES");
+});
+
+test("an unknown QSOLINK_MODE falls back to the default budget", () => {
+  assert.equal(run("budget.mjs", send("x".repeat(257)), { QSOLINK_MODE: "nope" }).status, 2);
+});
+
+test("the model cannot widen the budget through the tool input", () => {
+  const ev = { hook_event_name: "PreToolUse", tool_name: "send_reply", tool_input: { reply: "x".repeat(300), mode: "vara" } };
+  assert.equal(run("budget.mjs", ev).status, 2);
+});
