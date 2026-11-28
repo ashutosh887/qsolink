@@ -41,6 +41,7 @@
   },
   "resources": [
     "file://.kiro/steering/part97.md",
+    "file://.kiro/steering/product.md",
     "file://dict/README.md"
   ],
   "permissions": {
@@ -63,9 +64,45 @@
       },
       {
         "capability": "fs_read",
-        "match": ["dict/**"],
+        "match": [
+          "dict/**"
+        ],
         "effect": "allow"
       }
     ]
-  }
+  },
+  "hooks": [
+    {
+      "name": "Template check",
+      "description": "Parses the inbound line. On a bad line, tells the agent to send the ghost line.",
+      "trigger": "UserPromptSubmit",
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/scripts/template.mjs"
+      },
+      "timeout": 10
+    },
+    {
+      "name": "Byte budget",
+      "description": "Blocks any reply over the band's byte budget before it airs (exit 2).",
+      "trigger": "PreToolUse",
+      "matcher": "@reply/send_reply",
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/scripts/budget.mjs"
+      },
+      "timeout": 10
+    },
+    {
+      "name": "Part 97 check",
+      "description": "Blocks a reply with no callsign or with business content (exit 2).",
+      "trigger": "PreToolUse",
+      "matcher": "@reply/send_reply",
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/scripts/part97.mjs"
+      },
+      "timeout": 10
+    }
+  ]
 }

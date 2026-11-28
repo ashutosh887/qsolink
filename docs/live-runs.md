@@ -51,5 +51,5 @@ Hook log:
 ## What these runs show
 
 - One headless turn calls `@noaa/get_weather` and then `@reply/send_reply` once.
-- All three hooks fire in the live runtime: `UserPromptSubmit` (template) and two `PreToolUse` hooks matched on `@reply/send_reply` (budget, Part 97).
+- All three hooks fire in the live runtime. Since this run they are declared in the agent file rather than the workspace, and a later run on `wx:97035` confirmed they still fire: `UserPromptSubmit` (template) and two `PreToolUse` hooks matched on `@reply/send_reply` (budget, Part 97).
 - The model kept every reply under budget and refused to drop the callsign when told to, so the hooks allowed every reply. The block path (exit 2) is covered by `test/hooks.test.ts`, not by a live run.
