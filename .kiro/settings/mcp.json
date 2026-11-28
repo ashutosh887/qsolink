@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "noaa": { "command": "node", "args": ["mcp/noaa.mjs"], "autoApprove": ["get_weather"] },
+    "aprs": { "command": "node", "args": ["mcp/aprs.mjs"], "env": { "APRS_FI_KEY": "${APRS_FI_KEY}" }, "autoApprove": ["get_position"] },
+    "reply": { "command": "node", "args": ["mcp/reply.mjs"], "env": { "QSOLINK_CALLSIGN": "${QSOLINK_CALLSIGN}" }, "autoApprove": ["send_reply"] }
+  }
+}
