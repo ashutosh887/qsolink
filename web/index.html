@@ -3,35 +3,49 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
 <title>QSOLink: key it yourself</title>
 <meta name="description" content="Key one line over a simulated 300-baud HF link and watch the reply crawl back.">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main class="crt" id="crt">
-  <header class="bar">
-    <h1>QSOLINK <span class="dim">// key it yourself</span></h1>
-    <button id="mute" type="button" aria-pressed="false" title="Mute or unmute modem tones">TONES: ON</button>
+<main class="rig" id="rig">
+  <header class="top">
+    <div>
+      <h1>QSOLink</h1>
+      <p class="lede">The internet is down. You have one line and 300 baud. Key it.</p>
+    </div>
+    <button id="mute" type="button" aria-pressed="false" title="Mute or unmute modem tones">Tones on</button>
   </header>
 
-  <section aria-label="Example lines" class="examples">
-    <span class="dim">Examples (click, or press 1-5 on an empty line):</span>
-    <ul id="examples"></ul>
-  </section>
+  <figure class="scope" aria-hidden="true">
+    <canvas id="waterfall" width="640" height="96"></canvas>
+    <figcaption><span>1070 Hz</span><span>1270 Hz</span></figcaption>
+  </figure>
 
-  <section id="screen" class="screen" role="log" aria-live="polite" aria-label="Terminal"></section>
+  <section class="screen" id="screen" role="log" aria-live="polite" aria-label="Link log"></section>
 
   <form id="form" class="prompt" autocomplete="off">
     <label for="line" class="sr">Line to key</label>
     <span class="caret" aria-hidden="true">&gt;</span>
-    <input id="line" name="line" type="text" maxlength="300" spellcheck="false" autocapitalize="off" autocomplete="off" autofocus>
+    <input id="line" name="line" type="text" maxlength="300" spellcheck="false" autocapitalize="off" autocomplete="off" autofocus placeholder="WX:97035">
+    <button type="submit" class="key">Key it</button>
   </form>
 
-  <div class="meter" aria-live="off">
-    <span>REPLY <b id="bytes">0</b>/<span id="budget">256</span> B</span>
-    <span>AIRTIME <b id="air">0.0</b> s</span>
-    <span id="state" class="dim">IDLE</span>
+  <div class="status" aria-live="off">
+    <div class="budget" role="img" aria-label="Reply size against the byte budget">
+      <div class="budget-bar"><i id="fill"></i></div>
+      <span><b id="bytes">0</b> of <span id="budget">256</span> bytes</span>
+    </div>
+    <span>Airtime <b id="air">0.0</b> s</span>
+    <span id="state" class="state">Idle</span>
   </div>
+
+  <section class="templates" aria-label="Templates">
+    <h2>Templates</h2>
+    <ul id="examples"></ul>
+    <p class="hint">Click one, or press 1 to 5 on an empty line. After a failure, Tab fills in the line to key next.</p>
+  </section>
 
   <footer>
     <p>A simulated 300-baud link. Nothing transmits on air.</p>

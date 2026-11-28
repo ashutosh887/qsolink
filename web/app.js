@@ -9,6 +9,7 @@
   const screen = $("screen"), input = $("line"), form = $("form");
   const bytesEl = $("bytes"), budgetEl = $("budget"), airEl = $("air"), stateEl = $("state");
   const muteBtn = $("mute");
+  const keyBtn = form.querySelector(".key"), fillEl = $("fill"), wf = $("waterfall");
 
   let nextLine = null;
   let busy = false;
@@ -30,16 +31,45 @@
     return ctx;
   }
   function tone(ch) {
+    const hz = (ch.charCodeAt(0) & 1) ? 1270 : 1070; // mark / space
+    ping(hz);
     const c = audio();
     if (!c) return;
     const o = c.createOscillator(), g = c.createGain();
     o.type = "sine";
-    o.frequency.value = (ch.charCodeAt(0) & 1) ? 1270 : 1070; // mark / space
+    o.frequency.value = hz;
     g.gain.value = 0.04;
     o.connect(g).connect(c.destination);
     o.start();
     o.stop(c.currentTime + 1 / CPS * 0.9);
   }
+
+  // Waterfall: each frame scrolls down one row; the keyed tone lights its column.
+  const wctx = wf.getContext("2d");
+  let hot = null, hotUntil = 0;
+  function ping(hz) { hot = hz; hotUntil = performance.now() + 1000 / CPS; }
+  function wfRow() {
+    const w = wf.width;
+    wctx.drawImage(wf, 0, 0, w, wf.height - 2, 0, 2, w, wf.height - 2);
+    const row = wctx.createImageData(w, 2);
+    const live = hot && performance.now() < hotUntil;
+    const cx = hot === 1270 ? w * 0.75 : w * 0.25;
+    for (let x = 0; x < w; x++) {
+      let v = Math.random() * 0.12;
+      if (live) v += Math.exp(-(((x - cx) / 7) ** 2)) * 0.95;
+      v = Math.min(v, 1);
+      const r = Math.round(240 * v), g = Math.round(176 * v ** 1.2 + 40 * v), b = Math.round(64 * v + 30 * (1 - v));
+      for (let y = 0; y < 2; y++) {
+        const i = (y * w + x) * 4;
+        row.data[i] = r; row.data[i + 1] = g; row.data[i + 2] = b; row.data[i + 3] = 255;
+      }
+    }
+    wctx.putImageData(row, 0, 0);
+  }
+  function wfLoop() { wfRow(); setTimeout(() => requestAnimationFrame(wfLoop), 1000 / CPS); }
+  wctx.fillStyle = "#05090b"; wctx.fillRect(0, 0, wf.width, wf.height);
+  for (let i = 0; i < wf.height / 2; i++) wfRow();
+  if (!reduced) wfLoop();
 
   function addLine(cls, text) {
     const p = document.createElement("p");
@@ -61,27 +91,36 @@
     }
   }
 
-  function setState(s) { stateEl.textContent = s; }
+  function setState(s) {
+    stateEl.textContent = s;
+    stateEl.classList.toggle("live", s === "Keying" || s === "Receiving" || s === "Waiting");
+  }
+  function setBytes(n) {
+    bytesEl.textContent = String(n);
+    const cap = Number(budgetEl.textContent) || 256;
+    fillEl.style.width = Math.min(100, (n / cap) * 100) + "%";
+    fillEl.classList.toggle("near", n / cap > 0.9);
+  }
   function setAir(ms) { airEl.textContent = (ms / 1000).toFixed(1); }
 
   function showGhost(why, line) {
-    addLine("why", why);
+    addLine(/lost|faded|cut|did not/.test(why) ? "why lost" : "why", why);
     const p = addLine("", "");
     const b = document.createElement("span");
     b.className = "next";
     b.textContent = line;
     p.appendChild(b);
     nextLine = line;
-    setState("TAB = KEY THIS LINE");
+    setState("Tab keys the next line");
   }
 
   async function key(line) {
     line = line.trim();
     if (!line || busy) return;
-    busy = true; nextLine = null; airMs = 0; setAir(0); bytesEl.textContent = "0";
-    input.value = ""; input.disabled = true;
+    busy = true; nextLine = null; airMs = 0; setAir(0); setBytes(0);
+    input.value = ""; input.disabled = true; keyBtn.disabled = true;
     audio();
-    setState("KEYING");
+    setState("Keying");
     const tx = addLine("tx", "");
     let data;
     try {
@@ -111,28 +150,28 @@
       return done();
     }
 
-    setState("WAITING");
+    setState("Waiting");
     await (reduced ? 0 : sleep(600));
-    setState("RECEIVING");
+    setState("Receiving");
     const rx = addLine("rx", "");
     await crawl(rx, data.reply);
     airMs += data.down.ms; setAir(airMs);
-    bytesEl.textContent = String(data.down.bytes);
     if (data.budget) budgetEl.textContent = String(data.budget);
+    setBytes(data.down.bytes);
 
     if (data.status === "lost-down") {
       showGhost("The reply faded out on the way down. Key the same line again.", data.nextLine);
     } else if (data.ghost && data.nextLine) {
       showGhost("The gateway could not use that line. Key this instead:", data.nextLine);
     } else {
-      setState("DONE");
+      setState("Done");
     }
     done();
   }
 
   function done() {
-    busy = false; input.disabled = false; input.focus();
-    if (!nextLine && stateEl.textContent !== "DONE") setState("IDLE");
+    busy = false; input.disabled = false; keyBtn.disabled = false; input.focus();
+    if (!nextLine && stateEl.textContent !== "Done") setState("Idle");
   }
 
   function fill(text) { input.value = text; input.focus(); }
@@ -156,7 +195,7 @@
     const li = document.createElement("li");
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = (i + 1) + " " + ex;
+    const n = document.createElement("span"); n.textContent = String(i + 1); b.append(n, ex);
     b.addEventListener("click", () => { audio(); fill(ex); });
     li.appendChild(b);
     list.appendChild(li);
@@ -165,10 +204,10 @@
   muteBtn.addEventListener("click", () => {
     muted = !muted;
     muteBtn.setAttribute("aria-pressed", String(muted));
-    muteBtn.textContent = muted ? "TONES: OFF" : "TONES: ON";
+    muteBtn.textContent = muted ? "Tones off" : "Tones on";
     if (!muted) audio();
   });
 
-  addLine("why", "Key one line using a template below. The reply must fit the byte budget.");
+  addLine("why", "Key one line using a template below. The reply has to fit the byte budget.");
   input.focus();
 })();
