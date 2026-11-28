@@ -23,7 +23,23 @@
     <figcaption><span>1070 Hz</span><span>1270 Hz</span></figcaption>
   </figure>
 
-  <section class="screen" id="screen" role="log" aria-live="polite" aria-label="Link log"></section>
+  <section class="screen" id="screen" role="log" aria-live="off" aria-label="Link log" tabindex="0"></section>
+  <p id="announce" class="sr" role="status" aria-live="polite"></p>
+
+  <section class="guide" id="guide" aria-label="Ghost guide" hidden>
+    <svg class="ghost" id="ghost" viewBox="0 0 48 56" width="48" height="56" aria-hidden="true" focusable="false">
+      <path class="body" d="M24 3C12 3 5 12 5 24v27l6-5 6 5 7-5 7 5 6-5 6 5V24C43 12 36 3 24 3z"/>
+      <circle class="eye" cx="17" cy="23" r="3"/>
+      <circle class="eye" cx="31" cy="23" r="3"/>
+      <path class="smile" d="M18 33q6 4 12 0"/>
+      <ellipse class="oh" cx="24" cy="34" rx="3.2" ry="4.2"/>
+    </svg>
+    <div class="say">
+      <p id="quip" class="quip"></p>
+      <button id="next" type="button" class="next" hidden></button>
+      <p id="how" class="how" hidden>Click the line, or press Tab in the empty box, to fill it in.</p>
+    </div>
+  </section>
 
   <form id="form" class="prompt" autocomplete="off">
     <label for="line" class="sr">Line to key</label>
@@ -38,6 +54,7 @@
       <span><b id="bytes">0</b> of <span id="budget">256</span> bytes</span>
     </div>
     <span>Airtime <b id="air">0.0</b> s</span>
+    <span>Last result <b id="link" class="link">none yet</b></span>
     <span id="state" class="state">Idle</span>
   </div>
 
