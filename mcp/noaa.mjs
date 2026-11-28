@@ -1,3 +1,4 @@
+// MCP server exposing NOAA forecast and alerts as the get_weather tool.
 import { serve } from "./rpc.mjs";
 import { weatherFor } from "../src/weather.ts";
 

@@ -1,3 +1,4 @@
+// MCP server exposing aprs.fi position lookup as the get_position tool.
 import { serve } from "./rpc.mjs";
 import { positionFor } from "../src/weather.ts";
 

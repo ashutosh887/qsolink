@@ -1,8 +1,9 @@
+// Plain-substitution compression using the published dictionary, plus source-URL shortening.
 import { readFileSync } from "node:fs";
 import { byteLength } from "./budget.ts";
 
 // Published dictionary (dict/dictionary.json): token -> plain English phrase. Plain substitution only (97.309(a)(4)).
-export type Dictionary = Record<string, string>;
+type Dictionary = Record<string, string>;
 
 export const DICTIONARY: Dictionary = JSON.parse(
   readFileSync(new URL("../dict/dictionary.json", import.meta.url), "utf8"),
@@ -19,7 +20,7 @@ function build(dict: Dictionary) {
   const phraseToTok = new Map(byPhrase.map(([t, p]) => [p, t]));
   const tokToPhrase = new Map(toks);
   const phraseRe = new RegExp(
-    `${B}(?:${byPhrase.map(([, p]) => esc(p).replace(/ /g, " ")).join("|")})${E}`, "gi");
+    `${B}(?:${byPhrase.map(([, p]) => esc(p)).join("|")})${E}`, "gi");
   const tokRe = new RegExp(`${B}(?:${toks.map(([t]) => esc(t)).sort((a, b) => b.length - a.length).join("|")})${E}`, "g");
   return { phraseToTok, tokToPhrase, phraseRe, tokRe };
 }
@@ -36,7 +37,7 @@ export function expand(text: string): string {
 
 // Host (without www) plus path, no scheme, no trailing slash, at most max bytes.
 export function shortSource(url: string, max = 30): string {
-  let s = url.trim().replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").replace(/^www\./i, "").replace(/[?#].*$/, "").replace(/\/+$/, "");
+  const s = url.trim().replace(/^[a-z][a-z0-9+.-]*:\/\//i, "").replace(/^www\./i, "").replace(/[?#].*$/, "").replace(/\/+$/, "");
   let out = "";
   for (const ch of s) {
     if (byteLength(out + ch) > max) break;

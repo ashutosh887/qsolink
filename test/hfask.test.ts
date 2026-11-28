@@ -1,3 +1,4 @@
+// Tests for the HFAsk agent and its static search table.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { hfaskAgent, staticSearch } from "../src/hfask.ts";

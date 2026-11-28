@@ -1,3 +1,4 @@
+// Tests for the HTTP server and its /api/key endpoint.
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import type { Server } from "node:http";

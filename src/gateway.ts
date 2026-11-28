@@ -1,3 +1,4 @@
+// Turns one operator line into exactly one reply that fits the budget and ends with the callsign.
 import { byteLength, budgetFor, fitToBudget, DEFAULT_MODE, type Mode } from "./budget.ts";
 import { parse, type Parsed } from "./templates.ts";
 import { checkReply, isBusiness, stationCallsign } from "./part97.ts";
@@ -5,7 +6,7 @@ import { checkReply, isBusiness, stationCallsign } from "./part97.ts";
 // An agent takes a parsed request and returns reply text, or throws / returns null when no source answers.
 export type Agent = (req: Parsed, line: string) => Promise<string | null>;
 
-export interface GatewayOptions {
+interface GatewayOptions {
   agent: Agent;
   mode?: Mode;
   callsign?: string;

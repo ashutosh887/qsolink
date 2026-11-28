@@ -1,3 +1,4 @@
+// Agents that turn a parsed request into reply text: a no-model baseline and the headless Kiro runtime.
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";

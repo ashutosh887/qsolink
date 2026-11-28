@@ -1,9 +1,10 @@
+// Data sources behind WX and POS: api.weather.gov forecasts and alerts, aprs.fi positions.
 import { readFileSync } from "node:fs";
 
-export const USER_AGENT = "qsolink (github.com/ashutosh887/qsolink)";
+const USER_AGENT = "qsolink (github.com/ashutosh887/qsolink)";
 type Fetch = typeof fetch;
 
-export function zipToLatLon(zip: string, file = "data/zcta.tsv"): { lat: number; lon: number } | null {
+function zipToLatLon(zip: string, file = "data/zcta.tsv"): { lat: number; lon: number } | null {
   let text: string;
   try {
     text = readFileSync(file, "utf8");

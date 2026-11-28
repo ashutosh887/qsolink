@@ -1,9 +1,10 @@
+// HFAsk: answers a question from a search source, compressed with the published dictionary, with a source tag.
 import type { Agent } from "./gateway.ts";
 import { budgetFor, byteLength, fitToBudget, DEFAULT_MODE, type Mode } from "./budget.ts";
 import { compress, shortSource } from "./compress.ts";
 import { stationCallsign } from "./part97.ts";
 
-export type Search = (q: string) => Promise<{ answer: string; url: string } | null>;
+type Search = (q: string) => Promise<{ answer: string; url: string } | null>;
 
 // HFAsk agent: compressed answer plus SRC. If too long, the answer is cut so SRC and the callsign survive.
 export function hfaskAgent(search: Search, opts: { mode?: Mode; callsign?: string } = {}): Agent {

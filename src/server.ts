@@ -1,3 +1,4 @@
+// HTTP server for the key-it-yourself page: serves web/ and runs one line over the simulated link at /api/key.
 import { createServer as httpServer, type Server } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve, sep } from "node:path";
@@ -19,7 +20,7 @@ const TYPES: Record<string, string> = {
   ".ico": "image/x-icon",
 };
 
-export interface ServerOptions {
+interface ServerOptions {
   agent?: Agent;
   callsign?: string;
   rateLimit?: number; // requests per minute per IP
@@ -27,14 +28,14 @@ export interface ServerOptions {
   fadeRate?: number;
 }
 
-export interface TimelineEvent { t: number; event: string; bytes?: number }
+interface TimelineEvent { t: number; event: string; bytes?: number }
 
 function envRate(name: string, fallback: number): number {
   const v = Number(process.env[name]);
   return process.env[name] !== undefined && Number.isFinite(v) && v >= 0 && v <= 1 ? v : fallback;
 }
 
-export function pickAgent(): Agent {
+function pickAgent(): Agent {
   return process.env.QSOLINK_AGENT === "kiro" ? kiroAgent() : directAgent;
 }
 

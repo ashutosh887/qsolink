@@ -1,3 +1,4 @@
+// Tests for the simulated 300-baud link.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ThrottledLink, airtimeMs } from "../src/transport.ts";

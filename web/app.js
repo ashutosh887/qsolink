@@ -1,3 +1,4 @@
+// Browser side of the key-it-yourself page: keys a line, crawls the reply at 300 baud, plays modem tones.
 "use strict";
 (() => {
   const EXAMPLES = ["WX:97035", "POS:W1AW", "EMAIL:a@b.org:SUBJ:BODY", "MSG:W1AW:HELLO", "HFAsk:EVAC ROUTE ZONE 12"];

@@ -1,3 +1,4 @@
+// Tests for the gateway: one reply per line, within budget, ending with the callsign.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fc from "fast-check";

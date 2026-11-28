@@ -1,3 +1,4 @@
+// Parser for the five operator templates, and the ghost lines that name the next line to key.
 export type Template = "WX" | "POS" | "EMAIL" | "MSG" | "HFAsk";
 
 export type Parsed =
@@ -7,7 +8,7 @@ export type Parsed =
   | { ok: true; template: "MSG"; callsign: string; text: string }
   | { ok: true; template: "HFAsk"; question: string };
 
-export type Failure = { ok: false; ghost: string };
+type Failure = { ok: false; ghost: string };
 
 // One valid example per template. A ghost line always ends with one of these.
 export const EXAMPLES: Record<Template, string> = {
@@ -22,7 +23,7 @@ const CALLSIGN = /^[A-Z0-9]{1,3}[0-9][A-Z0-9]{0,3}[A-Z](?:\/[A-Z0-9]{1,4})?$/;
 const ZIP = /^\d{5}$/;
 const EMAIL_ADDR = /^[^\s:@]+@[^\s:@]+\.[^\s:@]+$/;
 
-export function isCallsign(s: string): boolean {
+function isCallsign(s: string): boolean {
   return CALLSIGN.test(s);
 }
 

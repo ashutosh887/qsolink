@@ -1,3 +1,4 @@
+// Tests for the template parser and ghost lines.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { parse, EXAMPLES } from "../src/templates.ts";

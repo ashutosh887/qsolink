@@ -1,3 +1,4 @@
+// Tests for per-mode byte budgets and cutting replies to fit.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BUDGETS, byteLength, fitToBudget, withinBudget, CUT_MARK } from "../src/budget.ts";

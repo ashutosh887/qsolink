@@ -1,14 +1,14 @@
 // A Transport carries one line each way. Nothing here transmits on air.
-export interface Transport {
+interface Transport {
   send(payload: string): Promise<SendResult>;
 }
 
-export type SendResult =
+type SendResult =
   | { status: "delivered"; payload: string; ms: number }
   | { status: "cut"; payload: string; ms: number } // fade mid-message: only a prefix arrived
   | { status: "dropped"; ms: number }; // lost packet: nothing arrived
 
-export interface LinkOptions {
+interface LinkOptions {
   baud?: number; // bits per second, default 300
   dropRate?: number; // 0..1
   fadeRate?: number; // 0..1
