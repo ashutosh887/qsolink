@@ -4,7 +4,10 @@ import { budgetFor, byteLength, fitToBudget, DEFAULT_MODE, type Mode } from "./b
 import { compress, shortSource } from "./compress.ts";
 import { stationCallsign } from "./part97.ts";
 
-type Search = (q: string) => Promise<{ answer: string; url: string } | null>;
+export type Search = (q: string) => Promise<{ answer: string; url: string } | null>;
+
+// Wikipedia article URLs run past the 30-byte default, and a cut-off URL would point nowhere.
+const SRC_MAX = 60;
 
 // HFAsk agent: compressed answer plus SRC. If too long, the answer is cut so SRC and the callsign survive.
 export function hfaskAgent(search: Search, opts: { mode?: Mode; callsign?: string } = {}): Agent {
@@ -12,7 +15,7 @@ export function hfaskAgent(search: Search, opts: { mode?: Mode; callsign?: strin
     if (req.template !== "HFAsk") return null;
     const hit = await search(req.question);
     if (!hit) return null;
-    const src = ` SRC:${shortSource(hit.url)}`;
+    const src = ` SRC:${shortSource(hit.url, SRC_MAX)}`;
     const answer = compress(hit.answer);
     const room = budgetFor(opts.mode ?? DEFAULT_MODE) - byteLength(` ${opts.callsign ?? stationCallsign()}`) - byteLength(src);
     return fitToBudget(answer, opts.mode, Math.max(0, room)) + src;
@@ -33,3 +36,50 @@ export const staticSearch: Search = async (q) => {
   const hit = TABLE.find((r) => r.keys.some((k) => s.includes(k)));
   return hit ? { answer: hit.answer, url: hit.url } : null;
 };
+
+const WIKI_API = "https://en.wikipedia.org/w/api.php";
+// Wikimedia asks for a descriptive User-Agent with contact information.
+const WIKI_USER_AGENT = "qsolink/0.1 (https://github.com/ashutosh887/qsolink) node";
+
+// Live source: the intro of the best matching English Wikipedia article. Any failure means no answer.
+export function makeLiveSearch(f: typeof fetch = fetch, timeoutMs = 4000): Search {
+  return async (q) => {
+    const query = q.trim().slice(0, 200);
+    if (!query) return null;
+    const params = new URLSearchParams({
+      action: "query", generator: "search", gsrsearch: query, gsrlimit: "1", prop: "extracts|info",
+      exintro: "1", explaintext: "1", exsentences: "2", inprop: "url", redirects: "1", format: "json", formatversion: "2",
+    });
+    try {
+      const res = await f(`${WIKI_API}?${params}`, {
+        headers: { "User-Agent": WIKI_USER_AGENT, "Api-User-Agent": WIKI_USER_AGENT },
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+      if (!res.ok) return null;
+      const page = (await res.json())?.query?.pages?.[0];
+      const url: unknown = page?.canonicalurl;
+      const extract: unknown = page?.extract;
+      if (typeof url !== "string" || typeof extract !== "string") return null;
+      // Parentheses (pronunciations, dates) cost bytes on a 300-baud link; disambiguation pages answer nothing.
+      const answer = extract.replace(/\s*\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+      if (!answer || /\b(may|can) (also )?refer to\b/i.test(answer)) return null;
+      if (shortSource(url, SRC_MAX) !== shortSource(url, Infinity)) return null;
+      return { answer, url };
+    } catch {
+      return null;
+    }
+  };
+}
+
+export const liveSearch: Search = makeLiveSearch();
+
+// Try each search in order; the first answer wins.
+export function firstAnswer(...searches: Search[]): Search {
+  return async (q) => {
+    for (const s of searches) {
+      const hit = await s(q);
+      if (hit) return hit;
+    }
+    return null;
+  };
+}
