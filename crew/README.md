@@ -175,7 +175,7 @@ data/                       runtime mailbox, traffic log, status (created at run
 
 On 28 and 29 November 2026 I checked the app against a Kiro Crew 0.13.1 gateway (installed from the signed release into a throwaway data home) and a local QSOLink gateway:
 
-- 29 tests pass (29 of the 180 that `npm test` runs at the repo root). The poller tests use a fake gateway and a fake clock.
+- 31 tests pass. The poller tests use a fake gateway and a fake clock.
 - The app installed, enabled and registered both crons, the `gateway-keeper` agent and the backend. `kirocrew cron list` shows `qsolink-crew/poll-mailbox` every 1m and `qsolink-crew/keeper-check` every 1h. The page mounted in the Crew sidebar with the app icon.
 - A triggered `poll-mailbox` run answered `WX`, `POS`, `HFAsk` and `EMAIL` lines. Bad lines produced ghost lines (`ERR:BAD ZIP KEY:WX:97035 N0CALL`). The run wrote rows, outbox files and `status.json`.
 - With `QSOLINK_POLL_BUDGET_MS` set below one request timeout, a poll against the live gateway started no request, left the line in the inbox and reported `1 pending: no time left for another request`.
@@ -188,7 +188,12 @@ On 28 and 29 November 2026 I checked the app against a Kiro Crew 0.13.1 gateway 
 
 A second Crew gateway on its own `KIROCREW_HOME` does not write agent specs into the shared `~/.kiro/agents`, so it registers 0 of 1 agents. To test the app on a throwaway gateway, give it its own agents folder too: `KIROCREW_HOME=/tmp/kc-test KIRO_HOME=/tmp/kc-test/kiro kirocrew gateway`. A normal install on the default data home needs no extra step.
 
-Not run: a `keeper-check` turn, which needs a signed-in kiro-cli in the gateway's environment.
+On 29 November 2026 I also ran one full pass on a throwaway Crew home (port 5499, gateway on port 8791, kiro-cli 3.7.1 signed in):
+
+- `poll-mailbox` triggered with three inbox lines. It answered `WX:97035` (102 bytes, ok) and `HFAsk:what is a dipole` (256 bytes, ok), and wrote the ghost line `ERR:BAD ZIP KEY:WX:97035 N0CALL` for `WX:9703`. `status.json` read `ok: true, processed: 3, pending: 0`. Later scheduled polls found an empty inbox and skipped.
+- `keeper-check` triggered. The first run failed to do its job: the agent starts in an empty working folder, so it looked for `data/status.json` there and reported the status as unknown. That was a bug in the cron message and agent prompt, which said only "the qsolink-crew app folder". Both now name `~/.kiro/crew/apps/qsolink-crew/data/status.json`, with `$KIROCREW_HOME/apps/qsolink-crew` for a custom data home, and `test/manifest.test.mjs` checks it.
+- The second run read the file and replied: "Gateway is up (http://localhost:8791), the status is 1 minute old, and 0 lines are pending." It took 211 s.
+- Not run: the manifest's default path on a default Crew home. The test home was outside `~/.kiro/crew`, so I put the test path in the cron message with `kirocrew cron update`. The keeper-down branch was not triggered.
 
 ## Related
 
