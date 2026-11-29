@@ -497,3 +497,22 @@ test("a request that never reaches a model step does not use quota or report a s
   assert.equal(g.use(), null);
   assert.equal(quota.take("7.7.7.7"), true);
 });
+
+// ---- QSOLINK_SQUEEZE_MODEL ----
+
+test("squeeze model: default is glm-5.3-flash, the gemma alias and a raw id are honoured, other steps keep their models", async () => {
+  const { squeezeModelFrom } = await import("../src/adaption.ts");
+  assert.equal(squeezeModelFrom({}), MODELS.squeeze);
+  assert.equal(squeezeModelFrom({ QSOLINK_SQUEEZE_MODEL: " " }), MODELS.squeeze);
+  assert.equal(squeezeModelFrom({ QSOLINK_SQUEEZE_MODEL: "gemma" }), "gemma-4-31b-it");
+  assert.equal(squeezeModelFrom({ QSOLINK_SQUEEZE_MODEL: "qwen3.5-397b" }), "qwen3.5-397b");
+  const models: string[] = [];
+  const f = (async (_u: string, init: { body: string }) => {
+    models.push(JSON.parse(init.body).model);
+    return new Response(JSON.stringify({ choices: [{ finish_reason: "stop", message: { content: "Go 3" } }] }), { status: 200 });
+  }) as unknown as typeof fetch;
+  const ai = adaptionFromEnv({ ADAPTION_API_KEY: "k", QSOLINK_ADAPTION: "1", QSOLINK_SQUEEZE_MODEL: "gemma" }, f)!;
+  await ai.squeeze("Go to school 3", 100);
+  await ai.suggest("weather", 100);
+  assert.deepEqual(models, ["gemma-4-31b-it", MODELS.suggest]);
+});
