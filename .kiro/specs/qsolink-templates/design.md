@@ -13,7 +13,26 @@ Hooks are declared in the agent file (`.kiro/agents/qsolink.json`, `hooks` field
 - `.kiro/hooks/scripts/part97.mjs` (PreToolUse on `send_reply`): exits 2 without the callsign or with business content (R4).
 - `.kiro/agents/qsolink.json`: tools limited to `@noaa`, `@aprs`, `send_reply`, read on `dict/`.
 
+- `src/adaption.ts`: client for the Adaption Labs chat endpoint and four steps (`translate`, `squeeze`, `suggest`, `flaggedClaims`). Each step runs one model call and returns the output only after its code check passes, otherwise null (R6 to R10). `fetch` is injected, so tests never reach the network.
+- `src/templates.ts`: `LANGS` table and `splitLang` (R6.1, R6.2).
+- `src/gateway.ts`: `handle()` calls the steps around the agent: suggestion on a free-text ghost, squeeze before the cut, translation after the reply is signed and checked.
+- `src/hfask.ts`: rewrites an answer that would be cut and runs the claim check on the rewrite (R7.3, R9).
+
+## Model steps
+| Step | Model | Called when | Kept only if |
+|---|---|---|---|
+| translate | `nemotron-SEA-LION-v4.8-120b-a12b` | an answer and a `LANG` suffix | within budget, signed once, every digit run and `SRC:` tag kept, no business wording |
+| squeeze | `deepseek-v4-flash` | text that would be cut | fits the room, every digit run kept |
+| suggest | `glm-5.3-flash` | `NO TEMPLATE` or `UNKNOWN TEMPLATE` ghost | parses, fits the ghost reply, no invented number, address or callsign |
+| flaggedClaims | `deepseek-v4-flash` | an HFAsk rewrite that passed squeeze | returns a JSON array; a non-empty array drops the rewrite |
+
+Requests carry `max_tokens: 6000` (thinking models spend output tokens on reasoning), `reasoning_effort: "low"` and a 30 s timeout. The claim check runs on a model rewrite, not on the direct path's source text, because the direct path sends the source's own words.
+
 ## Decisions
+- LANG is a suffix, not a template, so the five grammars stay unchanged and `parse()` keeps its properties. `splitLang` strips it first. A bad code never selects a language.
+- A ghost line for a bad LANG code names the line without the suffix, so the KEY parses as before (Property 2).
+- Model output is untrusted. Checks sit in code (R6.4, R7.2, R8.2) so Part 97 holds whatever a prompt says.
+- A failed step is the model-free reply, never an error line (R10.2).
 - Hooks live in the repo, so the decisions are visible and tested without a model.
 - The parser is deterministic code. The model only writes the answer text.
 - The link reports airtime and does not sleep, so proof runs are fast and repeatable. Fades are per byte, so longer transmissions fade more often.
@@ -77,6 +96,34 @@ For any valid line and any agent text containing business wording, the reply is 
 ### Property 14: Every reply is one signed line within budget
 For any line, mode, callsign and agent output, `handle` returns one line within the mode's budget that ends with the callsign. Includes the earlier P1 to P4 gateway test (one reply, within budget, signed, ghost KEY parses).
 **Validates: R1.6, R2.1, R3.1, R4.1**. Test: `test/gateway.test.ts` "P14" and "P1/P2/P4", "P3".
+
+### Property 15: A translation that passes the check keeps its numbers and signature
+For any source reply, language, byte limit and model output, `translate` returns null or a string within the limit that contains every digit run of the source and ends with the callsign once.
+**Validates: R6.4**. Test: `test/adaption.test.ts` "P15".
+
+### Property 16: A squeeze that passes the check fits and keeps its numbers
+For any source text, limit and model output, `squeeze` returns null or a string within the limit that contains every digit run of the source.
+**Validates: R7.2**. Test: `test/adaption.test.ts` "P16".
+
+### Property 17: A suggestion that passes the check parses
+For any model output and operator text, `suggest` returns null or a line for which `parse` succeeds, within the limit, with no digit run the operator did not write.
+**Validates: R8.2**. Test: `test/adaption.test.ts` "P17".
+
+### Property 18: LANG round trip and bad codes
+For any valid template line and any code in `LANGS`, `splitLang` returns the line and the code. For any other code it never returns a language, and a ghost KEY from it splits and parses again.
+**Validates: R6.1, R6.2**. Test: `test/adaption.test.ts` "P18".
+
+### Property 19: A failed model call changes nothing
+For any line, agent and failing model (network error, 503, text that fails every check, empty text), `handle` with the model steps returns exactly what it returns without them.
+**Validates: R10.2**. Test: `test/adaption.test.ts` "P19".
+
+### Property 20: One signed line within budget for any model output
+For any line (including `LANG` lines), agent and model output, `handle` with the model steps returns one line within the budget that ends with the callsign.
+**Validates: R3.1, R4.1, R10.2**. Test: `test/adaption.test.ts` "P20".
+
+### Property 21: A flagged claim never reaches the reply
+For any non-empty list of flagged claims, the rewrite that was checked is not in the HFAsk reply.
+**Validates: R9.2**. Test: `test/adaption.test.ts` "P21".
 
 ## Findings from property runs
 - Three dictionary entries lengthened text: `BLAZE` (fire), `SMOKY` (smoke), `MEALS` (food). `compress("food")` was `MEALS`, one byte longer. Shrunk counterexample: `"food"`. Fixed in task 17: `BLAZE` removed, `SMOKY` is now `SMK`, `MEALS` is now `FOD`, and Property 8 covers every entry.

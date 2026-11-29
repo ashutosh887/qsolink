@@ -12,6 +12,8 @@ import { hfaskAgent } from "../src/hfask.ts";
 import { byteLength, budgetFor, DEFAULT_MODE } from "../src/budget.ts";
 import { ThrottledLink, rng } from "../src/transport.ts";
 import { endsWithCallsign, stationCallsign } from "../src/part97.ts";
+import { createAdaption, keepsNumbers, MODELS } from "../src/adaption.ts";
+import { CUT_MARK } from "../src/budget.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const MODE = DEFAULT_MODE;
@@ -253,12 +255,167 @@ export async function runProof({ runs = SEEDS.length, messages = loadMessages() 
     },
     ghostQuality: await ghostQuality(messages, agents.qsolink, callsign),
     modes,
+    adaption: await adaptionProof(messages, callsign),
+  };
+}
+
+
+// ---- Adaption steps (LANG, squeeze, free-text suggestion, claim check) with a stub model behind a stub fetch. ----
+// The stub is faithful for most inputs and sloppy for a fixed share chosen by hash: it drops a number, runs over the limit or
+// drops the callsign. The metrics show what the code checks let through, not how good a real model is.
+
+const SLOPPY_SHARE = 0.2;
+const FLAG_SHARE = 0.1;
+const sloppy = (key, share = SLOPPY_SHARE) => seedOf(key) % 1000 < share * 1000;
+// Tagalog words shorter than their English source, so a faithful stub translation never grows a reply that is at the budget.
+const TL = [[/\bTonight\b/g, "Gabi"], [/\bTomorrow\b/g, "Bukas"], [/\bMostly cloudy\b/g, "Maulap"], [/\bPartly sunny\b/g, "Araw"], [/\bminutes ago\b/g, "min"], [/\bLight snow\b/g, "Niyebe"]];
+
+// Drops words from the end, keeping any word with a digit, until the text fits.
+function dropWords(text, max) {
+  const toks = text.split(/\s+/);
+  while (byteLength(toks.join(" ")) > max) {
+    const i = toks.findLastIndex((t) => !/\d/.test(t));
+    if (i < 0) break;
+    toks.splice(i, 1);
+  }
+  return toks.join(" ");
+}
+
+function stubModel(intendedByLine) {
+  const body = (user, tag) => user.match(new RegExp(`<${tag}>([\\s\\S]*)</${tag}>`))?.[1] ?? "";
+  return async (_url, init) => {
+    const { model, messages } = JSON.parse(init.body);
+    const system = messages[0].content;
+    const user = messages[1].content;
+    let out;
+    if (model === MODELS.translate) {
+      const text = body(user, "text");
+      const max = Number(system.match(/at most (\d+) bytes/)?.[1]);
+      const swapped = TL.reduce((t, [re, w]) => t.replace(re, w), text);
+      const k = seedOf(text) % 3;
+      if (!sloppy(text)) out = swapped;
+      else out = k === 0 ? swapped.replace(/\d+/, "") : k === 1 ? swapped + " ".repeat(1) + "x".repeat(max) : swapped.replace(/ \S+$/, "");
+    } else if (model === MODELS.squeeze && system.startsWith("You shorten")) {
+      const text = body(user, "text");
+      const max = Number(system.match(/at most (\d+) characters/)?.[1]);
+      out = sloppy(text) ? text : dropWords(text, max);
+    } else if (model === MODELS.suggest) {
+      const text = body(user, "text");
+      out = intendedByLine.get(text) && !sloppy(text) ? intendedByLine.get(text) : "NONE";
+    } else {
+      const reply = body(user, "reply");
+      out = sloppy(reply, FLAG_SHARE) ? JSON.stringify(["a claim the source does not state"]) : "[]";
+    }
+    return Response.json({ choices: [{ message: { content: out }, finish_reason: "stop" }] });
+  };
+}
+
+// Wraps a fetch so the proof can count model calls by step.
+function counted(f) {
+  const n = { calls: 0 };
+  return { n, f: async (...a) => (n.calls++, f(...a)) };
+}
+
+export async function adaptionProof(messages, callsign) {
+  const intendedByLine = new Map(messages.filter((m) => m.malformed).map((m) => [m.line, m.intended]));
+  const { f, n } = counted(stubModel(intendedByLine));
+  const ai = createAdaption({ apiKey: "stub", fetch: f });
+  const agent = qsolinkAgent(callsign);
+  const valid = messages.filter((m) => !m.malformed);
+  const opts = { agent, callsign, mode: MODE };
+
+  // The English reply is the one the gateway sends with the same model steps and no LANG suffix.
+  const lang = { requests: 0, translated: 0, keptEnglish: 0, within: 0, signed: 0, numbersKept: 0 };
+  for (const m of valid.filter((v) => v.template === "WX" || v.template === "POS")) {
+    const english = await handle(m.line, { ...opts, adaption: ai });
+    const got = await handle(`${m.line} LANG:TL`, { ...opts, adaption: ai });
+    lang.requests++;
+    if (got === english) lang.keptEnglish++;
+    else lang.translated++;
+    if (byteLength(got) <= BUDGET) lang.within++;
+    if (endsWithCallsign(got, callsign)) lang.signed++;
+    if (keepsNumbers(english, got)) lang.numbersKept++;
+  }
+
+  const squeeze = { replies: 0, cutToday: 0, cutWithSqueeze: 0, squeezed: 0, numbersKept: 0, bytesSavedMean: 0 };
+  let saved = 0;
+  for (const m of valid) {
+    let source = "";
+    const rec = async (req, line) => (source = (await agent(req, line)) ?? "");
+    const today = await handle(m.line, { agent: rec, callsign, mode: MODE });
+    const raw = source;
+    const now = await handle(m.line, { agent: async () => raw, callsign, mode: MODE, adaption: ai });
+    squeeze.replies++;
+    if (today.includes(CUT_MARK)) squeeze.cutToday++;
+    if (now.includes(CUT_MARK)) squeeze.cutWithSqueeze++;
+    if (today.includes(CUT_MARK) && !now.includes(CUT_MARK)) {
+      squeeze.squeezed++;
+      if (keepsNumbers(raw, now)) squeeze.numbersKept++;
+      saved += byteLength(raw) - byteLength(now);
+    }
+  }
+  squeeze.bytesSavedMean = squeeze.squeezed ? saved / squeeze.squeezed : 0;
+
+  const suggest = { malformed: 0, freeText: 0, suggested: 0, parses: 0, equalsIntended: 0 };
+  for (const m of messages.filter((x) => x.malformed)) {
+    suggest.malformed++;
+    const today = await handle(m.line, { ...opts });
+    if (!/^ERR:(?:NO|UNKNOWN) TEMPLATE /.test(today)) continue;
+    suggest.freeText++;
+    const got = await handle(m.line, { ...opts, adaption: ai });
+    if (got === today) continue;
+    suggest.suggested++;
+    const key = keyOf(got);
+    if (key && parse(key).ok) suggest.parses++;
+    if (key === m.intended) suggest.equalsIntended++;
+  }
+
+  const claims = { checked: 0, flagged: 0, rewriteUsed: 0, firstSentenceInstead: 0, cutKept: 0 };
+  const hf = hfaskAgent(stubSearch, { mode: MODE, callsign });
+  for (const m of valid.filter((v) => v.template === "HFAsk")) {
+    const req = parse(m.line);
+    const base = await hf(req, m.line);
+    let verdict = null;
+    const probe = { ...ai, flaggedClaims: async (s, r) => (verdict = await ai.flaggedClaims(s, r)) };
+    const withAi = await hfaskAgent(stubSearch, { mode: MODE, callsign, adaption: probe })(req, m.line);
+    if (verdict === null) { if (withAi === base) claims.cutKept++; continue; }
+    claims.checked++;
+    if (verdict.length) { claims.flagged++; claims.firstSentenceInstead++; } else claims.rewriteUsed++;
+  }
+
+  return {
+    labels: {
+      model: "Stub. An offline deterministic model behind a stub fetch stands in for Adaption Labs; no network is called. About 20% of its rewrites are sloppy (a number dropped, over the limit, or no callsign) and 10% of its claim checks flag a claim. These counts show what the code checks pass, not how good a real model is.",
+      models: MODELS,
+    },
+    lang: { code: "TL", ...lang },
+    squeeze,
+    suggest,
+    claims,
+    modelCalls: n.calls,
   };
 }
 
 const pct = (x) => `${(x * 100).toFixed(1)}%`;
 const PCT = (k) => k.endsWith("Share") || k === "resolvedByTemplate";
 const fmt = (k, { mean, sd }) => (PCT(k) ? `${pct(mean)} ± ${pct(sd)}` : `${mean.toFixed(1)} ± ${sd.toFixed(1)}`);
+
+function adaptionMarkdown(a) {
+  const n = (x, of) => `${x} of ${of}`;
+  return [
+    "Adaption steps, measured at the gateway with no link (a stub model; see the label below):",
+    "",
+    "| Step | Result |",
+    "|---|---|",
+    `| LANG:${a.lang.code} on WX and POS lines | ${n(a.lang.translated, a.lang.requests)} replies translated, ${a.lang.keptEnglish} stayed English after a failed check; every reply within budget: ${n(a.lang.within, a.lang.requests)}, signed: ${n(a.lang.signed, a.lang.requests)}, every number of the English reply kept: ${n(a.lang.numbersKept, a.lang.requests)} |`,
+    `| Squeeze instead of cut | ${n(a.squeeze.cutToday, a.squeeze.replies)} replies are cut today; ${a.squeeze.squeezed} of them fit after a rewrite (every number kept in ${a.squeeze.numbersKept}, ${a.squeeze.bytesSavedMean.toFixed(0)} bytes shorter on average), ${a.squeeze.cutWithSqueeze} still cut |`,
+    `| Free text to a template line | ${n(a.suggest.freeText, a.suggest.malformed)} malformed lines are free text; ${a.suggest.suggested} got a suggested line, ${a.suggest.parses} of them parse, ${a.suggest.equalsIntended} are the operator's intended line |`,
+    `| Claim check on rewritten HFAsk answers | ${a.claims.checked} rewrites checked, ${a.claims.flagged} flagged and replaced by the source's first sentence, ${a.claims.rewriteUsed} used |`,
+    "",
+    `Model calls in this run: ${a.modelCalls}. ${a.labels.model}`,
+    "",
+  ];
+}
 
 export function toMarkdown(res) {
   const b = res.modes.baseline.stats;
@@ -297,6 +454,7 @@ export function toMarkdown(res) {
     `Ghost lines, measured at the gateway with no link: for ${g.malformed} malformed lines, ${pct(g.keyParsesShare)} of first replies name a line that parses, ` +
       `and ${pct(g.keyIsOwnLineShare)} name the operator's own line repaired.`,
     "",
+    ...adaptionMarkdown(res.adaption),
     `- Agent: ${res.labels.agent}`,
     `- Link: ${res.labels.link}`,
     `- Baseline: ${res.labels.baseline}`,

@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { handle, type Agent } from "./gateway.ts";
-import { directAgent, kiroAgent } from "./agents.ts";
+import { directAgentWith, kiroAgent } from "./agents.ts";
+import { adaptionFromEnv, type Adaption } from "./adaption.ts";
 import { ThrottledLink } from "./transport.ts";
 import { budgetFor, byteLength } from "./budget.ts";
 import { stationCallsign } from "./part97.ts";
@@ -26,6 +27,7 @@ const TYPES: Record<string, string> = {
 
 interface ServerOptions {
   agent?: Agent;
+  adaption?: Adaption | null; // model steps; defaults to ADAPTION_API_KEY with QSOLINK_ADAPTION=1, else none
   callsign?: string;
   rateLimit?: number; // requests per minute per IP
   dropRate?: number;
@@ -40,8 +42,8 @@ function envRate(name: string, fallback: number): number {
   return process.env[name] !== undefined && Number.isFinite(v) && v >= 0 && v <= 1 ? v : fallback;
 }
 
-function pickAgent(): Agent {
-  return process.env.QSOLINK_AGENT === "kiro" ? kiroAgent() : directAgent;
+function pickAgent(adaption: Adaption | null): Agent {
+  return process.env.QSOLINK_AGENT === "kiro" ? kiroAgent() : directAgentWith(adaption);
 }
 
 // The next line to key, taken from a ghost reply ("ERR:... KEY:<line> <CALLSIGN>").
@@ -65,7 +67,8 @@ export function createServer(opts: ServerOptions = {}): Server {
 
 // The request handler on its own, so a serverless function (api/key.mjs) can run it too.
 export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
-  const agent = opts.agent ?? pickAgent();
+  const adaption = opts.adaption === undefined ? adaptionFromEnv() : opts.adaption;
+  const agent = opts.agent ?? pickAgent(adaption);
   const callsign = opts.callsign ?? process.env.QSOLINK_CALLSIGN ?? stationCallsign();
   const limit = opts.rateLimit ?? 20;
   const dropRate = opts.dropRate ?? envRate("QSOLINK_DROP_RATE", 0.05);
@@ -120,7 +123,7 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
           });
         }
         timeline.push({ t: up.ms, event: "tx-end" });
-        const reply = await handle(line, { agent, callsign });
+        const reply = await handle(line, { agent, callsign, adaption });
         timeline.push({ t: up.ms, event: "gateway-reply", bytes: byteLength(reply) });
         const down = await link.send(reply);
         const ghost = reply.startsWith("ERR:");

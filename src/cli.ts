@@ -1,7 +1,8 @@
 // Usage: node --experimental-strip-types src/cli.ts "WX:97035" [--direct]
 // Sends the line over the simulated 300-baud link, answers it, sends the reply back, prints timing.
 import { handle } from "./gateway.ts";
-import { directAgent, kiroAgent } from "./agents.ts";
+import { directAgentWith, kiroAgent } from "./agents.ts";
+import { adaptionFromEnv } from "./adaption.ts";
 import { ThrottledLink } from "./transport.ts";
 import { byteLength } from "./budget.ts";
 
@@ -17,7 +18,8 @@ if (up.status !== "delivered") {
   console.log(`ERR:LINK ${up.status.toUpperCase()} KEY:${line}`);
   process.exit(0);
 }
-const reply = await handle(up.payload, { agent: args.includes("--direct") ? directAgent : kiroAgent() });
+const adaption = adaptionFromEnv();
+const reply = await handle(up.payload, { agent: args.includes("--direct") ? directAgentWith(adaption) : kiroAgent(), adaption });
 const down = await link.send(reply);
 console.log(reply);
 console.error(`up ${up.ms} ms, down ${down.status === "dropped" ? "dropped" : down.ms + " ms"}, ${byteLength(reply)} bytes`);

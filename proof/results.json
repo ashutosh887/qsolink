@@ -351,5 +351,48 @@
         }
       ]
     }
+  },
+  "adaption": {
+    "labels": {
+      "model": "Stub. An offline deterministic model behind a stub fetch stands in for Adaption Labs; no network is called. About 20% of its rewrites are sloppy (a number dropped, over the limit, or no callsign) and 10% of its claim checks flag a claim. These counts show what the code checks pass, not how good a real model is.",
+      "models": {
+        "translate": "nemotron-SEA-LION-v4.8-120b-a12b",
+        "squeeze": "deepseek-v4-flash",
+        "suggest": "glm-5.3-flash",
+        "claims": "deepseek-v4-flash"
+      }
+    },
+    "lang": {
+      "code": "TL",
+      "requests": 68,
+      "translated": 54,
+      "keptEnglish": 14,
+      "within": 68,
+      "signed": 68,
+      "numbersKept": 68
+    },
+    "squeeze": {
+      "replies": 170,
+      "cutToday": 68,
+      "cutWithSqueeze": 45,
+      "squeezed": 23,
+      "numbersKept": 23,
+      "bytesSavedMean": 229.30434782608697
+    },
+    "suggest": {
+      "malformed": 30,
+      "freeText": 3,
+      "suggested": 2,
+      "parses": 2,
+      "equalsIntended": 2
+    },
+    "claims": {
+      "checked": 30,
+      "flagged": 5,
+      "rewriteUsed": 25,
+      "firstSentenceInstead": 5,
+      "cutKept": 4
+    },
+    "modelCalls": 237
   }
 }

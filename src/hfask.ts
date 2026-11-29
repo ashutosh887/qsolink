@@ -3,22 +3,38 @@ import type { Agent } from "./gateway.ts";
 import { budgetFor, byteLength, fitToBudget, DEFAULT_MODE, type Mode } from "./budget.ts";
 import { compress, shortSource } from "./compress.ts";
 import { stationCallsign } from "./part97.ts";
+import type { Adaption } from "./adaption.ts";
 
 export type Search = (q: string) => Promise<{ answer: string; url: string } | null>;
 
 // Wikipedia article URLs run past the 30-byte default, and a cut-off URL would point nowhere.
 const SRC_MAX = 60;
 
+// An answer that would be cut is rewritten by the model, then a second pass names any claim the source does not state.
+// A rewrite with a flagged claim is dropped for the source's first sentence; a failed check leaves today's cut.
+async function squeezeAnswer(source: string, room: number, adaption: Adaption): Promise<string | null> {
+  try {
+    const squeezed = await adaption.squeeze(source, room);
+    if (!squeezed) return null;
+    const flagged = await adaption.flaggedClaims(source, squeezed);
+    if (!flagged) return null;
+    return compress(flagged.length ? source.split(/(?<=[.!?])\s/)[0] : squeezed);
+  } catch {
+    return null;
+  }
+}
+
 // HFAsk agent: compressed answer plus SRC. If too long, the answer is cut so SRC and the callsign survive.
-export function hfaskAgent(search: Search, opts: { mode?: Mode; callsign?: string } = {}): Agent {
+export function hfaskAgent(search: Search, opts: { mode?: Mode; callsign?: string; adaption?: Adaption | null } = {}): Agent {
   return async (req) => {
     if (req.template !== "HFAsk") return null;
     const hit = await search(req.question);
     if (!hit) return null;
     const src = ` SRC:${shortSource(hit.url, SRC_MAX)}`;
-    const answer = compress(hit.answer);
-    const room = budgetFor(opts.mode ?? DEFAULT_MODE) - byteLength(` ${opts.callsign ?? stationCallsign()}`) - byteLength(src);
-    return fitToBudget(answer, opts.mode, Math.max(0, room)) + src;
+    let answer = compress(hit.answer);
+    const room = Math.max(0, budgetFor(opts.mode ?? DEFAULT_MODE) - byteLength(` ${opts.callsign ?? stationCallsign()}`) - byteLength(src));
+    if (opts.adaption && room > 0 && byteLength(answer) > room) answer = (await squeezeAnswer(hit.answer, room, opts.adaption)) ?? answer;
+    return fitToBudget(answer, opts.mode, room) + src;
   };
 }
 

@@ -26,6 +26,17 @@ Requests answered, by template:
 
 Ghost lines, measured at the gateway with no link: for 30 malformed lines, 100.0% of first replies name a line that parses, and 33.3% name the operator's own line repaired.
 
+Adaption steps, measured at the gateway with no link (a stub model; see the label below):
+
+| Step | Result |
+|---|---|
+| LANG:TL on WX and POS lines | 54 of 68 replies translated, 14 stayed English after a failed check; every reply within budget: 68 of 68, signed: 68 of 68, every number of the English reply kept: 68 of 68 |
+| Squeeze instead of cut | 68 of 170 replies are cut today; 23 of them fit after a rewrite (every number kept in 23, 229 bytes shorter on average), 45 still cut |
+| Free text to a template line | 3 of 30 malformed lines are free text; 2 got a suggested line, 2 of them parse, 2 are the operator's intended line |
+| Claim check on rewritten HFAsk answers | 30 rewrites checked, 5 flagged and replaced by the source's first sentence, 25 used |
+
+Model calls in this run: 237. Stub. An offline deterministic model behind a stub fetch stands in for Adaption Labs; no network is called. About 20% of its rewrites are sloppy (a number dropped, over the limit, or no callsign) and 10% of its claim checks flag a claim. These counts show what the code checks pass, not how good a real model is.
+
 - Agent: Stub. An offline deterministic agent stands in for the model turn; no model and no network are called.
 - Link: Simulated. ThrottledLink runs in process; nothing is transmitted on air.
 - Baseline: The raw source text for each request (directAgent with NOAA and aprs.fi replaced by stub text). No model, so HFAsk gets no answer. No budget fit, no callsign, no ghost lines.

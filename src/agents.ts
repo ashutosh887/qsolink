@@ -6,18 +6,25 @@ import { join } from "node:path";
 import type { Agent } from "./gateway.ts";
 import { weatherFor, positionFor } from "./weather.ts";
 import { deliverEmail, deliverMessage } from "./deliver.ts";
+import type { Adaption } from "./adaption.ts";
 import { hfaskAgent, staticSearch, liveSearch, firstAnswer } from "./hfask.ts";
 
 // Direct agent: answers from the data sources with no model. HFAsk tries the built-in emergency topics, then Wikipedia.
-export const directAgent: Agent = async (req) => {
-  switch (req.template) {
-    case "WX": return weatherFor(req.zip);
-    case "POS": return positionFor(req.callsign, process.env.APRS_FI_KEY);
-    case "EMAIL": return deliverEmail(req.to, req.subject, req.body);
-    case "MSG": return deliverMessage(req.callsign, req.text);
-    case "HFAsk": return hfaskAgent(firstAnswer(staticSearch, liveSearch))(req, "");
-  }
-};
+// With an Adaption client, an HFAsk answer that would be cut is rewritten and checked first.
+export function directAgentWith(adaption: Adaption | null): Agent {
+  const hfask = hfaskAgent(firstAnswer(staticSearch, liveSearch), { adaption });
+  return async (req) => {
+    switch (req.template) {
+      case "WX": return weatherFor(req.zip);
+      case "POS": return positionFor(req.callsign, process.env.APRS_FI_KEY);
+      case "EMAIL": return deliverEmail(req.to, req.subject, req.body);
+      case "MSG": return deliverMessage(req.callsign, req.text);
+      case "HFAsk": return hfask(req, "");
+    }
+  };
+}
+
+export const directAgent: Agent = directAgentWith(null);
 
 // Runtime: one headless Kiro turn per message. The agent answers by calling send_reply, which writes the outbox.
 export function kiroAgent(opts: { timeoutMs?: number; cwd?: string } = {}): Agent {

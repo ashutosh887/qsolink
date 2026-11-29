@@ -97,3 +97,36 @@ export function parse(line: string): Parsed | Failure {
   }
   return strict;
 }
+
+// Reply languages an operator can ask for with a ` LANG:<code>` suffix. One table; the codes are ISO 639-1.
+export const LANGS = {
+  TL: "Tagalog",
+  ID: "Bahasa Indonesia",
+  MS: "Bahasa Melayu",
+  VI: "Vietnamese",
+  TH: "Thai",
+  ES: "Spanish",
+} as const;
+export type Lang = keyof typeof LANGS;
+
+export function isLang(code: string): code is Lang {
+  return Object.hasOwn(LANGS, code);
+}
+
+type LangSplit = { ok: true; line: string; lang: Lang | null } | Failure;
+
+// Split a trailing ` LANG:<code>` off an operator line. The rest is parsed as usual, so the five
+// templates keep their exact grammar. A bad code gets a ghost whose KEY is the line without it, or the
+// line with the code corrected when only its letter case was wrong. When the rest does not parse, the
+// suffix is dropped and the template's own ghost comes first.
+export function splitLang(line: string): LangSplit {
+  const m = line.trim().match(/^(.*\S)\s+LANG:(\S*)$/i);
+  if (!m) return { ok: true, line, lang: null };
+  const [, rest, code] = m;
+  const exactLabel = /\sLANG:\S*$/.test(line.trim());
+  if (exactLabel && isLang(code)) return { ok: true, line: rest, lang: code };
+  if (!parseStrict(rest).ok) return { ok: true, line: rest, lang: null };
+  const fixed = code.toUpperCase();
+  if (isLang(fixed)) return { ok: false, ghost: ghost("CASE", "WX", `${rest} LANG:${fixed}`) };
+  return { ok: false, ghost: ghost(`BAD LANG ${Object.keys(LANGS).join(" ")}`, "WX", rest) };
+}

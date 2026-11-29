@@ -141,6 +141,21 @@ flowchart LR
 
 QSOLink spends more airtime because it answers the requests the baseline leaves unanswered. Per-template results are in [`proof/results.md`](proof/results.md).
 
+## Model steps (optional)
+
+The Kiro agent stays the runtime that answers. With `ADAPTION_API_KEY` set and `QSOLINK_ADAPTION=1`, the gateway can also call models served by [Adaption Labs](https://adaptionlabs.ai) at four points. With either one missing, no model is called and the replies are the ones described above.
+
+| Step | Line | Model | What it does |
+|---|---|---|---|
+| Reply language | `WX:97035 LANG:TL` | `nemotron-SEA-LION-v4.8-120b-a12b` | Translates the finished reply. Codes: TL, ID, MS, VI, TH, ES (`LANGS` in `src/templates.ts`). |
+| Squeeze | any answer that would end in `…TX CUT` | `deepseek-v4-flash` | Rewrites the text to fit the budget. |
+| Free text | a line that matches no template | `glm-5.3-flash` | Offers a template line in the ghost reply. The operator keys it. |
+| Claim check | a rewritten HFAsk answer | `deepseek-v4-flash` | Names claims the source does not state. A flagged rewrite is replaced by the source's first sentence. |
+
+Each output passes a check in code before it is sent: within the byte budget, callsign last and signed once, every number of the source still present, and for a suggested line, a parse by the same parser the gateway uses. A failed check, a timeout, a rate limit or a network error sends the reply the model-free path would have sent. The spec (`R6` to `R10`, Properties 15 to 21) and `src/adaption.ts` hold the rules. `docs/adaption-runs.md` records live calls with their inputs, outputs, times and the failures seen. The proof table covers the steps with a stub model, so it shows what the checks let through, not model quality.
+
+`npm run grow:dict` asks `deepseek-v4-flash` for new dictionary entries at build time. Code keeps an entry only if its token is shorter than its phrase, collides with no token or word in the corpus, and saves bytes; the 18 kept entries save 13.6% of the bytes on the proof set's 170 valid lines. See [`docs/dict-growth.md`](docs/dict-growth.md).
+
 ## Built with Kiro
 
 Kiro is used both to build QSOLink and to run it: the spec, steering and agents live in `.kiro/`, and headless `kiro-cli` answers each message.
@@ -156,7 +171,7 @@ Kiro is used both to build QSOLink and to run it: the spec, steering and agents 
 | MCP | [`mcp/`](mcp/): small stdio servers for NOAA, aprs.fi and the reply. The reply server also has `send_email` and `store_message`, so the Kiro agent delivers EMAIL and MSG through the same code as the direct agent. |
 | Steering | [`.kiro/steering/`](.kiro/steering/): product, tech, structure and Part 97 rules. The runtime agent loads `part97.md` and `product.md`. |
 | Headless CLI | [`src/agents.ts`](src/agents.ts) runs one `kiro-cli` turn per line. A CI job runs a live line and the red-team line when `KIRO_API_KEY` is set. |
-| Kiro Crew | [qsolink-crew](https://github.com/ashutosh887/qsolink-crew) runs the gateway on a cron, raises a notification when it goes down and shows traffic on a dashboard. |
+| Kiro Crew | [`crew/`](crew/) runs the gateway on a cron, raises a notification when it goes down and shows traffic on a dashboard. |
 
 The live runtime caught three problems the unit tests could not: an agent config the CLI rejected, tool calls headless mode could not approve, and a callsign the agent could not see. See [`docs/live-runs.md`](docs/live-runs.md).
 

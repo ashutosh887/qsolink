@@ -39,3 +39,16 @@ test("run.mjs with 1 run: both modes, labelled stub and simulated, every QSOLink
   assert.equal(res.modes.baseline.stats.malformedResolvedShare.mean, 0);
   assert.equal(res.ghostQuality.keyParsesShare, 1);
 });
+
+test("proof: every step of the stub-model Adaption run passes its code checks", async () => {
+  const res = await runProof({ runs: 1 });
+  const a = res.adaption;
+  assert.equal(a.lang.within, a.lang.requests);
+  assert.equal(a.lang.signed, a.lang.requests);
+  assert.equal(a.lang.numbersKept, a.lang.requests);
+  assert.equal(a.lang.translated + a.lang.keptEnglish, a.lang.requests);
+  assert.equal(a.squeeze.numbersKept, a.squeeze.squeezed);
+  assert.equal(a.suggest.parses, a.suggest.suggested);
+  assert.equal(a.claims.flagged + a.claims.rewriteUsed, a.claims.checked);
+  assert.ok(a.squeeze.squeezed > 0 && a.lang.translated > 0 && a.claims.flagged > 0);
+});
