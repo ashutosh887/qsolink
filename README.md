@@ -147,8 +147,11 @@ Kiro is used both to build QSOLink and to run it: the spec, steering and agents 
 
 | Feature | Where it is used |
 |---|---|
-| Specs | [`.kiro/specs/qsolink-templates/`](.kiro/specs/qsolink-templates/): EARS requirements, design and tasks, with 14 correctness properties, each checked by a fast-check test. One property found three dictionary tokens longer than the words they replace. |
+| Specs | [`.kiro/specs/qsolink-templates/`](.kiro/specs/qsolink-templates/): EARS requirements, design and tasks, with 14 correctness properties, each checked by a fast-check test. One property found three dictionary tokens longer than the words they replace; they were then fixed and the property made strict. |
 | Hooks | In [`.kiro/agents/qsolink.json`](.kiro/agents/qsolink.json), so they run only for the runtime agent: a template check on the prompt, and byte-budget and Part 97 checks before `send_reply`. Scripts in [`.kiro/hooks/scripts/`](.kiro/hooks/scripts/). |
+| Development hooks | [`.kiro/hooks/dev-tests.json`](.kiro/hooks/dev-tests.json): after the agent saves `dict/dictionary.json`, `dict/README.md`, `src/templates.ts` or `src/budget.ts`, a `PostFileSave` hook runs the matching test file through [`dev-test.mjs`](.kiro/hooks/scripts/dev-test.mjs) and reports a failure back to the agent. They only run tests and never change files. |
+| Skills | [`.kiro/skills/add-template/`](.kiro/skills/add-template/SKILL.md): the steps, taken from the code, for adding a sixth template without breaking the parser, ghost lines, byte budget, Part 97 check, spec, tests, proof set or dictionary. |
+| Powers | [`powers/qsolink/`](powers/qsolink/): a power with a `plugin.json` manifest, an `on-air-rules` skill (reply rules and Part 97) and an `mcp.json` that starts the servers in `mcp/`. Install with `kiro-cli powers install ./powers/qsolink` from a checkout. |
 | Custom agents | `qsolink` has three MCP servers and nothing else; shell, file writes and web access are denied. `qsolink-redteam` is told to break the rules: live, the hooks blocked its 1547-byte reply and its unsigned reply, and it resent both in compliance. |
 | MCP | [`mcp/`](mcp/): small stdio servers for NOAA, aprs.fi and the reply. The reply server also has `send_email` and `store_message`, so the Kiro agent delivers EMAIL and MSG through the same code as the direct agent. |
 | Steering | [`.kiro/steering/`](.kiro/steering/): product, tech, structure and Part 97 rules. The runtime agent loads `part97.md` and `product.md`. |

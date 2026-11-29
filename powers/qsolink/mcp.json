@@ -1,0 +1,29 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "noaa": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["mcp/noaa.mjs"]
+    },
+    "aprs": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["mcp/aprs.mjs"],
+      "env": {
+        "APRS_FI_KEY": "${APRS_FI_KEY}"
+      }
+    },
+    "reply": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["mcp/reply.mjs"],
+      "env": {
+        "QSOLINK_CALLSIGN": "${QSOLINK_CALLSIGN}",
+        "QSOLINK_SMTP_HOST": "${QSOLINK_SMTP_HOST}",
+        "QSOLINK_SMTP_PORT": "${QSOLINK_SMTP_PORT}",
+        "QSOLINK_MAILBOX": "${QSOLINK_MAILBOX}"
+      }
+    }
+  }
+}

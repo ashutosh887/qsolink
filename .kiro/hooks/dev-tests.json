@@ -1,0 +1,29 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Dictionary tests on save",
+      "description": "The dictionary is the published compression table (Part 97, 97.309(a)(4)). Run the compression and round-trip properties when it or its README changes.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)dict/(dictionary\\.json|README\\.md)$",
+      "action": { "type": "command", "command": "node .kiro/hooks/scripts/dev-test.mjs test/compress.test.ts" },
+      "timeout": 55
+    },
+    {
+      "name": "Parser tests on save",
+      "description": "Run the parser, ghost line and repair properties when the template parser changes.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)src/templates\\.ts$",
+      "action": { "type": "command", "command": "node .kiro/hooks/scripts/dev-test.mjs test/templates.test.ts" },
+      "timeout": 55
+    },
+    {
+      "name": "Budget tests on save",
+      "description": "Run the byte budget and UTF-8 cut properties when the per-mode budget table changes.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)src/budget\\.ts$",
+      "action": { "type": "command", "command": "node .kiro/hooks/scripts/dev-test.mjs test/budget.test.ts" },
+      "timeout": 55
+    }
+  ]
+}
