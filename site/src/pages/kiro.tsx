@@ -62,11 +62,11 @@ const C = ({ children }: { children: ReactNode }) => <code className="font-mono 
 export function KiroPage() {
   return (
     <>
-      <PageHead eyebrow="Built with Kiro" title="Kiro writes each reply. Hooks check it before it airs.">
-        Each operator line starts one headless kiro-cli turn. The specs, hooks and steering in this repo decide what that turn may send.
+      <PageHead eyebrow="Built with Kiro" title="Kiro writes each reply. Hooks check it before it goes out.">
+        Each operator line starts one headless kiro-cli turn. Hooks block replies that break the rules. Steering and specs define those rules.
       </PageHead>
 
-      <Section id="h-agent" title="The agent" lead={<>Each operator line gets one turn and one reply, with three MCP servers to call. Defined in <Ext href={`${BLOB}/.kiro/agents/qsolink.json`}>.kiro/agents/qsolink.json</Ext>.</>}>
+      <Section id="h-agent" title="The agent" lead={<>Each operator line gets one turn and one reply, and the agent can call three MCP servers (tool servers for weather, positions and replies). It is defined in <Ext href={`${BLOB}/.kiro/agents/qsolink.json`}>.kiro/agents/qsolink.json</Ext>.</>}>
         <Code label="One inbound line">{'kiro-cli chat --v3 --no-interactive --agent qsolink --trust-tools=@noaa,@aprs,@reply "WX:97035"'}</Code>
         <div className="mt-6 max-w-2xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
           <p>Headless mode cannot ask for tool approval, so <C>--trust-tools</C> names the three QSOLink MCP servers and nothing else. The agent loads <C>part97.md</C>, <C>product.md</C> and the published dictionary in <C>dict/README.md</C>, and no other steering.</p>
@@ -74,7 +74,7 @@ export function KiroPage() {
         </div>
       </Section>
 
-      <Section id="h-hooks" title="Hooks" lead="The hooks live in the agent file, so they run on air and never in a development chat.">
+      <Section id="h-hooks" title="Hooks" lead="The hooks live in the agent file, so they run on every gateway reply and not in a development chat.">
         <ol className="divide-y border-y">
           {HOOKS.map((h, i) => (
             <li key={h.name} className="py-5">
@@ -89,7 +89,7 @@ export function KiroPage() {
         <Code label=".kiro/agents/qsolink.json, the Byte budget hook" className="mt-6">{BUDGET_HOOK}</Code>
       </Section>
 
-      <Section id="h-spec" title="Specs" lead="Requirements in EARS, a design with correctness properties, and tasks.">
+      <Section id="h-spec" title="Specs" lead="Requirements in EARS (a fixed sentence pattern for testable requirements), a design with correctness properties, and tasks.">
         <div className="max-w-2xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
           <p><Ext href={`${TREE}/.kiro/specs/qsolink-templates`}>qsolink-templates</Ext> covers the gateway. Its design lists 21 correctness properties, and fast-check tests each one over generated inputs, such as Property 1: for any string, <C>parse</C> returns a parsed request or exactly one ghost line, and never throws.</p>
         </div>
@@ -97,7 +97,7 @@ export function KiroPage() {
           {EARS.map((l, i) => <span key={l} className={i > 0 ? "mt-3 block" : "block"}>{l}</span>)}
         </Code>
         <div className="mt-6 max-w-2xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
-          <p>Property 8 found a bug. Three dictionary entries made text longer: <C>compress("food")</C> returned <C>MEALS</C>, one byte more. Task 17 removed one entry and shortened two, and Property 8 now covers every entry.</p>
+          <p>The Property 8 test failed on three dictionary entries that made text longer: <C>compress("food")</C> returned <C>MEALS</C>, one byte more. Task 17 removed one entry and shortened two, and Property 8 now covers every entry.</p>
           <p><Ext href={`${TREE}/.kiro/specs/keep-gateway-answering`}>keep-gateway-answering</Ext> covers the Crew app, in 24 EARS requirements.</p>
         </div>
       </Section>
@@ -128,7 +128,7 @@ export function KiroPage() {
         </dl>
       </Section>
 
-      <Section id="h-dev" title="Dev tools" lead="For the next person who works on QSOLink.">
+      <Section id="h-dev" title="Dev tools" lead="Tools for whoever works on QSOLink next.">
         <dl className="divide-y border-y">
           {DEV.map((d) => (
             <div key={d.name} className="grid gap-1 py-4 sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-6">

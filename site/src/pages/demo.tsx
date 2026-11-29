@@ -13,22 +13,22 @@ const TEMPLATES = [
 export function DemoPage() {
   return (
     <>
-      <PageHead eyebrow="Demo" title="Key one line.">Type a line and send it. The reply comes back at 300 baud over a simulated link. Nothing transmits on air.</PageHead>
+      <PageHead eyebrow="Demo" title="Key one line.">Type a line and send it. The reply comes back over a simulated 300-baud link, about 30 characters a second. Nothing transmits on air.</PageHead>
       <section className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
         <Console />
       </section>
       <section className="mx-auto max-w-6xl px-5 pb-12 sm:px-6">
-        <h2 className="text-[22px] font-semibold tracking-tight">What you are seeing</h2>
+        <h2 className="text-[22px] font-semibold tracking-tight">About this demo</h2>
         <ul className="mt-4 grid max-w-3xl gap-2.5 text-[15.5px] leading-relaxed text-muted-foreground">
-          <li>The radio link is simulated: a 300-baud link with fades and dropped bytes. Nothing transmits on air.</li>
-          <li>The public demo uses the direct agent, with no model, and live NOAA and Wikipedia data. The Kiro agent runs locally.</li>
+          <li>The link fades and drops bytes, so some lines never arrive, as on real HF.</li>
+          <li>The public demo answers with plain code and no model, using live NOAA and Wikipedia data. The Kiro agent runs only on a local machine.</li>
           <li>MSG and EMAIL are acknowledged only. Run locally, EMAIL goes to MailHog and MSG goes to a mailbox file.</li>
-          <li>A bad line returns a ghost line. Key the text after <code className="font-mono text-[0.9em] text-foreground">KEY:</code> to continue.</li>
+          <li>A bad line returns a ghost line, a reply that names the line to send next. Send the text after <code className="font-mono text-[0.9em] text-foreground">KEY:</code> to continue.</li>
         </ul>
       </section>
       <section className="mx-auto max-w-6xl px-5 pb-20 sm:px-6">
         <h2 className="text-[22px] font-semibold tracking-tight">The five templates</h2>
-        <p className="mt-2 text-[15px] text-muted-foreground">Type these into the console. The chips under the console fill in the common ones.</p>
+        <p className="mt-2 text-[15px] text-muted-foreground">Type these into the console, or click a chip under it to fill one in.</p>
         <dl className="mt-5 divide-y border-y">
           {TEMPLATES.map((r) => (
             <div key={r.t} className="grid gap-1 py-4 sm:grid-cols-[17rem_minmax(0,1fr)_minmax(0,1.3fr)] sm:gap-6">

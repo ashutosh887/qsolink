@@ -12,7 +12,7 @@ import { PageHead, BLOB } from "@/components/layout";
 const STEPS: { title: string; body: string; lines: [string, string][] }[] = [
   { title: "Key one line", body: "You send one of five templates over HF.", lines: [["tx", "WX:97035"], ["link", "300 baud"]] },
   { title: "A Kiro agent answers", body: "It fetches the data and sends one reply.", lines: [["tool", "@noaa"], ["tool", "@aprs"], ["tool", "@reply/send_reply"]] },
-  { title: "Hooks check the reply", body: "A reply over 256 bytes or without a callsign is blocked, and the agent resends it.", lines: [["template", "parsed"], ["budget", "187/256 allow"], ["part97", "allow"]] },
+  { title: "Hooks check the reply", body: "Hooks block a reply over 256 bytes or without a callsign, and the agent resends it.", lines: [["template", "parsed"], ["budget", "187/256 allow"], ["part97", "allow"]] },
 ];
 
 const TEMPLATES = [
@@ -65,7 +65,7 @@ function Steps() {
 
 // Real gateway replies (src/gateway.ts handle() with callsign N0CALL). The third step is the text after KEY:, without the callsign.
 const SLIPS = [
-  { id: "separator", label: "Separator", tx: "MSG N4HUR:BRIDGE ON ROUTE 9 OUT", code: "ERR:SEPARATOR", key: "MSG:N4HUR:BRIDGE ON ROUTE 9 OUT", note: "A space sits where a colon belongs. The reply carries the corrected line." },
+  { id: "separator", label: "Separator", tx: "MSG N4HUR:BRIDGE ON ROUTE 9 OUT", code: "ERR:SEPARATOR", key: "MSG:N4HUR:BRIDGE ON ROUTE 9 OUT", note: "The line has a space where a colon belongs. The reply carries the corrected line." },
   { id: "case", label: "Case", tx: "wx:97035", code: "ERR:CASE", key: "WX:97035", note: "The template name must be upper case." },
   { id: "zip", label: "Bad ZIP", tx: "WX:9703", code: "ERR:BAD ZIP", key: "WX:97035", note: "A ZIP has five digits. The reply gives the example line for the template." },
 ];
@@ -73,8 +73,8 @@ const SLIPS = [
 function Ghost() {
   return (
     <Chapter id="h-ghost" tone="tint">
-      <Head id="h-ghost" title="A typo costs minutes. The reply fixes it.">
-        A round trip takes minutes, so a failed line returns a ghost line: the exact line to key next. In the proof set, all 30 ghost lines from 30 malformed requests parsed when keyed back.
+      <Head id="h-ghost" title="A typo wastes a round trip, so the reply carries the fix.">
+        A round trip takes minutes, so a failed line returns a ghost line, a reply that holds the exact line to send next. In the proof set, all 30 ghost lines from 30 malformed requests parsed when keyed back.
       </Head>
       <div className="mt-8 overflow-hidden rounded-2xl border border-term-line bg-term text-term-ink shadow-md sm:mt-10">
         <Tabs defaultValue="separator" className="gap-0">
@@ -157,13 +157,13 @@ function Squeezing() {
 const RULES = [
   { s: "§97.119(a)", d: "Every reply ends with the station callsign." },
   { s: "§97.113(a)(4)", d: "No encoding that obscures meaning." },
-  { s: "§97.309(a)(4)", d: "The compression dictionary is published, so it is legal on air." },
+  { s: "§97.309(a)(4)", d: "The compression dictionary is public in the repo, so it is allowed on air." },
 ];
 
 function Part97() {
   return (
     <Chapter id="h-97">
-      <Head id="h-97" title="Written for FCC Part 97" />
+      <Head id="h-97" title="Written for FCC Part 97, the US amateur radio rules" />
       <dl className="mt-8 divide-y border-y sm:mt-10">
         {RULES.map((r) => (
           <div key={r.s} className="grid gap-0.5 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-8 sm:py-5">
@@ -182,7 +182,7 @@ function Part97() {
 export function HowPage() {
   return (
     <>
-      <PageHead eyebrow="How it works" title="One line up. One reply down.">The internet is down and the radio still works. You key one line. A Kiro agent on the internet side answers it once, and hooks check the reply before it airs.</PageHead>
+      <PageHead eyebrow="How it works" title="One line up. One reply down.">With the internet down, HF radio still works. You send one line. A Kiro agent on the internet side answers it once, and hooks check the reply before it goes out.</PageHead>
       <Steps />
       <Ghost />
       <Hooks />

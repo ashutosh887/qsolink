@@ -69,7 +69,7 @@ export function CrewPage() {
   return (
     <>
       <PageHead eyebrow="Kiro Crew" title="A Crew app keeps the gateway answering.">
-        QSOLink Gateway Keeper runs inside Kiro Crew. Every minute it reads a mailbox folder, sends each line to the gateway and logs the reply. A page in Crew lists the traffic, and Crew sends you a notification when the gateway stops answering. Source: <Ext href={CREW}>crew/</Ext>.
+        QSOLink Gateway Keeper is an app for Kiro Crew, a Kiro tool that runs scheduled jobs and agents. Every minute it reads a mailbox folder, sends each line to the gateway and logs the reply. A page in Crew lists the traffic, and Crew sends you a notification when the gateway stops answering. Source: <Ext href={CREW}>crew/</Ext>.
       </PageHead>
 
       <section aria-label="The dashboard" className="border-b bg-muted/40">
@@ -82,7 +82,7 @@ export function CrewPage() {
         </div>
       </section>
 
-      <Section id="h-flow" title="How a line moves" lead="The inbox folder stands in for a TNC or radio mailbox. The gateway simulates the radio link, so nothing goes out on air.">
+      <Section id="h-flow" title="How a line moves" lead="The inbox folder stands in for the radio modem, called a TNC, that would hand lines to the gateway. The gateway simulates the radio link, so nothing goes out on air.">
         <CrewFlow />
       </Section>
 
@@ -124,7 +124,7 @@ export function CrewPage() {
         </p>
       </Section>
 
-      <Section id="h-checked" title="What we checked" lead="On 28 and 29 November 2026, against a Kiro Crew 0.13.1 gateway and a local QSOLink gateway.">
+      <Section id="h-checked" title="What we checked" lead="On 28 and 29 November 2026, against Kiro Crew 0.13.1 and a local QSOLink gateway.">
         <ul className="max-w-3xl divide-y border-y">
           {CHECKED.map((c) => <li key={c} className="py-4 text-[16px] leading-relaxed">{c}</li>)}
         </ul>
