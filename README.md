@@ -11,19 +11,19 @@
 ![node](https://img.shields.io/badge/node-%E2%89%A522.18-blue.svg)
 ![built with Kiro](https://img.shields.io/badge/built%20with-Kiro-7c3aed.svg)
 
-[Live demo](https://qsolink.vercel.app) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Results](#results) · [Built with Kiro](#built-with-kiro)
+[Site](https://qsolink.vercel.app) · [Demo](https://qsolink.vercel.app/demo) · [Quick start](#quick-start) · [How it works](https://qsolink.vercel.app/how) · [Results](https://qsolink.vercel.app/results) · [Built with Kiro](https://qsolink.vercel.app/kiro) · [Crew app](https://qsolink.vercel.app/crew)
 
 <br>
 
-[![QSOLink: the page hero, then a recorded exchange where a slip gets a ghost line and the corrected line is queued](docs/demo.gif)](https://qsolink.vercel.app)
+[![QSOLink: the page hero, then a recorded exchange where a slip gets a ghost line and the corrected line is queued](docs/demo.gif)](https://qsolink.vercel.app/demo)
 
 </div>
 
 ## Why
 
-366,243 US hams hold HF privileges (FCC data via ARRL, 26 Nov 2026). When cell towers and broadband go down, HF radio still works, but it carries only a few hundred bytes at a time, and a round trip takes minutes.
+366,243 US hams hold HF privileges (FCC data via ARRL, 26 Nov 2026). When cell towers and broadband go down, HF radio still reaches them. A 300-baud packet link carries a few hundred bytes per reply, and a round trip takes minutes.
 
-QSOLink is a gateway on the internet side. An operator keys one line in a fixed template. A Kiro agent fetches the answer and sends back one reply that fits the 300-baud byte budget and ends with the station callsign. There is no second turn, so a bad line never gets a "what did you mean?". It gets a ghost line that names the exact line to key next.
+QSOLink sits on the internet side. You key one line in a fixed template. A Kiro agent fetches the answer and sends back one reply that fits the 300-baud byte budget and ends with the station callsign. The agent gets no second turn, so it cannot ask "what did you mean?" about a bad line. It sends a ghost line that names the exact line to key next.
 
 ```text
 > MSG N4HUR:BRIDGE ON ROUTE 9 OUT
@@ -35,7 +35,7 @@ QSOLink is a gateway on the internet side. An operator keys one line in a fixed 
 
 ## Try it
 
-Open **[qsolink.vercel.app](https://qsolink.vercel.app)** and send one of these lines. The public page answers with the direct agent (no model) over a simulated link with fades and drops, using live NOAA and Wikipedia data.
+Open the **[demo page](https://qsolink.vercel.app/demo)** and send one of these lines. The public page answers with the direct agent (no model) over a simulated link with fades and drops, and it uses live NOAA and Wikipedia data.
 
 | Template | What comes back |
 |---|---|
@@ -47,12 +47,12 @@ Open **[qsolink.vercel.app](https://qsolink.vercel.app)** and send one of these 
 
 ## Quick start
 
-Requires Node 22.18 or newer. The gateway is TypeScript run directly with type stripping, so it has no build step. The page in `site/` is React, Vite, Tailwind and shadcn/ui.
+You need Node 22.18 or newer. Node runs the gateway's TypeScript with type stripping, so the gateway has no build step. The site in `site/` is React, Vite, Tailwind and shadcn/ui, prerendered to six pages listed in [`site/src/pages.ts`](site/src/pages.ts): home, demo, how it works, results, Kiro and Crew.
 
 ```sh
 npm install
 npm run setup:data     # Census ZIP-to-coordinates file, into data/
-npm run build:site     # builds the page into site/dist
+npm run build:site     # builds the six pages into site/dist
 cp .env.example .env   # set QSOLINK_CALLSIGN to your callsign
 npm start              # http://localhost:8787
 ```
@@ -61,7 +61,7 @@ One line from the command line, and the tests:
 
 ```sh
 node --experimental-strip-types src/cli.ts "WX:97035" --direct
-npm test               # unit and property-based tests
+npm test               # unit and property-based tests, gateway and crew/
 npm run proof          # the 200-request proof run, writes proof/results.md
 ```
 
@@ -114,10 +114,10 @@ flowchart LR
     R -->|"HF, 300 baud"| OP2["Operator"]
 ```
 
-- The parser is plain code in [`src/templates.ts`](src/templates.ts). The model only writes the answer text.
-- The agent can answer only through the `send_reply` MCP tool. Two `PreToolUse` hooks run before it: one blocks a reply over the byte budget, the other blocks a reply with no callsign or with business content.
+- Plain code in [`src/templates.ts`](src/templates.ts) parses the line. The model writes only the answer text.
+- The agent can answer only through the `send_reply` MCP tool. Two `PreToolUse` hooks run before that tool: one blocks a reply over the byte budget, the other blocks a reply with no callsign or with business content.
 - The gateway applies the same rules in code after the agent returns, so every reply is one line, within budget and signed, whichever agent answered.
-- The 256-byte budget is QSOLink's own setting for 300-baud packet, not a protocol limit. All budgets live in one table in [`src/budget.ts`](src/budget.ts).
+- The 256-byte budget is QSOLink's setting for 300-baud packet. No protocol sets it. All budgets live in one table in [`src/budget.ts`](src/budget.ts).
 
 | Part | Real or simulated |
 |---|---|
@@ -139,48 +139,48 @@ flowchart LR
 | Replies ending with the callsign | 0.0% ± 0.0% | **100.0% ± 0.0%** |
 | Airtime per request (s) | 6.4 ± 0.1 | 9.3 ± 0.2 |
 
-QSOLink spends more airtime because it answers the requests the baseline leaves unanswered. Per-template results are in [`proof/results.md`](proof/results.md).
+QSOLink spends more airtime because it answers the requests the baseline leaves unanswered. Per-template results are in [`proof/results.md`](proof/results.md) and on the [results page](https://qsolink.vercel.app/results).
 
 ## Model steps (optional)
 
-The Kiro agent stays the runtime that answers. With `ADAPTION_API_KEY` set and `QSOLINK_ADAPTION=1`, the gateway can also call models served by [Adaption Labs](https://adaptionlabs.ai) at four points. With either one missing, no model is called and the replies are the ones described above.
+The Kiro agent still answers each line. With `ADAPTION_API_KEY` set and `QSOLINK_ADAPTION=1`, the gateway can also call models served by [Adaption Labs](https://adaptionlabs.ai) at four points. With either one missing, the gateway calls no model and sends the replies described above. The public site runs with both unset.
 
 | Step | Line | Model | What it does |
 |---|---|---|---|
 | Reply language | `WX:97035 LANG:TL` | `nemotron-SEA-LION-v4.8-120b-a12b` | Translates the finished reply. Codes: TL, ID, MS, VI, TH, ES (`LANGS` in `src/templates.ts`). |
-| Squeeze | any answer that would end in `…TX CUT` | `deepseek-v4-flash` | Rewrites the text to fit the budget. |
+| Squeeze | any answer that would end in `…TX CUT` | `glm-5.3-flash` | Rewrites the text to fit the budget, in up to three passes. 12 of 12 live attempts fit on 29 Nov 2026. | |
 | Free text | a line that matches no template | `glm-5.3-flash` | Offers a template line in the ghost reply. The operator keys it. |
 | Claim check | a rewritten HFAsk answer | `deepseek-v4-flash` | Names claims the source does not state. A flagged rewrite is replaced by the source's first sentence. |
 
-Each output passes a check in code before it is sent: within the byte budget, callsign last and signed once, every number of the source still present, and for a suggested line, a parse by the same parser the gateway uses. A failed check, a timeout, a rate limit or a network error sends the reply the model-free path would have sent. The spec (`R6` to `R10`, Properties 15 to 21) and `src/adaption.ts` hold the rules. `docs/adaption-runs.md` records live calls with their inputs, outputs, times and the failures seen. The proof table covers the steps with a stub model, so it shows what the checks let through, not model quality.
+Each output passes a check in code before it is sent: within the byte budget, callsign last and signed once, every number of the source still present, and for a suggested line, a parse by the same parser the gateway uses. A failed check, a timeout, a rate limit or a network error sends the reply the model-free path would have sent. The spec (`R6` to `R10`, Properties 15 to 21) and [`src/adaption.ts`](src/adaption.ts) hold the rules. [`docs/adaption-runs.md`](docs/adaption-runs.md) records live calls with their inputs, outputs, times and the failures seen. The proof run covers these steps with a stub model, so it measures what the checks let through and says nothing about model quality.
 
-`npm run grow:dict` asks `deepseek-v4-flash` for new dictionary entries at build time. Code keeps an entry only if its token is shorter than its phrase, collides with no token or word in the corpus, and saves bytes; the 18 kept entries save 13.6% of the bytes on the proof set's 170 valid lines. See [`docs/dict-growth.md`](docs/dict-growth.md).
+`npm run grow:dict` asks `deepseek-v4-flash` for new dictionary entries at build time. Code keeps an entry only if its token is shorter than its phrase, collides with no token or word in the corpus, and saves bytes. The 18 kept entries save 13.6% of the bytes on the proof set's 170 valid lines. See [`docs/dict-growth.md`](docs/dict-growth.md).
 
 ## Built with Kiro
 
-Kiro is used both to build QSOLink and to run it: the spec, steering and agents live in `.kiro/`, and headless `kiro-cli` answers each message.
+Kiro built QSOLink and runs it. The specs, steering and agents live in `.kiro/`, and headless `kiro-cli` answers each message. The [Kiro page](https://qsolink.vercel.app/kiro) shows the same parts with the real hook JSON.
 
 | Feature | Where it is used |
 |---|---|
-| Specs | [`.kiro/specs/qsolink-templates/`](.kiro/specs/qsolink-templates/): EARS requirements, design and tasks, with 14 correctness properties, each checked by a fast-check test. One property found three dictionary tokens longer than the words they replace; they were then fixed and the property made strict. |
+| Specs | [`.kiro/specs/qsolink-templates/`](.kiro/specs/qsolink-templates/): EARS requirements, design and tasks, with 21 correctness properties, each checked by a fast-check test. One property found three dictionary tokens longer than the words they replace; I fixed the tokens and made the property strict. [`.kiro/specs/keep-gateway-answering/`](.kiro/specs/keep-gateway-answering/) is the spec for the Crew app. |
 | Hooks | In [`.kiro/agents/qsolink.json`](.kiro/agents/qsolink.json), so they run only for the runtime agent: a template check on the prompt, and byte-budget and Part 97 checks before `send_reply`. Scripts in [`.kiro/hooks/scripts/`](.kiro/hooks/scripts/). |
-| Development hooks | [`.kiro/hooks/dev-tests.json`](.kiro/hooks/dev-tests.json): after the agent saves `dict/dictionary.json`, `dict/README.md`, `src/templates.ts` or `src/budget.ts`, a `PostFileSave` hook runs the matching test file through [`dev-test.mjs`](.kiro/hooks/scripts/dev-test.mjs) and reports a failure back to the agent. They only run tests and never change files. |
+| Development hooks | [`.kiro/hooks/dev-tests.json`](.kiro/hooks/dev-tests.json): after the agent saves `dict/dictionary.json`, `dict/README.md`, `src/templates.ts` or `src/budget.ts`, a `PostFileSave` hook runs the matching test file through [`dev-test.mjs`](.kiro/hooks/scripts/dev-test.mjs) and reports a failure back to the agent. These hooks run tests and change no files. |
 | Skills | [`.kiro/skills/add-template/`](.kiro/skills/add-template/SKILL.md): the steps, taken from the code, for adding a sixth template without breaking the parser, ghost lines, byte budget, Part 97 check, spec, tests, proof set or dictionary. |
 | Powers | [`powers/qsolink/`](powers/qsolink/): a power with a `plugin.json` manifest, an `on-air-rules` skill (reply rules and Part 97) and an `mcp.json` that starts the servers in `mcp/`. Install with `kiro-cli powers install ./powers/qsolink` from a checkout. |
 | Custom agents | `qsolink` has three MCP servers and nothing else; shell, file writes and web access are denied. `qsolink-redteam` is told to break the rules: live, the hooks blocked its 1547-byte reply and its unsigned reply, and it resent both in compliance. |
 | MCP | [`mcp/`](mcp/): small stdio servers for NOAA, aprs.fi and the reply. The reply server also has `send_email` and `store_message`, so the Kiro agent delivers EMAIL and MSG through the same code as the direct agent. |
 | Steering | [`.kiro/steering/`](.kiro/steering/): product, tech, structure and Part 97 rules. The runtime agent loads `part97.md` and `product.md`. |
 | Headless CLI | [`src/agents.ts`](src/agents.ts) runs one `kiro-cli` turn per line. A CI job runs a live line and the red-team line when `KIRO_API_KEY` is set. |
-| Kiro Crew | [`crew/`](crew/) runs the gateway on a cron, raises a notification when it goes down and shows traffic on a dashboard. |
+| Kiro Crew | [`crew/`](crew/) polls the gateway mailbox every minute on a cron, notifies the owner when the gateway goes down and shows traffic on a dashboard. See the [Crew page](https://qsolink.vercel.app/crew) and [`crew/README.md`](crew/README.md). |
 
 The live runtime caught three problems the unit tests could not: an agent config the CLI rejected, tool calls headless mode could not approve, and a callsign the agent could not see. See [`docs/live-runs.md`](docs/live-runs.md).
 
 ## FCC Part 97
 
-- **§97.119(a)**: every reply ends with the station callsign. A hook and the gateway both enforce it.
+- **§97.119(a)**: every reply ends with the station callsign. A hook and the gateway code both enforce it.
 - **§97.113(a)(2)-(3)**: business traffic is refused with `ERR:PART97:NO BUSINESS TRAFFIC`.
 - **§97.113(a)(4)** and **§97.309(a)(4)**: no encoding that obscures meaning, and any publicly documented technique is allowed. The compression dictionary is published in [`dict/`](dict/) and changes only through a commit, so anyone can expand a reply.
-- **§97.113(a)(5)**: QSOLink is for emergencies and for when the internet is down, not regular traffic.
+- **§97.113(a)(5)**: QSOLink is for emergencies and for when the internet is down. Regular traffic that other services carry belongs on those services.
 
 ## Credits
 
