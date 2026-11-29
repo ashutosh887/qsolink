@@ -89,6 +89,9 @@ export async function handle(line: string, opts: GatewayOptions): Promise<string
     text = null;
   }
   if (!text) return finalize(`ERR:NO SOURCE KEY:${clip(line.trim(), 120)}`, callsign, mode);
+  // A data source that answered "NO SOURCE: <reason>" is a failure too, so it gets a ghost line.
+  const missing = /^NO SOURCE:?\s*(.*)$/.exec(text.trim());
+  if (missing) return finalize(`ERR:NO SOURCE${missing[1] ? ` ${missing[1].toUpperCase()}` : ""} KEY:${clip(line.trim(), 120)}`, callsign, mode);
 
   const reply = finalize(adaption ? await squeezeIfCut(text, adaption, callsign, mode) : text, callsign, mode);
   const verdict = checkReply(reply, callsign);

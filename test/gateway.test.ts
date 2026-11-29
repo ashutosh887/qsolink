@@ -142,3 +142,8 @@ test("P14: for any line, mode and agent output, the reply is one line within bud
     { numRuns: 500 },
   );
 });
+
+test("a source that answers NO SOURCE gives a ghost line naming the line to retry", async () => {
+  const r = await handle("POS:W1AW", { agent: async () => "NO SOURCE: APRS key not set", callsign: "K1ABC" });
+  assert.equal(r, "ERR:NO SOURCE APRS KEY NOT SET KEY:POS:W1AW K1ABC");
+});
