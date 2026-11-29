@@ -1,15 +1,18 @@
-// The gateway console: keys one line to /api/key, crawls it and the reply at 300 baud, plays opt-in modem tones and shows the ghost's next line.
+// The gateway console: keys one line to /api/key, crawls it and the reply at 300 baud, plays opt-in modem tones and shows the ghost's next line. The demo variant adds a status strip, grouped examples, console commands and full screen.
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { CornerDownLeft, Volume2, VolumeX } from "lucide-react";
+import { CornerDownLeft, Maximize2, Minimize2, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { GhostMark } from "@/components/ghost-mark";
+import { ConsoleChips } from "@/components/console-chips";
+import { ConsoleStatus, type LinkState } from "@/components/console-status";
+import { trapTab, useImmersive } from "@/components/console-immersive";
 import { useMedia } from "@/hooks/use-media";
 import { cn } from "@/lib/utils";
-import { CPS, DEFAULT_BUDGET, EXAMPLES, FIRST_LINE, GREETING, HFASK_EXAMPLE, LINK_QUIPS, REPLAY, keyLine, quipFor } from "@/lib/console";
+import { CPS, DEFAULT_BUDGET, EXAMPLES, FIRST_LINE, GREETING, HELP_LINES, HFASK_EXAMPLE, LINK_QUIPS, REPLAY, historyLines, keyLine, localCommand, quipFor } from "@/lib/console";
 
-type LineKind = "tx" | "unsent" | "rx" | "rx-err" | "why";
+type LineKind = "tx" | "unsent" | "rx" | "rx-err" | "why" | "cmd" | "local";
 interface LogLine { id: number; kind: LineKind; text: string }
 type Tone = "idle" | "live" | "good" | "warn" | "bad";
 interface Guide { quip: string; line: string | null; scared: number }
@@ -25,16 +28,21 @@ const LINE_STYLE: Record<LineKind, string> = {
   rx: "text-term-rx before:content-['<_'] before:text-term-dim",
   "rx-err": "text-term-warn before:content-['<_'] before:text-term-dim",
   why: "text-term-dim",
+  cmd: "text-term-dim before:content-['$_']",
+  local: "text-term-ink/85",
 };
-const DOT: Record<Tone, string> = {
-  idle: "bg-term-dim",
-  live: "bg-term-warn shadow-[0_0_0_4px_oklch(0.84_0.14_80/0.18)] motion-safe:animate-pulse",
-  good: "bg-term-rx",
-  warn: "bg-term-warn",
-  bad: "bg-term-bad",
+const TONE_TEXT: Record<Tone, string> = {
+  idle: "text-term-ink",
+  live: "text-term-warn",
+  good: "text-term-rx",
+  warn: "text-term-warn",
+  bad: "text-term-bad",
 };
+const HISTORY_MAX = 50;
+const BTN = "inline-flex items-center gap-1.5 rounded-md border border-term-line bg-term-2 px-2.5 py-1 font-sans text-xs whitespace-nowrap transition-colors hover:text-term-ink focus-visible:ring-2 focus-visible:ring-term-ghost/60 focus-visible:outline-none";
 
-export function Console() {
+export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
+  const demo = variant === "demo";
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const canHover = useMedia("(hover: hover)");
   const wide = useMedia("(min-width: 640px)");
@@ -51,6 +59,15 @@ export function Console() {
   const [announce, setAnnounce] = useState("");
   const [tones, setTones] = useState(false);
   const [consentOpen, setConsentOpen] = useState(false);
+  const [link, setLink] = useState<LinkState>("idle");
+  const [callsign, setCallsign] = useState<string | null>(null);
+  const [lastAir, setLastAir] = useState<number | null>(null);
+  const [chipsOpen, setChipsOpen] = useState(true);
+  const { full, height, enter, exit } = useImmersive();
+  const fullBtnRef = useRef<HTMLButtonElement>(null);
+  const sentRef = useRef<string[]>([]);
+  const recallRef = useRef(-1); // index into sentRef while arrowing through history, -1 when not recalling
+  const draftRef = useRef("");
 
   const inputRef = useRef<HTMLInputElement>(null);
   const screenRef = useRef<HTMLDivElement>(null);
@@ -66,10 +83,17 @@ export function Console() {
   const replayedRef = useRef(false);
   const [replaying, setReplaying] = useState(false);
 
+  const wasFull = useRef(false);
+  useEffect(() => {
+    if (full) { setChipsOpen(false); inputRef.current?.focus({ preventScroll: true }); }
+    else if (wasFull.current) fullBtnRef.current?.focus({ preventScroll: true });
+    wasFull.current = full;
+  }, [full]);
+
   useEffect(() => {
     const el = screenRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [lines]);
+  }, [lines, full]);
 
   // Two-tone FSK, Bell 103 originate pair. The context is created on a user gesture, only after consent.
   const audio = useCallback((): AudioContext | null => {
@@ -212,10 +236,30 @@ export function Console() {
     if (canHover) requestAnimationFrame(() => inputRef.current?.focus({ preventScroll: true }));
   };
 
+  // HELP, CLEAR and HISTORY run here and never reach the gateway.
+  const runLocal = (cmd: "help" | "clear" | "history", line: string) => {
+    setValue("");
+    recallRef.current = -1;
+    if (cmd === "clear") {
+      setLines([]);
+      setAnnounce("Log cleared.");
+      return;
+    }
+    const out = cmd === "help" ? HELP_LINES : historyLines(sentRef.current);
+    const base = idRef.current;
+    idRef.current += out.length + 1;
+    setLines((ls) => [...ls, { id: base, kind: "cmd", text: line }, ...out.map((text, i) => ({ id: base + 1 + i, kind: "local" as const, text }))]);
+    setAnnounce(cmd === "help" ? "Help listed in the log." : "History listed in the log.");
+  };
+
   const key = async (raw: string) => {
     const line = raw.trim();
     if (!line || busyRef.current) return;
     stopReplay();
+    const cmd = localCommand(line);
+    if (cmd) return runLocal(cmd, line);
+    sentRef.current = [...sentRef.current.filter((l) => l !== line), line].slice(-HISTORY_MAX);
+    recallRef.current = -1;
     busyRef.current = true;
     setBusy(true);
     nextRef.current = null;
@@ -227,10 +271,12 @@ export function Console() {
     setAnnounce("");
     audio();
     setState({ text: "Sending", tone: "live" });
+    setLink("tx");
     const tx = addLine("tx", "");
 
     const outcome = await keyLine(line);
     if (outcome.kind !== "result") {
+      setLink(outcome.kind === "offline" ? "drop" : "idle");
       patchLine(tx, { kind: "unsent" });
       await crawl(tx, line, { quiet: true });
       if (outcome.kind === "limited") {
@@ -262,11 +308,15 @@ export function Console() {
     setAirMs(data.up.ms);
 
     if (data.status === "lost-up") {
+      setLink("drop");
+      setLastAir(data.up.ms);
       setState({ text: "Lost going up", tone: "bad" });
       showGhost("Your line was lost on the way up. It never reached the gateway.", data.nextLine, LINK_QUIPS["lost-up"]);
       return finish();
     }
     if (data.status === "cut-up") {
+      setLink("fade");
+      setLastAir(data.up.ms);
       setState({ text: "Cut by a fade", tone: "warn" });
       showGhost("A fade cut your line mid-send. It never reached the gateway.", data.nextLine, LINK_QUIPS["cut-up"]);
       return finish();
@@ -275,7 +325,9 @@ export function Console() {
     setState({ text: "Awaiting reply", tone: "live" });
     if (!reduced) await sleep(600);
     setState({ text: "Receiving", tone: "live" });
+    setLink("rx");
     if (data.budget) setBudget(data.budget);
+    if (data.callsign) setCallsign(data.callsign);
     if (data.reply) {
       const rx = addLine(data.ghost ? "rx-err" : "rx", "");
       await crawl(rx, data.reply, { onBytes: setBytes });
@@ -283,6 +335,10 @@ export function Console() {
     setAirMs(data.up.ms + data.down.ms);
     setBytes(data.down.bytes);
     setSettledBytes(data.down.bytes);
+    setLastAir(data.up.ms + data.down.ms);
+    setLink(data.status === "lost-down" ? (data.reply ? "fade" : "drop") : "idle");
+    if (data.adaption === "used") addLine("why", "A model step wrote part of this reply.");
+    else if (data.adaption === "capped") addLine("why", "Model steps are capped for you. This reply came from plain code.");
 
     if (data.status === "lost-down") {
       setState(data.reply ? { text: "Reply faded", tone: "warn" } : { text: "Reply lost", tone: "bad" });
@@ -303,6 +359,7 @@ export function Console() {
 
   const fill = (text: string) => {
     stopReplay();
+    recallRef.current = -1;
     setValue(text);
     inputRef.current?.focus({ preventScroll: true });
   };
@@ -323,13 +380,25 @@ export function Console() {
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (busyRef.current) return;
+    if ((e.key === "ArrowUp" || e.key === "ArrowDown") && sentRef.current.length) {
+      e.preventDefault();
+      const sent = sentRef.current;
+      if (e.key === "ArrowUp") {
+        if (recallRef.current === -1) draftRef.current = value;
+        recallRef.current = Math.min(sent.length - 1, recallRef.current + 1);
+      } else {
+        recallRef.current = Math.max(-1, recallRef.current - 1);
+      }
+      setValue(recallRef.current === -1 ? draftRef.current : sent[sent.length - 1 - recallRef.current] ?? "");
+      return;
+    }
     const next = nextRef.current;
     if (e.key === "Tab" && !e.shiftKey && next && !value && filledRef.current !== next) {
       filledRef.current = next;
       e.preventDefault();
       fill(next);
     }
-    if (!value && /^[1-5]$/.test(e.key)) {
+    if (!demo && !value && /^[1-5]$/.test(e.key)) {
       e.preventDefault();
       const ex = EXAMPLES[Number(e.key) - 1];
       if (ex) fill(ex.line);
@@ -353,31 +422,55 @@ export function Console() {
 
   return (
     <TooltipProvider delayDuration={300}>
-    <div ref={rootRef} className="mx-auto w-full max-w-[880px]">
-      <div className="overflow-hidden rounded-2xl bg-term text-term-ink shadow-[0_0_0_1px_oklch(0.2_0.01_160/0.9),0_40px_80px_-32px_oklch(0.2_0.02_160/0.55),0_16px_32px_-16px_oklch(0.2_0.02_160/0.35)]">
+    <div
+      ref={rootRef}
+      className={full ? "fixed inset-0 z-40 flex flex-col bg-term text-term-ink" : "mx-auto w-full max-w-[880px]"}
+      style={full && height ? { height } : undefined}
+      role={full ? "region" : undefined}
+      aria-label={full ? "Full screen console" : undefined}
+      onKeyDown={full ? (e) => { if (!e.defaultPrevented) trapTab(e, rootRef.current); } : undefined}
+    >
+      <div
+        className={cn(
+          "bg-term text-term-ink",
+          full
+            ? "mx-auto flex min-h-0 w-full max-w-5xl flex-1 flex-col pb-[env(safe-area-inset-bottom)]"
+            : "overflow-hidden rounded-xl shadow-[0_24px_48px_-28px_oklch(0.2_0.02_160/0.5)] ring-1 ring-term-line",
+        )}
+      >
         <div className="flex items-center justify-between gap-3 border-b border-term-line px-4 py-3 text-[13px]">
-          <p className="flex min-w-0 items-center gap-2.5 font-medium">
-            <i aria-hidden="true" className={cn("size-2 shrink-0 rounded-full transition-colors", DOT[state.tone])} />
-            <span role="status" className="truncate">{state.text}</span>
+          <p className="min-w-0 font-medium">
+            <span role="status" className={cn("block truncate transition-colors", TONE_TEXT[state.tone])}>{state.text}</span>
           </p>
-          <div className="flex items-center gap-3 font-mono text-xs text-term-dim sm:gap-4">
-            <span className="hidden sm:inline">7.070 MHz</span>
-            <span className="hidden min-[420px]:inline">300 baud</span>
+          <div className="flex items-center gap-2 font-mono text-xs text-term-dim sm:gap-3">
+            {!demo && <span className="hidden sm:inline">7.070 MHz</span>}
+            {!demo && <span className="hidden min-[420px]:inline">300 baud</span>}
+            {demo && full && (
+              <button type="button" onClick={() => setChipsOpen((o) => !o)} aria-expanded={chipsOpen} aria-controls="console-examples" className={BTN}>
+                Examples
+              </button>
+            )}
+            {demo && (
+              <button ref={fullBtnRef} type="button" onClick={full ? exit : enter} className={BTN}>
+                {full ? <Minimize2 className="size-3.5" aria-hidden="true" /> : <Maximize2 className="size-3.5" aria-hidden="true" />}
+                {full ? <>Exit<span className="hidden text-term-dim sm:inline"> (Esc)</span></> : "Full screen"}
+              </button>
+            )}
             <button
               ref={muteRef}
               type="button"
               onClick={onSoundClick}
               aria-pressed={tones}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-full border border-term-line bg-term-2 px-2.5 py-1 font-sans text-xs whitespace-nowrap transition-colors hover:text-term-ink focus-visible:ring-2 focus-visible:ring-term-ghost/60 focus-visible:outline-none",
-                tones && "border-term-dim/50 text-term-ink",
-              )}
+              aria-label={`Sound ${tones ? "on" : "off"}`}
+              className={cn(BTN, tones && "border-term-dim/50 text-term-ink")}
             >
               {tones ? <Volume2 className="size-3.5" aria-hidden="true" /> : <VolumeX className="size-3.5" aria-hidden="true" />}
-              Sound {tones ? "on" : "off"}
+              <span className={demo ? "max-sm:sr-only" : undefined}>Sound {tones ? "on" : "off"}</span>
             </button>
           </div>
         </div>
+
+        {demo && <ConsoleStatus link={link} budget={budget} callsign={callsign} airMs={lastAir} />}
 
         <div
           ref={screenRef}
@@ -385,7 +478,10 @@ export function Console() {
           aria-live="off"
           aria-label={replaying ? "Link log, a recorded replay" : "Link log"}
           tabIndex={0}
-          className="h-[200px] overflow-y-auto px-5 py-4 font-mono text-[13.5px] leading-[1.7] break-words focus-visible:ring-2 focus-visible:ring-term-ghost/40 focus-visible:outline-none focus-visible:ring-inset sm:h-[220px] sm:text-sm"
+          className={cn(
+            "overflow-y-auto px-5 py-4 font-mono text-[13.5px] leading-[1.7] break-words focus-visible:ring-2 focus-visible:ring-term-ghost/40 focus-visible:outline-none focus-visible:ring-inset sm:text-sm",
+            full ? "min-h-0 flex-1" : demo ? "h-[260px] sm:h-[320px]" : "h-[200px] sm:h-[220px]",
+          )}
         >
           {lines.map((l) => (
             <p key={l.id} className={cn("m-0 whitespace-pre-wrap", LINE_STYLE[l.kind])}>{l.text}</p>
@@ -413,7 +509,7 @@ export function Console() {
           </div>
         )}
 
-        <form onSubmit={onSubmit} autoComplete="off" className="mx-3 flex items-center gap-2.5 rounded-xl border border-term-line bg-term-2 py-1.5 pr-1.5 pl-4 transition-colors focus-within:border-term-ghost focus-within:ring-2 focus-within:ring-term-ghost">
+        <form onSubmit={onSubmit} autoComplete="off" className="mx-3 flex shrink-0 items-center gap-2.5 rounded-xl border border-term-line bg-term-2 py-1.5 pr-1.5 pl-4 transition-colors focus-within:border-term-ghost focus-within:ring-2 focus-within:ring-term-ghost">
           <label htmlFor={LINE_INPUT_ID} className="sr-only">Line to key</label>
           <span aria-hidden="true" className="font-mono text-term-dim">&gt;</span>
           <input
@@ -429,11 +525,11 @@ export function Console() {
             type="text"
             maxLength={300}
             spellCheck={false}
-            autoCapitalize="characters"
+            autoCapitalize="off"
             autoComplete="off"
             enterKeyHint="send"
-            placeholder={wide ? "Type one line, or pick one below" : "Type one line"}
-            className="min-w-0 flex-1 bg-transparent py-2 font-mono text-[16px] sm:text-[15px] text-term-ink uppercase outline-none placeholder:font-sans placeholder:text-[13.5px] sm:placeholder:text-sm placeholder:normal-case placeholder:text-term-dim read-only:opacity-60"
+            placeholder={demo ? (wide ? "Type a line, or HELP" : "Type a line, or HELP") : wide ? "Type one line, or pick one below" : "Type one line"}
+            className="min-w-0 flex-1 bg-transparent py-2 font-mono text-[16px] sm:text-[15px] text-term-ink outline-none placeholder:font-sans placeholder:text-[13.5px] sm:placeholder:text-sm placeholder:normal-case placeholder:text-term-dim read-only:opacity-60"
           />
           <button
             type="submit"
@@ -469,9 +565,21 @@ export function Console() {
             <span>Airtime <b className="font-semibold text-term-ink tabular-nums">{(airMs / 1000).toFixed(1)}</b> s</span>
           </p>
         </div>
+
+        {demo && full && chipsOpen && (
+          <div id="console-examples" className="mx-3 mb-3 max-h-[34vh] shrink-0 overflow-y-auto">
+            <ConsoleChips dense onPick={(line) => { audio(); fill(line); if (!wide) setChipsOpen(false); }} />
+          </div>
+        )}
       </div>
 
-      <ul className="mt-5 flex flex-wrap justify-center gap-2" aria-label="Example lines">
+      {demo && !full && (
+        <div className="mt-5">
+          <ConsoleChips onPick={(line) => { audio(); fill(line); }} />
+        </div>
+      )}
+
+      {!demo && <ul className="mt-5 flex flex-wrap justify-center gap-2" aria-label="Example lines">
         {EXAMPLES.map((ex, i) => {
           const typo = i === EXAMPLES.length - 1;
           return (
@@ -496,7 +604,7 @@ export function Console() {
             </li>
           );
         })}
-      </ul>
+      </ul>}
 
       <Dialog open={consentOpen} onOpenChange={setConsentOpen}>
         <DialogContent

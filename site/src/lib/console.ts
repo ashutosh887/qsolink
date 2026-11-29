@@ -8,6 +8,51 @@ export const EXAMPLES = [
   { line: "MSG N4HUR:BRIDGE OUT", what: "A typo on purpose: a space where a colon belongs" },
 ] as const;
 
+// Example lines for the demo, grouped by purpose. Every line parses as labelled: the "Mistakes" group fails on purpose and the gateway answers with a ghost line.
+export interface Chip { line: string; what: string }
+export interface ChipGroup { id: string; label: string; chips: readonly Chip[] }
+export const CHIP_GROUPS: readonly ChipGroup[] = [
+  { id: "wx", label: "Weather", chips: [
+    { line: "WX:97035", what: "Forecast and alerts for Lake Oswego, Oregon" },
+    { line: "WX:10001", what: "Forecast and alerts for New York" },
+    { line: "WX:33101", what: "Forecast and alerts for Miami" },
+  ] },
+  { id: "pos", label: "Position", chips: [
+    { line: "POS:W1AW", what: "Last known position of W1AW" },
+    { line: "POS:N0CALL", what: "A callsign that has probably not beaconed" },
+  ] },
+  { id: "ask", label: "Ask", chips: [
+    { line: "HFAsk:EVAC ROUTE ZONE 12", what: "An evacuation answer from the built-in topics, with its source" },
+    { line: "HFAsk:WHAT IS A TORNADO WARNING", what: "A shelter answer from the built-in topics, with its source" },
+    { line: "HFAsk:FLASH FLOOD", what: "A flood answer from the built-in topics, with its source" },
+    { line: "HFAsk:POWER OUTAGE", what: "A power outage answer from the built-in topics, with its source" },
+    { line: "HFAsk:HURRICANE", what: "No built-in topic, so the gateway asks Wikipedia and cuts the answer to fit" },
+  ] },
+  { id: "msg", label: "Message", chips: [
+    { line: "MSG:N4HUR:BRIDGE OUT ON ROUTE 9", what: "A message for another station" },
+    { line: "MSG:W1AW:ALL SAFE", what: "A short message for another station" },
+  ] },
+  { id: "email", label: "Email", chips: [
+    { line: "EMAIL:ops@example.org:SHELTER:12 BEDS FREE", what: "A short email, acknowledged only on this site" },
+  ] },
+  { id: "lang", label: "Language", chips: [
+    { line: "WX:97035 LANG:TL", what: "Weather, reply asked in Tagalog" },
+    { line: "WX:10001 LANG:ES", what: "Weather, reply asked in Spanish" },
+    { line: "HFAsk:FLASH FLOOD LANG:ID", what: "A question, reply asked in Bahasa Indonesia" },
+    { line: "WX:97035 LANG:VI", what: "Weather, reply asked in Vietnamese" },
+  ] },
+  { id: "oops", label: "Mistakes to try", chips: [
+    { line: "wx:97035", what: "Wrong letter case in the template name" },
+    { line: "MSG N4HUR:BRIDGE OUT", what: "A space where a colon belongs" },
+    { line: "WX:9703", what: "A ZIP with four digits" },
+    { line: "POS:W1", what: "A callsign that fails the check" },
+    { line: "PLEASE WX:97035", what: "Words before the template" },
+    { line: "WHAT IS THE WEATHER", what: "Free text with no template" },
+    { line: "WX:97035 LANG:XX", what: "A language code that does not exist" },
+    { line: "HFAsk:WHAT IS A TSUNAMI", what: "A question the gateway has no source for" },
+  ] },
+];
+
 export const HFASK_EXAMPLE = "HFAsk:EVAC ROUTE ZONE 12";
 export const FIRST_LINE = "WX:97035";
 export const CPS = 30; // 300 baud, 10 bits per character
@@ -55,6 +100,8 @@ export interface KeyResult {
   up: Leg;
   down: Leg;
   budget: number | null;
+  callsign: string | null;
+  adaption: "used" | "capped" | null;
 }
 
 // What came back from one POST, before any of it is shown.
@@ -79,6 +126,8 @@ function parseResult(x: unknown): KeyResult | null {
     up: x.up,
     down: x.down,
     budget: typeof x.budget === "number" ? x.budget : null,
+    callsign: typeof x.callsign === "string" ? x.callsign : null,
+    adaption: x.adaption === "used" || x.adaption === "capped" ? x.adaption : null,
   };
 }
 
@@ -110,3 +159,35 @@ export const REPLAY = {
   fixed: "MSG:N4HUR:BRIDGE OUT",
   okReply: "QUEUED MSG TO N4HUR N0CALL",
 } as const;
+
+// Console commands run in the browser and never reach the gateway.
+export type LocalCommand = "help" | "clear" | "history";
+export function localCommand(line: string): LocalCommand | null {
+  const word = line.trim().toLowerCase();
+  return word === "help" || word === "?" ? "help" : word === "clear" ? "clear" : word === "history" ? "history" : null;
+}
+
+export const LANG_CODES = ["TL", "ID", "MS", "VI", "TH", "ES"] as const;
+
+export const HELP_LINES: readonly string[] = [
+  "Five templates. Key one line, get one reply.",
+  "WX:<ZIP>",
+  "   WX:97035",
+  "POS:<CALLSIGN>",
+  "   POS:W1AW",
+  "HFAsk:<QUESTION>",
+  "   HFAsk:FLASH FLOOD",
+  "MSG:<CALLSIGN>:<TEXT>",
+  "   MSG:N4HUR:BRIDGE OUT ON ROUTE 9",
+  "EMAIL:<TO>:<SUBJECT>:<BODY>",
+  "   EMAIL:ops@example.org:SHELTER:12 BEDS FREE",
+  `Add LANG:<code> after a line to ask for a reply in ${LANG_CODES.join(", ")}.`,
+  "   WX:97035 LANG:TL",
+  "Model steps are off on this site, so a LANG reply is plain English unless the gateway marks it as model-written.",
+  "Anything else gets a ghost line that names the line to key next. Tab accepts it.",
+  "Commands that stay in the browser: HELP, CLEAR, HISTORY. Up and Down recall earlier lines.",
+];
+
+export function historyLines(sent: readonly string[]): string[] {
+  return sent.length ? sent.map((l, i) => `${String(i + 1).padStart(2)}  ${l}`) : ["No lines keyed yet."];
+}
