@@ -238,10 +238,21 @@ export function Console() {
         showGhost(`Not sent. ${outcome.error ?? "The gateway is taking no more lines this minute."}`, line, LINK_QUIPS.limited);
       } else if (outcome.kind === "offline") {
         setState({ text: "Gateway offline", tone: "bad" });
-        showGhost("Not sent. No connection to the gateway.", line, LINK_QUIPS.offline);
+        const deviceOffline = typeof navigator !== "undefined" && navigator.onLine === false;
+        showGhost(
+          deviceOffline ? "Not sent. This device has no connection." : "Not sent. The gateway did not answer.",
+          line,
+          deviceOffline ? "No connection from here. Reconnect, then key the same line." : LINK_QUIPS.offline,
+        );
       } else {
+        // 5xx is the gateway's fault, so the same line is worth keying again. Anything else is the line's, so start from a known good one.
+        const theirs = /^(server error|HTTP 5)/.test(outcome.error);
         setState({ text: "Refused", tone: "bad" });
-        showGhost(`Not sent. The gateway returned an error: ${outcome.error}.`, null, LINK_QUIPS.error);
+        showGhost(
+          `Not sent. The gateway returned an error: ${outcome.error}.`,
+          theirs ? line : FIRST_LINE,
+          theirs ? "The gateway hit an error on its side. Key the same line again, or try an example below." : LINK_QUIPS.error,
+        );
       }
       return finish();
     }
@@ -278,9 +289,10 @@ export function Console() {
       showGhost("The reply faded out on the way down.", data.nextLine, LINK_QUIPS["lost-down"]);
     } else if (data.ghost) {
       setState({ text: "Not accepted", tone: "warn" });
+      // A refusal with no corrected line (Part 97, no source) still names a line that will work.
       const retry = data.nextLine && data.nextLine !== line
         ? data.nextLine
-        : data.reply.startsWith("ERR:NO SOURCE") && line !== HFASK_EXAMPLE ? HFASK_EXAMPLE : data.nextLine;
+        : data.reply.startsWith("ERR:NO SOURCE") && line !== HFASK_EXAMPLE ? HFASK_EXAMPLE : data.nextLine ?? (line !== FIRST_LINE ? FIRST_LINE : HFASK_EXAMPLE);
       showGhost(null, retry, quipFor(data.reply));
     } else {
       setState({ text: "Reply received", tone: "good" });
@@ -297,11 +309,20 @@ export function Console() {
 
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (!value.trim() && nextRef.current) return fill(nextRef.current);
+    if (busyRef.current) return;
+    if (!value.trim()) {
+      if (nextRef.current) return fill(nextRef.current);
+      const msg = "Nothing to send. Type one line, or pick an example below.";
+      stopReplay();
+      addLine("why", msg);
+      setAnnounce(msg);
+      return;
+    }
     void key(value);
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (busyRef.current) return;
     const next = nextRef.current;
     if (e.key === "Tab" && !e.shiftKey && next && !value && filledRef.current !== next) {
       filledRef.current = next;
@@ -327,6 +348,7 @@ export function Console() {
   };
 
   const ratio = Math.min(1, bytes / budget);
+  const inputBytes = utf8.encode(value).length;
   const ready = value.trim().length > 0 && !busy;
 
   return (
@@ -400,7 +422,9 @@ export function Console() {
             onFocus={stopReplay}
             onChange={(e) => { stopReplay(); setValue(e.target.value); }}
             onKeyDown={onKeyDown}
-            disabled={busy}
+            readOnly={busy}
+            aria-busy={busy}
+            aria-describedby="line-hint"
             type="text"
             maxLength={300}
             spellCheck={false}
@@ -408,7 +432,7 @@ export function Console() {
             autoComplete="off"
             enterKeyHint="send"
             placeholder={wide ? "Type one line, or pick one below" : "Type one line"}
-            className="min-w-0 flex-1 bg-transparent py-2 font-mono text-[16px] sm:text-[15px] text-term-ink uppercase outline-none placeholder:font-sans placeholder:text-[13.5px] sm:placeholder:text-sm placeholder:normal-case placeholder:text-term-dim disabled:opacity-60"
+            className="min-w-0 flex-1 bg-transparent py-2 font-mono text-[16px] sm:text-[15px] text-term-ink uppercase outline-none placeholder:font-sans placeholder:text-[13.5px] sm:placeholder:text-sm placeholder:normal-case placeholder:text-term-dim read-only:opacity-60"
           />
           <button
             type="submit"
@@ -422,6 +446,13 @@ export function Console() {
             <CornerDownLeft className="hidden size-3.5 sm:block" aria-hidden="true" />
           </button>
         </form>
+
+        {inputBytes > budget && (
+          <p id="line-hint" className="mx-4 mt-2 mb-0 text-xs text-term-warn">
+            This line is {inputBytes} bytes. Long lines take {(inputBytes / CPS).toFixed(0)} s on air and fade more often. Shorten it if you can.
+          </p>
+        )}
+        {inputBytes <= budget && <p id="line-hint" className="sr-only">One line, up to 300 characters.</p>}
 
         <div className="px-4 pt-3.5 pb-4">
           <div aria-hidden="true" className="h-1 overflow-hidden rounded-full bg-term-line">
