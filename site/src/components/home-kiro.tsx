@@ -13,6 +13,7 @@ const USES = [
   { name: "Hooks", text: "Three runtime hooks check each line and reply. Three save hooks run property tests as files change." },
   { name: "Spec", text: "Requirements in EARS form, a design with correctness properties, and tests that check them with fast-check." },
   { name: "Steering", text: "part97.md and product.md are the only steering the runtime agent loads." },
+  { name: "Property tests", text: "33 properties run with fast-check. They found that compress(\"food\") returned a longer word, and that toString broke model choice." },
   { name: "Skill and power", text: "A skill adds a sixth template step by step. A power packages the MCP servers for other workspaces." },
   { name: "Kiro Crew", text: "A Crew app polls the gateway mailbox every minute and notifies the owner when it is down." },
 ] as const;
@@ -52,6 +53,7 @@ export function HomeKiro() {
           See how Kiro is used<ArrowUpRight aria-hidden="true" className="size-4" />
         </a>
       </p>
+      <p className="mt-3 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">Not shown inside Kiro yet: the save hooks, the reviewer agent, the skill and the power. The judge checklist lists each one.</p>
     </section>
   );
 }

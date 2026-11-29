@@ -1,4 +1,5 @@
 // Crew: the Kiro Crew app in crew/ that polls the gateway's mailbox, shows the traffic and reports when the gateway is down.
+import { ScrollX } from "@/components/scroll-x";
 import { Section } from "@/components/chapter";
 import { Code } from "@/components/code-block";
 import { CrewFlow, NetLogFlow } from "@/components/crew-flow";
@@ -64,9 +65,9 @@ const CHECKED = [
 function Shot({ src, alt, caption, className }: { src: string; alt: string; caption: string; className?: string }) {
   return (
     <figure className={className}>
-      <div className="overflow-x-auto">
+      <ScrollX>
         <img src={src} alt={alt} width={1280} height={760} loading="lazy" className="w-full min-w-[640px] rounded-lg border bg-term sm:min-w-0 dark:border-white/15" />
-      </div>
+      </ScrollX>
       <figcaption className="mt-3 text-[14px] leading-relaxed text-muted-foreground">{caption}</figcaption>
     </figure>
   );

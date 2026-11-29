@@ -205,11 +205,21 @@ function Part97() {
         ))}
       </dl>
       <p className="mt-8 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">
-        <b className="font-semibold text-foreground">Not finished:</b> a LoRA for the squeeze step on Gemma 4 31B is training on Adaption. At the last check on 29 Nov 2026 the run was at 1 of 2 iterations, the platform reported a best win rate of 0.6684, and no download was available. There is no trained adapter, and the gateway uses none. <Ext href={`${BLOB}/docs/gemma-adapter.md`}>Status and dataset</Ext>
+        <b className="font-semibold text-foreground">Not in use:</b> a LoRA for the squeeze step on Gemma 4 31B finished training (2 of 2 iterations) and the adapter was downloaded. It is not served and not measured, so the gateway uses no adapter and nothing here claims it does better than the prompted model. <Ext href={`${BLOB}/docs/gemma-adapter.md`}>Status and dataset</Ext>
       </p>
       <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">
         <b className="font-semibold text-foreground">Simulated:</b> the radio link. The public demo uses the direct agent, with no model, and live NOAA and Wikipedia data. It acknowledges MSG and EMAIL only. Run locally, EMAIL goes through SMTP to MailHog and MSG is stored. The Kiro agent runs locally with <code className="font-mono text-[0.9em] text-foreground">QSOLINK_AGENT=kiro</code>.
       </p>
+    </Chapter>
+  );
+}
+
+function Report() {
+  return (
+    <Chapter id="h-report">
+      <Head id="h-report" title="After the net, one report an emergency manager can read.">
+        A local gateway serves <code className="font-mono text-[0.9em] text-foreground">GET /api/report</code>, a markdown after-action report built from the traffic log and the MSG mailbox. It counts lines per template, the ghost-line rate, Part 97 refusals and how many replies fit the byte budget, and lists the ICS-213 header fields of stored messages. Every line stays short enough for a narrow terminal, and the last line is the station callsign. <code className="font-mono text-[0.9em] text-foreground">QSOLINK_TRAFFIC</code> and <code className="font-mono text-[0.9em] text-foreground">QSOLINK_MAILBOX</code> choose the files. The endpoint is part of the local server, not of the public demo.
+      </Head>
     </Chapter>
   );
 }
@@ -224,6 +234,7 @@ export function HowPage() {
       <Squeezing />
       <Dictionary />
       <Part97 />
+      <Report />
     </>
   );
 }

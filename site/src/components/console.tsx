@@ -12,7 +12,7 @@ import { trapTab, useImmersive } from "@/components/console-immersive";
 import { useMedia } from "@/hooks/use-media";
 import { play, type Playback } from "@/lib/bell103";
 import { cn } from "@/lib/utils";
-import { CPS, DEFAULT_BUDGET, airSeconds, DISASTER_DAY, EXAMPLES, FIRST_LINE, GREETING, HELP_LINES, HFASK_EXAMPLE, LINK_QUIPS, REPLAY, type Decision, historyLines, keyLine, localCommand, quipFor } from "@/lib/console";
+import { CPS, DEFAULT_BUDGET, airSeconds, DISASTER_DAY, EXAMPLES, FIRST_LINE, GREETING, HELP_LINES, LINK_QUIPS, REPLAY, type Decision, historyLines, keyLine, localCommand, quipFor } from "@/lib/console";
 
 type LineKind = "tx" | "unsent" | "rx" | "rx-err" | "why" | "cmd" | "local";
 interface LogLine { id: number; kind: LineKind; text: string; checks?: Decision[] }
@@ -42,6 +42,21 @@ const TONE_TEXT: Record<Tone, string> = {
 };
 const HISTORY_MAX = 50;
 const BTN = "inline-flex items-center gap-1.5 rounded-md border border-term-line bg-term-2 px-2.5 py-1 font-sans text-xs whitespace-nowrap transition-colors hover:text-term-ink focus-visible:ring-2 focus-visible:ring-term-ghost/60 focus-visible:outline-none";
+
+// The ghost bar's hint comes from the reply's own KEY: line, the corrected line the gateway names. A reply with no KEY: line names nothing, so no line is offered.
+// A source that needs a key the demo lacks (ERR:NO SOURCE ... KEY NOT SET) points to a source that works.
+const DEMO_FALLBACK = "HFAsk:FLASH FLOOD";
+function ghostHint(reply: string, nextLine: string | null): { line: string | null; quip: string | null } {
+  if (/^ERR:NO SOURCE\b/.test(reply) && /\bKEY NOT SET\b/.test(reply)) {
+    return { line: DEMO_FALLBACK, quip: "This source needs a key the demo does not have. Try WX or HFAsk." };
+  }
+  const at = reply.indexOf(" KEY:");
+  if (at < 0) return { line: null, quip: null };
+  const rest = reply.slice(at + 5).trim();
+  // The server strips the station's callsign from the end; accept its answer only when it is that same line.
+  const line = nextLine && rest.startsWith(nextLine) ? nextLine : rest.replace(/ [A-Z0-9]{1,3}[0-9][A-Z0-9]{0,3}[A-Z]$/, "");
+  return { line: line || null, quip: null };
+}
 
 export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
   const demo = variant === "demo";
@@ -362,12 +377,9 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
       setState(data.reply ? { text: "Reply faded", tone: "warn" } : { text: "Reply lost", tone: "bad" });
       showGhost("The reply faded out on the way down.", data.nextLine, LINK_QUIPS["lost-down"]);
     } else if (data.ghost) {
-      setState({ text: "Not accepted", tone: "warn" });
-      // A refusal with no corrected line (Part 97, no source) still names a line that will work.
-      const retry = data.nextLine && data.nextLine !== line
-        ? data.nextLine
-        : data.reply.startsWith("ERR:NO SOURCE") && line !== HFASK_EXAMPLE ? HFASK_EXAMPLE : data.nextLine ?? (line !== FIRST_LINE ? FIRST_LINE : HFASK_EXAMPLE);
-      showGhost(null, retry, quipFor(data.reply));
+      setState({ text: "Rejected, see ghost line", tone: "warn" });
+      const hint = ghostHint(data.reply, data.nextLine);
+      showGhost(null, hint.line, hint.quip ?? quipFor(data.reply));
     } else {
       setState({ text: "Reply received", tone: "good" });
       setAnnounce(`Reply: ${data.reply}`);
@@ -546,6 +558,7 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
               onClick={onSoundClick}
               aria-pressed={tones}
               aria-label={`Sound ${tones ? "on" : "off"}`}
+              title={`Sound ${tones ? "on" : "off"}. Click to turn it ${tones ? "off" : "on"}.`}
               className={cn(BTN, tones && "border-term-dim/50 text-term-ink")}
             >
               {tones ? <Volume2 className="size-3.5" aria-hidden="true" /> : <VolumeX className="size-3.5" aria-hidden="true" />}

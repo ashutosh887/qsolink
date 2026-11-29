@@ -25,10 +25,10 @@ export function ConsoleStatus({ link, budget, callsign, airMs }: Props) {
     ["Last airtime", airMs === null ? "none yet" : `${(airMs / 1000).toFixed(1)} s`],
   ];
   return (
-    <dl aria-label="Link status" className="m-0 grid grid-cols-3 gap-x-4 gap-y-2 border-b border-term-line px-4 py-2.5 font-mono text-xs min-[520px]:grid-cols-4 lg:grid-cols-7">
+    <dl aria-label="Link status" className="m-0 grid grid-cols-3 gap-x-4 gap-y-3.5 border-b border-term-line px-4 py-3 font-mono text-xs sm:gap-y-2.5 min-[520px]:grid-cols-4 lg:grid-cols-7">
       {cells.map(([k, v, tone]) => (
         <div key={k} className="min-w-0">
-          <dt className="text-[10.5px] tracking-wide text-term-dim uppercase">{k}</dt>
+          <dt className="text-xs text-term-dim">{k}</dt>
           <dd className={cn("m-0 truncate text-term-ink", tone)}>{v}</dd>
         </div>
       ))}

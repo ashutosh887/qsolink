@@ -124,7 +124,10 @@
   @media (max-width: 767px), (pointer: coarse) {
     button, [role="button"], select, summary, input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
     button:not(.size-11) { min-width: 44px; }
-    footer li a { display: inline-block; padding-block: 0.8rem; }
+    footer li a { display: inline-block; min-width: 44px; padding-block: 0.8rem; }
+    /* Plain text links get a 44px box. The negative margin gives the extra height back, so lines do not move. */
+    main a[class*="inline-flex"] { min-height: 44px; min-width: 44px; }
+    main a:not([class*="block"]):not([class*="flex"]):not([class*="grid"]) { display: inline-block; max-width: 100%; min-width: 44px; min-height: 44px; padding-block: 0.75rem; margin-block: -0.75rem; overflow-wrap: anywhere; }
   }
   body { @apply bg-background text-foreground font-sans antialiased; font-feature-settings: "cv11", "ss01"; }
   ::selection { background: oklch(0.88 0.07 295); color: oklch(0.2 0.02 295); }

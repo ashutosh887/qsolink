@@ -19,7 +19,7 @@ const COST: [string, string, string][] = [
   ["Largest reply", "256 bytes", "432 bytes"],
 ];
 
-// proof/results.json, adaption. A stub model stands in for Adaption Labs.
+// proof/results.json, adaption. A stub model stands in for the hosted model.
 const MODEL_STEPS: [string, string][] = [
   ["Reply in Tagalog (LANG:TL) on WX and POS lines", "54 of 68 replies translated. The other 14 failed a check and stayed in English. All 68 fit the budget, ended with the callsign and kept every number."],
   ["Rewrite a long reply instead of cutting it", "68 of 170 replies get cut today. 23 of them fit after a rewrite, with every number kept, 229 bytes shorter on average."],
@@ -116,7 +116,7 @@ export function ResultsPage() {
         </p>
       </Section>
 
-      <Section id="h-model" title="Model steps" lead="Four optional steps call a hosted model through Adaption Labs. On this site they are capped per visitor and per hour. In this run a stub model stood in for it and wrote a bad rewrite about one time in five, so the counts show what the gateway's checks keep out.">
+      <Section id="h-model" title="Model steps" lead="Four optional steps call a hosted model. On this site they are capped per visitor and per hour. In this run a stub model stood in for the hosted one and wrote a bad rewrite about one time in five, so the counts show what the gateway's checks keep out.">
         <dl className="max-w-3xl divide-y border-y">
           {MODEL_STEPS.map(([k, v]) => (
             <div key={k} className="grid gap-1 py-4 sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-8">

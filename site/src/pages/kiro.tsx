@@ -53,7 +53,61 @@ const SURFACES: [string, string, string][] = [
   ["CI", "Runs the tests, the proof run and the site build; a live-agent job runs when KIRO_API_KEY is set.", ".github/workflows/ci.yml"],
 ];
 
-const TOC: [string, string][] = [["agent", "The agent"], ["hooks", "Hooks"], ["specs", "Specs"], ["steering", "Steering"], ["mcp", "MCP servers"], ["dev-tools", "Dev tools"], ["surfaces", "CLI, Crew and more"], ["crew", "Kiro Crew"]];
+const C = ({ children }: { children: ReactNode }) => <code className="font-mono text-[0.9em] text-foreground">{children}</code>;
+
+// One row per Kiro feature in the rules. Every claim traces to a file in the repo or to docs/live-runs.md.
+const CHECKLIST: { name: string; where: ReactNode; changed: ReactNode; open: ReactNode }[] = [
+  {
+    name: "Custom agents",
+    where: <>Three in <C>.kiro/agents/</C>: <C>qsolink.json</C> (runtime), <C>qsolink-redteam.json</C> (hook test) and <C>part97-reviewer.json</C> (development, read-only).</>,
+    changed: <>The runtime agent loads only two steering files, so development notes never reach an operator turn. The red-team agent has the same hooks and a prompt that tells it to ignore the rules, which made the hooks testable.</>,
+    open: <>The reviewer agent has not been run inside Kiro. Its diff hook script is tested directly in <C>test/hook-scripts.test.ts</C>.</>,
+  },
+  {
+    name: "Hooks",
+    where: <>Three runtime hooks in <C>.kiro/agents/qsolink.json</C>, scripts in <C>.kiro/hooks/scripts/</C>. Four save hooks in <C>.kiro/hooks/</C>.</>,
+    changed: <>In the red-team run the first reply was 1547 bytes against 256 and the budget hook blocked it. Another run was blocked for a missing callsign. Both are in <Ext href={`${BLOB}/docs/live-runs.md`}>docs/live-runs.md</Ext>. The hooks first lived in the workspace and fired in every development chat, so a bugfix spec moved them into the agent file.</>,
+    open: <>The save hooks have not fired inside Kiro. The template hook cannot block in CLI V3, so it prints the ghost line as an instruction.</>,
+  },
+  {
+    name: "Spec-driven development",
+    where: <>Three specs in <C>.kiro/specs/</C>, each with requirements, design and tasks. <C>qsolink-templates</C> also has <C>bugfix.md</C>.</>,
+    changed: <>The templates design lists 26 properties and the model-steps design adds 7 (22 to 28). Tasks 17 and 8 record the two fixes the properties forced. Each requirement is an EARS sentence, and the property tests check the code against the design.</>,
+    open: <>No vibe-coded version was built for comparison, so this page makes no speed claim.</>,
+  },
+  {
+    name: "Steering",
+    where: <>Files in <C>.kiro/steering/</C>. The runtime agent loads <C>part97.md</C> and <C>product.md</C>.</>,
+    changed: <>The Part 97 rules sit in one file that the agent and the reviewer both read, so the callsign and business-traffic rules have one source.</>,
+    open: <>No before and after comparison of Kiro's answers is recorded.</>,
+  },
+  {
+    name: "MCP",
+    where: <>Three stdio servers in <C>mcp/</C>: <C>@noaa</C>, <C>@aprs</C>, <C>@reply</C>. Declared only in the agent file.</>,
+    changed: <>The agent reaches live forecasts and positions without code in the prompt. <C>@reply/send_reply</C> is the only way to answer, so two hooks can match that one tool.</>,
+    open: <>The aprs.fi server needs a key that is not set on the public site, so POS answers there are not live.</>,
+  },
+  {
+    name: "Property-based testing",
+    where: <>fast-check under node:test, in <C>test/</C>. 33 properties across two specs, plus red-team fuzz tests in <C>test/fuzz-*.test.ts</C>.</>,
+    changed: <>Property 8 failed on <C>compress("food")</C>, which returned <C>MEALS</C>, one byte longer. Property 28 failed on <C>toString</C> as a model name. Both are fixed and recorded in the specs. A separate red-team pass wrote fuzz tests for hostile input, body limits, the rate limit and prototype keys such as <C>__proto__</C>. It found six bugs in the gateway and server: a JSON body of <C>null</C>, a bad percent escape in the URL, a multibyte character split across body chunks, control characters in a line, an agent that returned a non-string, and a weak business-word check. All six are fixed and their tests now pass.</>,
+    open: <>The IDE's own property-test runner was not used.</>,
+  },
+  {
+    name: "Skills and powers",
+    where: <><C>.kiro/skills/add-template</C> and <C>powers/qsolink</C>, which bundles the three MCP servers and an on-air rules skill.</>,
+    changed: <>Both were written to hand the project to another Kiro workspace. Neither changed how this build was made.</>,
+    open: <>No run is recorded of Kiro using the skill or installing the power.</>,
+  },
+  {
+    name: "IDE, CLI, Web, Crew",
+    where: <>CLI: the runtime and development agents. Crew: <C>crew/</C>, a mailbox poller and an hourly keeper.</>,
+    changed: <>The CLI runs each operator line headless, which is what makes agent-scoped hooks possible. Crew runs the gateway unattended.</>,
+    open: <>No IDE session or Kiro Web use is recorded. The Crew gateway-down branch has not been run live.</>,
+  },
+];
+
+const TOC: [string, string][] = [["checklist", "Judge checklist"], ["agent", "The agent"], ["hooks", "Hooks"], ["specs", "Specs"], ["steering", "Steering"], ["mcp", "MCP servers"], ["dev-tools", "Dev tools"], ["surfaces", "CLI, Crew and more"], ["crew", "Kiro Crew"]];
 
 // A contents list pinned in the empty right half on wide screens.
 function Rail() {
@@ -73,7 +127,6 @@ function Rail() {
   );
 }
 
-const C = ({ children }: { children: ReactNode }) => <code className="font-mono text-[0.9em] text-foreground">{children}</code>;
 
 export function KiroPage() {
   return (
@@ -83,6 +136,21 @@ export function KiroPage() {
       </PageHead>
       <div className="relative">
         <Rail />
+
+      <Section id="h-checklist" anchor="checklist" title="Judge checklist" lead="Each Kiro feature the rules ask about: where it is, what it changed, and what has not been shown inside Kiro.">
+        <ul className="max-w-3xl divide-y border-y">
+          {CHECKLIST.map((c) => (
+            <li key={c.name} className="py-5">
+              <h3 className="text-[17px] font-semibold tracking-tight">{c.name}</h3>
+              <dl className="mt-2 grid gap-y-2 text-[16px] leading-relaxed sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-x-6">
+                <dt className="font-medium">In the repo</dt><dd className="text-muted-foreground">{c.where}</dd>
+                <dt className="font-medium">What it changed</dt><dd className="text-muted-foreground">{c.changed}</dd>
+                <dt className="font-medium">Not shown</dt><dd className="text-muted-foreground">{c.open}</dd>
+              </dl>
+            </li>
+          ))}
+        </ul>
+      </Section>
 
       <Section id="h-agent" anchor="agent" title="The agent" lead={<>Each operator line gets one turn and one reply, and the agent can call three MCP servers (tool servers for weather, positions and replies). It is defined in <Ext href={`${BLOB}/.kiro/agents/qsolink.json`}>.kiro/agents/qsolink.json</Ext>.</>}>
         <Code label="One inbound line" className="max-w-3xl">{'kiro-cli chat --v3 --no-interactive --agent qsolink --trust-tools=@noaa,@aprs,@reply "WX:97035"'}</Code>
@@ -109,7 +177,7 @@ export function KiroPage() {
 
       <Section id="h-spec" anchor="specs" title="Specs" lead="Requirements in EARS (a fixed sentence pattern for testable requirements), a design with correctness properties, and tasks.">
         <div className="max-w-3xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
-          <p><Ext href={`${TREE}/.kiro/specs/qsolink-templates`}>qsolink-templates</Ext> covers the gateway. Its design lists 24 correctness properties, and fast-check tests each one over generated inputs, such as Property 1: for any string, <C>parse</C> returns a parsed request or exactly one ghost line, and never throws.</p>
+          <p><Ext href={`${TREE}/.kiro/specs/qsolink-templates`}>qsolink-templates</Ext> covers the gateway. Its design lists 26 correctness properties, and fast-check tests each one over generated inputs, such as Property 1: for any string, <C>parse</C> returns a parsed request or exactly one ghost line, and never throws.</p>
         </div>
         <Code label=".kiro/specs/qsolink-templates/requirements.md" className="mt-6 max-w-3xl">
           {EARS.map((l, i) => <span key={l} className={i > 0 ? "mt-3 block" : "block"}>{l}</span>)}

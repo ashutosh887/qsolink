@@ -136,7 +136,7 @@ function Footer() {
 export function Layout({ page, children }: { page: PageMeta; children: ReactNode }) {
   return (
     <>
-      <a href="#main" className="sr-only z-50 rounded-md bg-foreground px-3 py-2 text-background focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
+      <a href="#main" className="fixed top-3 left-3 z-50 inline-flex min-h-11 min-w-11 -translate-y-[200%] items-center justify-center rounded-md bg-foreground px-4 text-background focus:translate-y-0">Skip to content</a>
       <Nav page={page} />
       <main id="main">{children}</main>
       <Footer />
