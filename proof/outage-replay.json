@@ -1,0 +1,31 @@
+{
+  "measuredAt": "2026-11-29T19:07:07.152Z",
+  "zips": 34,
+  "budgetBytes": 256,
+  "upstream": "stand-in for api.weather.gov (same JSON shape); the outage step uses a fetch that always throws",
+  "coldNoCache": {
+    "requests": 34,
+    "answered": 0,
+    "cached": 0,
+    "fitsBudget": 0,
+    "signed": 0,
+    "failed": 34
+  },
+  "warm": {
+    "requests": 34,
+    "answered": 34,
+    "cached": 0,
+    "fitsBudget": 34,
+    "signed": 34,
+    "failed": 0
+  },
+  "outageAfterWarm": {
+    "requests": 34,
+    "answered": 34,
+    "cached": 34,
+    "fitsBudget": 34,
+    "signed": 34,
+    "failed": 0,
+    "ageLabel": "3H"
+  }
+}

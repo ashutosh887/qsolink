@@ -10,7 +10,7 @@ import { ConsoleStatus, type LinkState } from "@/components/console-status";
 import { trapTab, useImmersive } from "@/components/console-immersive";
 import { useMedia } from "@/hooks/use-media";
 import { cn } from "@/lib/utils";
-import { CPS, DEFAULT_BUDGET, EXAMPLES, FIRST_LINE, GREETING, HELP_LINES, HFASK_EXAMPLE, LINK_QUIPS, REPLAY, historyLines, keyLine, localCommand, quipFor } from "@/lib/console";
+import { CPS, DEFAULT_BUDGET, DISASTER_DAY, EXAMPLES, FIRST_LINE, GREETING, HELP_LINES, HFASK_EXAMPLE, LINK_QUIPS, REPLAY, historyLines, keyLine, localCommand, quipFor } from "@/lib/console";
 
 type LineKind = "tx" | "unsent" | "rx" | "rx-err" | "why" | "cmd" | "local";
 interface LogLine { id: number; kind: LineKind; text: string }
@@ -82,6 +82,9 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
   const replayRef = useRef(0); // id of the running replay; 0 when none, so any interaction ends it by zeroing this
   const replayedRef = useRef(false);
   const [replaying, setReplaying] = useState(false);
+  const [scripting, setScripting] = useState(false);
+  const scriptRef = useRef(0); // id of the running Disaster day script; 0 when none
+  const lastRef = useRef<"ok" | "ghost" | "lost" | "fail">("ok"); // how the last keyed line ended, read by the script
 
   const wasFull = useRef(false);
   useEffect(() => {
@@ -276,6 +279,7 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
 
     const outcome = await keyLine(line);
     if (outcome.kind !== "result") {
+      lastRef.current = "fail";
       setLink(outcome.kind === "offline" ? "drop" : "idle");
       patchLine(tx, { kind: "unsent" });
       await crawl(tx, line, { quiet: true });
@@ -307,6 +311,7 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
     await crawl(tx, data.status === "cut-up" ? line.slice(0, data.up.bytes) : line);
     setAirMs(data.up.ms);
 
+    lastRef.current = data.status !== "ok" ? "lost" : data.ghost ? "ghost" : "ok";
     if (data.status === "lost-up") {
       setLink("drop");
       setLastAir(data.up.ms);
@@ -358,15 +363,71 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
   };
 
   const fill = (text: string) => {
+    if (scriptRef.current) return;
     stopReplay();
     recallRef.current = -1;
     setValue(text);
     inputRef.current?.focus({ preventScroll: true });
   };
 
+  // Disaster day: keys five scripted lines to the real gateway through key(). A line the link loses is keyed again, up to three tries.
+  const stopScript = () => {
+    if (!scriptRef.current) return;
+    scriptRef.current = 0;
+    setScripting(false);
+    setValue("");
+  };
+  const playScript = async () => {
+    if (scriptRef.current) return stopScript();
+    if (busyRef.current) return;
+    stopReplay();
+    const mine = (scriptRef.current = Date.now());
+    const live = () => scriptRef.current === mine;
+    const wait = async (ms: number) => { await sleep(reduced ? Math.min(ms, 200) : ms); return live(); };
+    const waitIdle = async () => { while (busyRef.current) { if (!(await wait(100))) return false; } return live(); };
+    const typeIn = async (text: string) => {
+      for (let i = 1; i <= text.length; i++) {
+        if (reduced) { setValue(text); break; }
+        setValue(text.slice(0, i));
+        if (!(await wait(28))) return false;
+      }
+      return live();
+    };
+    setScripting(true);
+    setLines([]);
+    setAnnounce("Disaster day started.");
+    addLine("why", DISASTER_DAY.intro);
+    for (const [i, step] of DISASTER_DAY.steps.entries()) {
+      if (!(await wait(900))) return;
+      addLine("why", `${i + 1} of ${DISASTER_DAY.steps.length}. ${step.note}`);
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        if (!(await wait(500)) || !(await typeIn(step.line))) return;
+        await wait(300);
+        await key(step.line);
+        if (!(await waitIdle())) return;
+        if (lastRef.current === "ok" || lastRef.current === "ghost") break;
+        if (!(await wait(900))) return;
+        addLine("why", "The link lost that line. The script keys it again.");
+      }
+      if (step.recover && lastRef.current === "ghost" && nextRef.current) {
+        const fixed = nextRef.current;
+        if (!(await wait(1500))) return;
+        addLine("why", "Tab accepts the ghost's line.");
+        setValue(fixed);
+        if (!(await wait(1200))) return;
+        await key(fixed);
+        if (!(await waitIdle())) return;
+      }
+    }
+    if (!live()) return;
+    addLine("why", DISASTER_DAY.outro);
+    scriptRef.current = 0;
+    setScripting(false);
+  };
+
   const onSubmit = (e: FormEvent) => {
     e.preventDefault();
-    if (busyRef.current) return;
+    if (busyRef.current || scriptRef.current) return;
     if (!value.trim()) {
       if (nextRef.current) return fill(nextRef.current);
       const msg = "Nothing to send. Type one line, or pick an example below.";
@@ -379,7 +440,7 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
   };
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (busyRef.current) return;
+    if (busyRef.current || scriptRef.current) return;
     if ((e.key === "ArrowUp" || e.key === "ArrowDown") && sentRef.current.length) {
       e.preventDefault();
       const sent = sentRef.current;
@@ -418,7 +479,7 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
 
   const ratio = Math.min(1, bytes / budget);
   const inputBytes = utf8.encode(value).length;
-  const ready = value.trim().length > 0 && !busy;
+  const ready = value.trim().length > 0 && !busy && !scripting;
 
   return (
     <TooltipProvider delayDuration={300}>
@@ -472,6 +533,15 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
 
         {demo && <ConsoleStatus link={link} budget={budget} callsign={callsign} airMs={lastAir} />}
 
+        {demo && (
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-term-line px-4 py-2.5 text-[13px]">
+            <p className="m-0 min-w-0 flex-1 basis-56 text-term-dim">{scripting ? "Disaster day is running. Stop it to type your own line." : "Disaster day: five lines, one of them a mistake, keyed to the live gateway."}</p>
+            <button type="button" onClick={() => void playScript()} disabled={busy && !scripting} className={cn(BTN, "text-term-ink")}>
+              {scripting ? "Stop" : "Run Disaster day"}
+            </button>
+          </div>
+        )}
+
         <div
           ref={screenRef}
           role="log"
@@ -519,7 +589,7 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
             onFocus={stopReplay}
             onChange={(e) => { stopReplay(); setValue(e.target.value); }}
             onKeyDown={onKeyDown}
-            readOnly={busy}
+            readOnly={busy || scripting}
             aria-busy={busy}
             aria-describedby="line-hint"
             type="text"
@@ -533,7 +603,7 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
           />
           <button
             type="submit"
-            disabled={busy}
+            disabled={busy || scripting}
             className={cn(
               "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-sm sm:px-4 font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-term-ghost/60 focus-visible:outline-none disabled:opacity-50",
               ready ? "bg-white text-term hover:bg-white/90" : "bg-term-line text-term-ink/80 hover:bg-term-line/80",

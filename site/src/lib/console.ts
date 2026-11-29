@@ -191,3 +191,16 @@ export const HELP_LINES: readonly string[] = [
 export function historyLines(sent: readonly string[]): string[] {
   return sent.length ? sent.map((l, i) => `${String(i + 1).padStart(2)}  ${l}`) : ["No lines keyed yet."];
 }
+
+// Disaster day: the scripted session on /demo. Each line goes to the real gateway. The last step is a mistake that ends in a ghost line, which the script accepts with Tab.
+export const DISASTER_DAY = {
+  intro: "Disaster day. Power and cell service are out. These lines go to the demo gateway over the simulated link, and each reply is the gateway's own.",
+  steps: [
+    { line: "WX:97035", note: "Ask for the weather.", recover: false },
+    { line: "HFAsk:EVAC ROUTE ZONE 12", note: "Ask for the evacuation route.", recover: false },
+    { line: "MSG:N4HUR:BRIDGE OUT ON ROUTE 9", note: "Warn a station.", recover: false },
+    { line: "POS:W1AW", note: "Find a station.", recover: false },
+    { line: "MSG N4HUR:SHELTER OPEN AT HIGH SCHOOL", note: "A tired operator keys a space where a colon belongs.", recover: true },
+  ],
+  outro: "Done. The last mistake cost one more line, and the ghost named it. Key your own, or run it again.",
+} as const;

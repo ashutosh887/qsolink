@@ -18,6 +18,7 @@ const COMMANDS = [
   { k: "HISTORY", d: "Lists the lines you keyed this visit." },
   { k: "Up, Down", d: "Recall earlier lines." },
   { k: "Tab", d: "After a failure, fills the input with the line the ghost suggests." },
+  { k: "Run Disaster day", d: "Plays a five-line session. Stop ends it. Typing is off while it runs." },
   { k: "Full screen", d: "Opens the console over the whole window with a status strip. Esc exits." },
 ];
 
@@ -31,6 +32,7 @@ export function DemoPage() {
       <section className="mx-auto max-w-6xl px-5 pb-12 sm:px-6">
         <h2 className="text-[22px] font-semibold tracking-tight">About this demo</h2>
         <ul className="mt-4 grid max-w-3xl gap-2.5 text-[15.5px] leading-relaxed text-muted-foreground">
+          <li>Disaster day plays five lines through the same gateway: WX, HFAsk, MSG, POS and one mistake. The replies are the gateway's own, not recordings. The simulated link can still lose a line, and the script keys it again. After the mistake, the ghost line is accepted as Tab does it.</li>
           <li>The link fades and drops bytes, so some lines never arrive, as on real HF.</li>
           <li>The public demo answers with plain code and no model, using live NOAA and Wikipedia data. The Kiro agent runs only on a local machine.</li>
           <li>Model steps run on the public site under spend caps. A <code className="font-mono text-[0.9em] text-foreground">LANG</code> reply is model-written when a step runs, and the console prints a note when it does. When a cap is spent, the console says the steps are capped, asks you to try again later, and the reply comes from plain code.</li>

@@ -27,6 +27,13 @@ const MODEL_STEPS: [string, string][] = [
   ["Check claims in rewritten HFAsk answers", "30 rewrites checked. 5 had a flagged claim and the gateway sent the source's first sentence instead."],
 ];
 
+// proof/outage-replay.json, from scripts/outage-replay.mjs: 34 distinct WX ZIPs from the proof set, in three passes.
+const OUTAGE: [string, string, string][] = [
+  ["NOAA unreachable, nothing cached", "0 of 34", "The NOAA error reaches the operator."],
+  ["NOAA up, forecasts cached", "34 of 34", "Live replies."],
+  ["NOAA unreachable again, 3 hours later", "34 of 34", "Every reply marked CACHED 3H, signed, within 256 bytes."],
+];
+
 function Bar({ name, value, strong }: { name: string; value: number; strong?: boolean }) {
   return (
     <div className="grid grid-cols-[5.5rem_minmax(0,1fr)_3.75rem] items-center gap-3 text-[14px] tabular-nums">
@@ -82,6 +89,30 @@ export function ResultsPage() {
         </table>
         <p className="mt-6 max-w-3xl text-[16px] leading-relaxed text-muted-foreground">
           Measured at the gateway with no link, the first reply to each of the 30 malformed lines named a line that parses. For 10 of them that line was the operator's own line, repaired.
+        </p>
+      </Section>
+
+      <Section id="h-outage" title="When NOAA is unreachable" lead="The gateway keeps the last good forecast for each ZIP. If NOAA fails, it answers with that forecast, marked CACHED with its age. A ZIP nobody has asked for yet has nothing to replay.">
+        <table className="w-full max-w-3xl text-left text-[16px] tabular-nums">
+          <thead>
+            <tr className="border-b text-[13px] text-muted-foreground">
+              <th scope="col" className="py-3 font-medium">Pass over 34 ZIPs</th>
+              <th scope="col" className="py-3 text-right font-medium">Answered</th>
+              <th scope="col" className="hidden py-3 pl-6 font-medium sm:table-cell">Reply</th>
+            </tr>
+          </thead>
+          <tbody>
+            {OUTAGE.map(([k, n, r]) => (
+              <tr key={k} className="border-b">
+                <th scope="row" className="py-3.5 font-normal">{k}</th>
+                <td className="py-3.5 text-right font-semibold whitespace-nowrap">{n}</td>
+                <td className="hidden py-3.5 pl-6 text-muted-foreground sm:table-cell">{r}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="mt-6 max-w-3xl text-[16px] leading-relaxed text-muted-foreground">
+          The NOAA side of this run is a stand-in that returns the same JSON shapes as api.weather.gov, so it shows the replay path and not NOAA's uptime. The numbers are in <Ext href={`${BLOB}/proof/outage-replay.json`}>proof/outage-replay.json</Ext> and the method is in <Ext href={`${BLOB}/docs/outage-replay.md`}>docs/outage-replay.md</Ext>.
         </p>
       </Section>
 
