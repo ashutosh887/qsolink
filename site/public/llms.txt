@@ -8,9 +8,9 @@ The radio link is simulated, and nothing transmits on air. The public demo answe
 
 - [Home](https://qsolink.vercel.app/): what QSOLink is, the Hurricane Helene outage numbers, a disaster-day walkthrough from outage to signed reply, who it is for, and a recorded hook log from the red-team run
 - [Demo](https://qsolink.vercel.app/demo): key a line in the browser and watch the reply come back at 300 baud over a simulated link
-- [How it works](https://qsolink.vercel.app/how): the five templates, ghost lines, a replay of the hooks blocking a red-team reply, the squeeze step and the Part 97 rules
+- [How it works](https://qsolink.vercel.app/how): the five templates, ghost lines, a replay of the hooks blocking a red-team reply, the squeeze step, the Part 97 rules and the after-action report
 - [Results](https://qsolink.vercel.app/results): 200 requests, 30 malformed on purpose, 5 runs, with each measure against the raw-answer baseline
-- [Kiro](https://qsolink.vercel.app/kiro): the spec, hooks, steering, MCP servers, skill and power, and the headless kiro-cli agent that answers each line
+- [Kiro](https://qsolink.vercel.app/kiro): the spec, hooks, steering, MCP servers, skill and power, the fuzz tests that found six bugs, and the headless kiro-cli agent that answers each line
 - [Crew](https://qsolink.vercel.app/crew): the Kiro Crew app that polls the gateway mailbox every minute, writes an hourly net log, shows traffic on a dashboard and notifies the owner when the gateway is down
 
 ## Full text
@@ -45,6 +45,7 @@ MSG and EMAIL lines accept two modifiers at the end: PRI:EMERGENCY, PRI:PRIORITY
 - Example chips in groups: Weather, Position, Ask, Message, Email, Language, Mistakes to try
 - Status strip: band, mode, baud, byte budget, link state, callsign, airtime (bytes x 10 bits over the baud rate)
 - Checks under each reply: the template, budget and Part 97 decisions the gateway made, from the decisions array in the POST /api/key response
+- After-action report: GET /api/report on the local gateway returns markdown with lines per template, ghost-line rate, Part 97 refusals, byte-budget fit and ICS-213 header fields of stored messages, ending with the station callsign (reads QSOLINK_TRAFFIC and QSOLINK_MAILBOX)
 - Disaster day: five scripted lines (WX, HFAsk, MSG, POS and a mistake) keyed to the live gateway
 - Sound, off by default: one Bell 103 style FSK burst (2025 and 2225 Hz) per reply, after a confirm dialog
 - Tab accepts the corrected line from a ghost reply; Up and Down recall earlier lines
@@ -53,7 +54,7 @@ MSG and EMAIL lines accept two modifiers at the end: PRI:EMERGENCY, PRI:PRIORITY
 
 ## Optional model steps
 
-Model steps are on for the public site, under caps. The squeeze step uses glm-5.3-flash with up to three passes (12 of 12 live attempts fit on 29 Nov 2026). A public server can cap model steps per IP and per hour (QSOLINK_ADAPTION_PER_IP_HOUR, default 3; QSOLINK_ADAPTION_GLOBAL_HOUR, default 30; QSOLINK_ADAPTION_DAILY, default 100; counted per server instance). A Gemma 4 31B LoRA for the squeeze step has a 10,500-row dataset and a training run that had completed 1 of 2 iterations at the last check on 29 Nov 2026 (platform best win rate 0.6684, no download). There is no trained adapter yet.
+Model steps are on for the public site, under caps. The squeeze step uses glm-5.3-flash with up to three passes (12 of 12 live attempts fit on 29 Nov 2026). A public server can cap model steps per IP and per hour (QSOLINK_ADAPTION_PER_IP_HOUR, default 3; QSOLINK_ADAPTION_GLOBAL_HOUR, default 30; QSOLINK_ADAPTION_DAILY, default 100; counted per server instance). A Gemma 4 31B LoRA for the squeeze step has a 10,500-row dataset and a finished training run (2 of 2 iterations, platform best win rate 0.6684, downloaded 30 Nov 2026). It is not served and not measured, so no adapter is in use. Serving needs a GPU host and is pending a quota.
 
 ## Facts
 

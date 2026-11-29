@@ -1,12 +1,12 @@
 # Gemma squeeze adapter
 
-Status at the last check (29 Nov 2026): the run is `running` at 1 of 2 iterations with a platform-reported best win rate of 0.6684 and no download available. No adapter exists, and nothing in the gateway uses one.
+Status (30 Nov 2026): the run finished. Status `succeeded`, 2 of 2 iterations, platform-reported best win rate 0.6684, `download_available` true. The adapter was downloaded to `data/` (git-ignored). It is not served and not measured, so no adapter is in use and nothing in the gateway calls one. Serving needs a GPU host, and that is pending a quota.
 
-The idea is a LoRA on `google/gemma-4-31B-it`, trained through Adaption's AutoScientist, that turns long source text into a reply that fits the byte budget, keeps every number and ends with the callsign. It would replace the prompted `squeeze` step.
+The idea is a LoRA on `google/gemma-4-31B-it`, trained through the provider's AutoScientist, that turns long source text into a reply that fits the byte budget, keeps every number and ends with the callsign. It would replace the prompted `squeeze` step.
 
-## What the Adaption API offers
+## What the model provider's API offers
 
-Probed on 29 Nov 2026 against `https://api.prod.adaptionlabs.ai/api/v1` with the project key (never printed), and checked against docs.adaptionlabs.ai.
+Probed on 29 Nov 2026 against the provider's API (base URL in `src/adaption.ts`) with the project key (never printed), and checked against the provider's documentation.
 
 | Request | HTTP status |
 |---|---|
@@ -47,13 +47,18 @@ Limits of the data: the completions are dictionary-token telegraph text such as 
 
 - Dataset id `b8b05884-759e-4cd3-8594-d44c7eeefc12`, 10,500 rows, status `succeeded`.
 - Run id `77fc5196-b7e1-4f2f-a2d5-2728ec3eff4e`, model `google/gemma-4-31B-it`, instruction (SFT), `max_iterations` 2, target win rate 0.8 (platform default).
-- State at last check (29 Nov 2026, later the same day): `running`, 1 of 2 iterations complete, `best_win_rate` 0.6684, `download_available` false, no error. The win rate is the platform's own figure. How it is computed is not documented here, so it is not a QSOLink measurement.
+- State at 29 Nov 2026: `running`, 1 of 2 iterations complete, `best_win_rate` 0.6684, `download_available` false.
+- State on 30 Nov 2026: `succeeded`, 2 of 2 iterations, `best_win_rate` 0.6684, `download_available` true, no error. The win rate is the platform's own figure. How it is computed is not documented here, so it is not a QSOLink measurement.
 
-Not recorded: final state, final win rate, download. Update this section after `node --env-file=.env scripts/gemma-train.mjs status`.
+## The downloaded adapter
+
+Downloaded on 30 Nov 2026 to `data/gemma-adapter/` (git-ignored): `adapter_model.safetensors` (43,856,576 bytes) with its config. `adapter_config.json` records base model `google/gemma-4-31B-it`, `r` 8, `lora_alpha` 8 and target modules `q_proj` and `v_proj`. The archive is 46,134,567 bytes.
+
+Not done: serving, and any measurement with `scripts/gemma-compare.mjs`. The provider's chat endpoint lists only base models, so serving needs a GPU host that can load the 31B base plus the adapter. That is waiting on a GPU quota. The host will be torn down after measuring.
 
 ## Squeeze model option
 
-`QSOLINK_SQUEEZE_MODEL` selects the squeeze model (`src/adaption.ts`, `squeezeModelFrom`). Unset keeps `glm-5.3-flash`. `gemma` maps to Adaption's hosted base `gemma-4-31b-it`. Any other value is passed as a model id. This is the base model, not the adapter.
+`QSOLINK_SQUEEZE_MODEL` selects the squeeze model (`src/adaption.ts`, `squeezeModelFrom`). Unset keeps `glm-5.3-flash`. `gemma` maps to the provider's hosted base `gemma-4-31b-it`. Any other value is passed as a model id. This is the base model, not the adapter.
 
 ## Live comparison (base Gemma, not the adapter)
 
@@ -70,6 +75,6 @@ These texts carry 8 to 15 numbers each in 250 bytes, so they are harder than the
 
 Do not list the adapter in the README as working. Only the dataset script, the training script and the model option run today.
 
-## If the run finishes
+## Before any claim
 
-When `download_available` is true, `node --env-file=.env scripts/gemma-train.mjs download` fetches the tar archive. Serving it needs, in order: a host that can load `google/gemma-4-31B-it` plus the LoRA (about 31B parameters, so a large GPU or a runtime that supports adapters), an OpenAI-compatible endpoint in front of it, and a `QSOLINK_SQUEEZE_MODEL` value plus base URL that point at that endpoint. Then `scripts/gemma-compare.mjs` must run against it and the pass count be recorded here before any claim goes in the README or on the site.
+The run has finished and the checkpoint is downloaded. Serving it needs, in order: a host that can load `google/gemma-4-31B-it` plus the LoRA (about 31B parameters, so a large GPU or a runtime that supports adapters, for example vLLM), an OpenAI-compatible endpoint in front of it, and a `QSOLINK_SQUEEZE_MODEL` value plus base URL that point at that endpoint. Then `scripts/gemma-compare.mjs` must run against it and the pass count be recorded here. Until then the README, the site and the llms files say that no adapter is in use.

@@ -1,6 +1,6 @@
-# Adaption Labs runs
+# Hosted model runs
 
-Recorded 29 Nov 2026 against `https://api.prod.adaptionlabs.ai/api/v1` through `src/adaption.ts`, called from `handle()` in `src/gateway.ts`. The source reply for LANG was supplied by a fixed agent so NOAA was not a variable. Model ids were checked once with `GET /models`: `nemotron-SEA-LION-v4.8-120b-a12b`, `deepseek-v4-flash` and `glm-5.3-flash` are listed.
+Recorded 29 Nov 2026 against the model provider's API (base URL in `src/adaption.ts`) through `src/adaption.ts`, called from `handle()` in `src/gateway.ts`. The source reply for LANG was supplied by a fixed agent so NOAA was not a variable. Model ids were checked once with `GET /models`: `nemotron-SEA-LION-v4.8-120b-a12b`, `deepseek-v4-flash` and `glm-5.3-flash` are listed.
 
 Every request carried `max_tokens: 6000` and `reasoning_effort: "low"`. The field is accepted by all three models. On `deepseek-v4-flash` it cut one probe from a 6000-token run that ended with `finish_reason: length` to 252 tokens in 2.7 s. `chat_template_kwargs` and `thinking` are rejected with HTTP 400 (`invalid_request`). Times below are one attempt each, without the waits for rate-limit retries.
 

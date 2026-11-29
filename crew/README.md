@@ -95,6 +95,10 @@ Each entry in `data/net-log.jsonl` covers the window from the previous entry's `
 
 The tests include a property test that the totals equal the sum of their parts for any mix of rows.
 
+### Report from the gateway
+
+The poller's `data/traffic.jsonl` is also the input to the gateway's `GET /api/report`, a markdown after-action report with lines per template, the ghost-line rate, Part 97 refusals and byte-budget fit. Point the gateway's `QSOLINK_TRAFFIC` at that file. The report is built by the gateway code in `src/report.ts`, not by Crew, and no Crew cron calls it.
+
 ### Design choices
 
 - **Script cron.** An agent cron costs one model turn a minute. A `command` cron starts in an unrelated directory, and Crew refuses `${VAR:-default}` in it. A Python `script` cron runs inside the app bundle, finds the app folder from `__file__` and runs node. Crew also shows each run's status on its Schedule page.

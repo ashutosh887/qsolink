@@ -4,12 +4,14 @@
 
 # QSOLink
 
-**Ask the internet over ham radio. One line goes up, and one reply that fits the radio comes back.**
+**QSOLink is a gateway that lets a ham radio operator on HF, with no internet, ask the internet one question and get one signed reply that fits a 300-baud link.**
+
+MIT licensed. Built with Kiro.
 
 [![ci](https://github.com/ashutosh887/qsolink/actions/workflows/ci.yml/badge.svg)](https://github.com/ashutosh887/qsolink/actions/workflows/ci.yml)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-green.svg)](LICENSE)
 ![node](https://img.shields.io/badge/node-%E2%89%A522.18-blue.svg)
-![tests](https://img.shields.io/badge/tests-260%20pass-brightgreen.svg)
+![tests](https://img.shields.io/badge/tests-337%20pass-brightgreen.svg)
 ![built with Kiro](https://img.shields.io/badge/built%20with-Kiro-7c3aed.svg)
 
 [Site](https://qsolink.vercel.app) · [Demo](https://qsolink.vercel.app/demo) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Results](#results) · [Gemma adapter](#model-steps-optional) · [Built with Kiro](#built-with-kiro) · [Crew app](#kiro-crew-app) · [Part 97](#fcc-part-97)
@@ -215,7 +217,7 @@ The gateway runs the same three checks in code on every exchange and returns the
 
 ## Model steps (optional)
 
-The Kiro agent still answers each line. With `ADAPTION_API_KEY` set and `QSOLINK_ADAPTION=1`, the gateway can also call models served by [Adaption Labs](https://adaptionlabs.ai) at four points. With either one missing, the gateway calls no model and sends the replies described above. The public site sets both and runs under the caps below.
+The Kiro agent still answers each line. With `ADAPTION_API_KEY` set and `QSOLINK_ADAPTION=1`, the gateway can also call hosted models at four points. With either one missing, the gateway calls no model and sends the replies described above. The public site sets both and runs under the caps below.
 
 | Step | Line | Model | What it does |
 |---|---|---|---|
@@ -224,15 +226,15 @@ The Kiro agent still answers each line. With `ADAPTION_API_KEY` set and `QSOLINK
 | Free text | a line that matches no template | `glm-5.3-flash` | Offers a template line in the ghost reply. The operator keys it. |
 | Claim check | a rewritten HFAsk answer | `deepseek-v4-flash` | Names claims the source does not state. A flagged rewrite is replaced by the source's first sentence. |
 
-To let visitors try model steps on a public server without an open bill, the server caps them per hour. A request that reaches a model step takes one unit from three budgets: `QSOLINK_ADAPTION_PER_IP_HOUR` (default 3) for the visitor's IP, `QSOLINK_ADAPTION_GLOBAL_HOUR` (default 30) and `QSOLINK_ADAPTION_DAILY` (default 100) for the whole server process. When any is spent, the gateway sends the reply the model-free path would have sent. The JSON response from `/api/key` carries `adaption: "used"` when a model step ran under the cap and `adaption: "capped"` when the cap refused it. The field is absent when no model step was asked for. The console shows "capped, try again later" on `capped`. The counters live in memory, so on Vercel each function instance keeps its own and a recycled instance starts at zero. The caps bound one instance. They do not bound the site, whose ceiling is the caps times the number of live instances. Only a budget on the Adaption account is a hard spend limit. Without `ADAPTION_API_KEY` no model step runs and no request is counted.
+To let visitors try model steps on a public server without an open bill, the server caps them per hour. A request that reaches a model step takes one unit from three budgets: `QSOLINK_ADAPTION_PER_IP_HOUR` (default 3) for the visitor's IP, `QSOLINK_ADAPTION_GLOBAL_HOUR` (default 30) and `QSOLINK_ADAPTION_DAILY` (default 100) for the whole server process. When any is spent, the gateway sends the reply the model-free path would have sent. The JSON response from `/api/key` carries `adaption: "used"` when a model step ran under the cap and `adaption: "capped"` when the cap refused it. The field is absent when no model step was asked for. The console shows "capped, try again later" on `capped`. The counters live in memory, so on Vercel each function instance keeps its own and a recycled instance starts at zero. The caps bound one instance. They do not bound the site, whose ceiling is the caps times the number of live instances. Only a spending limit set with the model provider is a hard cap. Without `ADAPTION_API_KEY` no model step runs and no request is counted.
 
 Each output passes a check in code before it is sent: within the byte budget, callsign last and signed once, every number of the source still present, and for a suggested line, a parse by the same parser the gateway uses. A failed check, a timeout, a rate limit or a network error sends the reply the model-free path would have sent.
 
 The squeeze step first used `deepseek-v4-flash` and fit at most 2 of 9 attempts. `glm-5.3-flash` with the source's digit runs listed in the prompt fit 12 of 12. Without that list it fit 5 of 12, then 6 of 12. On 12 harder held-out texts with 8 to 15 numbers each, one pass fit 2 of 12, so the 12 of 12 holds for proof-style answers only. [`docs/adaption-runs.md`](docs/adaption-runs.md) records live calls with their inputs, outputs, times and the failures seen.
 
-### Gemma adapter (not finished)
+### Gemma adapter (trained, not served, not measured)
 
-A LoRA for the squeeze step on `google/gemma-4-31B-it` is in progress. `scripts/gemma-dataset.mjs` builds 10,500 rows from 105,966 generated candidates. Each row passes the same `checkSqueeze` and `checkTranslation` checks the gateway applies, so every kept completion fits its byte limit, keeps every number and ends with the callsign. The training run was started through Adaption's AutoScientist and had completed 1 of 2 iterations when last checked on 29 Nov 2026 (the platform reports a best win rate of 0.6684, not a QSOLink measurement) and no download was available. There is no trained adapter, and nothing in the gateway uses one. `QSOLINK_SQUEEZE_MODEL` swaps the squeeze model: unset keeps `glm-5.3-flash`, `gemma` selects the hosted base `gemma-4-31b-it` and any other value is passed as a model id. In a one-pass trial of 9 attempts, the base `gemma-4-31b-it` fit 3 in 19 to 60 s, and `glm-5.3-flash` fit 3 in 1 to 2 s. [`docs/gemma-adapter.md`](docs/gemma-adapter.md) records the dataset, the run and its limits.
+A LoRA for the squeeze step on `google/gemma-4-31B-it` has been trained and downloaded. `scripts/gemma-dataset.mjs` builds 10,500 rows from 105,966 generated candidates. Each row passes the same `checkSqueeze` and `checkTranslation` checks the gateway applies, so every kept completion fits its byte limit, keeps every number and ends with the callsign. The hosted training run finished on 30 Nov 2026: status `succeeded`, 2 of 2 iterations, platform best win rate 0.6684 (the platform's figure, not a QSOLink measurement). The adapter is rank 8, alpha 8, on `q_proj` and `v_proj`, about 44 MB. **No adapter is in use.** The model provider does not host trained checkpoints, so serving it needs a GPU host, and that is waiting on a quota. Until it is served and measured with `scripts/gemma-compare.mjs`, nothing in the gateway calls it and no result is claimed. `QSOLINK_SQUEEZE_MODEL` swaps the squeeze model: unset keeps `glm-5.3-flash`, `gemma` selects the hosted base `gemma-4-31b-it` and any other value is passed as a model id. In a one-pass trial of 9 attempts, the base `gemma-4-31b-it` fit 3 in 19 to 60 s, and `glm-5.3-flash` fit 3 in 1 to 2 s. [`docs/gemma-adapter.md`](docs/gemma-adapter.md) records the dataset, the run and its limits.
 
 `npm run grow:dict` asks `deepseek-v4-flash` for new dictionary entries at build time. Code keeps an entry only if its token is shorter than its phrase, collides with no token or word in the corpus, and saves bytes. The 18 kept entries save 13.6% of the bytes on the proof set's 170 valid lines. See [`docs/dict-growth.md`](docs/dict-growth.md).
 
@@ -258,20 +260,24 @@ QSOLink spends more airtime because it answers the requests the baseline leaves 
 
 Kiro built QSOLink and runs it. The specs, steering and agents live in `.kiro/`, and headless `kiro-cli` answers each message. The [Kiro page](https://qsolink.vercel.app/kiro) shows the same parts with the real hook JSON.
 
-| Feature | Where it is used |
+| Kiro feature | Repo path and what it does |
 |---|---|
-| Specs | [`.kiro/specs/qsolink-templates/`](.kiro/specs/qsolink-templates/): EARS requirements, design and tasks, with 24 correctness properties (Properties 22 to 24 cover the radiogram modifiers), each checked by a fast-check test. One property found three dictionary tokens longer than the words they replace. I fixed the tokens and made the property strict. [`.kiro/specs/keep-gateway-answering/`](.kiro/specs/keep-gateway-answering/) is the spec for the Crew app. [`.kiro/specs/model-steps/`](.kiro/specs/model-steps/) covers the optional model steps and adds seven properties, numbered 22 to 28 in its own design file (31 properties across the two specs); the first run of property 28 found that `QSOLINK_SQUEEZE_MODEL=toString` returned a function from the alias table, now fixed. |
+| Specs | [`.kiro/specs/qsolink-templates/`](.kiro/specs/qsolink-templates/): EARS requirements, design and tasks, with 26 correctness properties (Properties 22 to 24 cover the radiogram modifiers, 25 and 26 the ghost-line repair), each checked by a fast-check test. One property found three dictionary tokens longer than the words they replace. I fixed the tokens and made the property strict. [`.kiro/specs/keep-gateway-answering/`](.kiro/specs/keep-gateway-answering/) is the spec for the Crew app. [`.kiro/specs/model-steps/`](.kiro/specs/model-steps/) covers the optional model steps and adds seven properties, numbered 22 to 28 in its own design file (33 properties across the two specs); the first run of property 28 found that `QSOLINK_SQUEEZE_MODEL=toString` returned a function from the alias table, now fixed. |
 | Hooks | In [`.kiro/agents/qsolink.json`](.kiro/agents/qsolink.json), so they run only for the runtime agent: a template check on the prompt, and byte-budget and Part 97 checks before `send_reply`. Scripts in [`.kiro/hooks/scripts/`](.kiro/hooks/scripts/). |
 | Development hooks | [`.kiro/hooks/dev-tests.json`](.kiro/hooks/dev-tests.json): after the agent saves `dict/dictionary.json`, `dict/README.md`, `src/templates.ts` or `src/budget.ts`, a `PostFileSave` hook runs the matching test file through [`dev-test.mjs`](.kiro/hooks/scripts/dev-test.mjs) and reports a failure back to the agent. These hooks run tests and change no files. [`.kiro/hooks/proof-on-save.json`](.kiro/hooks/proof-on-save.json) replays the offline proof set when `src/templates.ts` or `dict/dictionary.json` is saved and prints the share answered within 3 round trips. |
-| Steering | [`.kiro/steering/`](.kiro/steering/): product, tech, structure and Part 97 rules. The runtime agent loads `part97.md` and `product.md`, plus `dict/README.md`. |
+| Steering | [`.kiro/steering/`](.kiro/steering/): product, tech, structure, Part 97 and Crew product rules. The runtime agent loads `part97.md` and `product.md`, plus `dict/README.md`. |
 | Skills | [`.kiro/skills/add-template/`](.kiro/skills/add-template/SKILL.md): the steps, taken from the code, for adding a sixth template without breaking the parser, ghost lines, byte budget, Part 97 check, spec, tests, proof set or dictionary. |
 | Powers | [`powers/qsolink/`](powers/qsolink/): a power with a `plugin.json` manifest, an `on-air-rules` skill (reply rules and Part 97) and an `mcp.json` that starts the servers in `mcp/`. Install with `kiro-cli powers install ./powers/qsolink` from a checkout. |
 | Custom agents | `qsolink` has three MCP servers and nothing else. Shell, file writes and web access are denied. `qsolink-redteam` is told to break the rules, as described above. [`part97-reviewer`](.kiro/agents/part97-reviewer.json) is a read-only development agent that checks the uncommitted diff against `part97.md`, with a hook that supplies the diff. |
 | MCP | [`mcp/`](mcp/): small stdio servers for NOAA, aprs.fi and the reply. The reply server also has `send_email` and `store_message`, so the Kiro agent delivers EMAIL and MSG through the same code as the direct agent. |
 | Headless CLI | [`src/agents.ts`](src/agents.ts) runs one `kiro-cli` turn per line. A CI job runs a live line and the red-team line when `KIRO_API_KEY` is set. |
 | Kiro Crew | [`crew/`](crew/) polls the gateway mailbox every minute on a cron, notifies the owner when the gateway goes down and shows traffic on a dashboard. |
-
-| Surfaces | CLI (kiro-cli 3.7.0) runs the agent headless and hosts the development agents. Crew 0.13.1 runs the gateway poller and the keeper agent. Kiro Web and the IDE's own property-test runner were not used; the properties run with fast-check under `node:test`. |
+| Property-based tests | `test/*.test.ts` use fast-check for the parser, budget, dictionary, ghost lines, model-step checks and KISS framing. They run under `node:test` through `npm test`. Red-team fuzz tests in `test/fuzz-*.test.ts` send hostile input, oversized and malformed bodies, rate-limit bursts and prototype keys to the parser, the gateway and the server. They found six bugs, all fixed: a JSON body of `null`, a bad percent escape in the URL, a multibyte character split across body chunks, control characters in a line, an agent that returned a non-string, and a weak business-word check. |
+| Kiro IDE | Not used. The IDE's own property-test runner was not used either; the properties run with fast-check under `node:test`. |
+| Kiro CLI | `kiro-cli` 3.7.0 runs the runtime agent headless and hosts the development agents. |
+| Kiro Web | Not used. |
+| Kiro Crew (agent and skills) | [`crew/agents/gateway-keeper.json`](crew/agents/gateway-keeper.json), [`crew/skills/poll-mailbox/`](crew/skills/poll-mailbox/SKILL.md) and [`crew/skills/net-log/`](crew/skills/net-log/SKILL.md). Crew 0.13.1 runs them. |
+| Not proven inside Kiro | The development hooks in `.kiro/hooks/` and the `part97-reviewer` agent have not been shown to fire inside the Kiro IDE or CLI. Their scripts are tested directly in [`test/hook-scripts.test.ts`](test/hook-scripts.test.ts). |
 
 The live runtime caught three problems the unit tests could not: an agent config the CLI rejected, tool calls headless mode could not approve, and a callsign the agent could not see. See [`docs/live-runs.md`](docs/live-runs.md).
 
@@ -290,13 +296,13 @@ kirocrew app enable qsolink-crew
 
 The net log is code, not a model. Once an hour it counts the traffic since its last entry into `data/net-log.jsonl` (messages per template, ghost lines and the ghost-line rate, reply bytes against the byte budget, cached weather replies and the top failure) and writes a plain-text after-action summary to `data/net-log.txt`. The dashboard shows the latest entry. The keeper agent quotes the summary as written. Locally, without Crew, I ran it over seven lines against a gateway with NOAA cut off: it counted 5 answered and 2 ghost lines, 5 of them `CACHED` weather replies. The `net-log` cron inside a Crew gateway has not been run, and only the manifest test covers it. See [`crew/README.md`](crew/README.md#net-log).
 
-The [Crew page](https://qsolink.vercel.app/crew) shows the dashboard, and [`crew/README.md`](crew/README.md) covers configuration and what was verified. The app has 40 of the 260 tests.
+The [Crew page](https://qsolink.vercel.app/crew) shows the dashboard, and [`crew/README.md`](crew/README.md) covers configuration and what was verified. The app has 40 of the 337 tests.
 
 ## Project layout
 
 ```text
 src/        gateway: templates, budget, transport, kiss, gateway, agents, deliver, weather, hfask,
-            compress, part97, adaption, dict-grow, server, cli
+            compress, part97, adaption, dict-grow, report, server, cli
 mcp/        stdio MCP servers: NOAA, aprs.fi, reply (send_reply, send_email, store_message)
 dict/       the published compression dictionary and its rules
 proof/      the 200-request set, the runner and results.json
@@ -305,7 +311,7 @@ crew/       the Kiro Crew app, with its own tests and README
 powers/     the Kiro power: on-air rules skill and MCP config
 scripts/    ZIP data fetch, dictionary growth, Gemma dataset, training and comparison
 test/       node:test and fast-check tests, one file per module
-docs/       recorded evidence: live runs, Adaption runs, dictionary growth, Gemma adapter,
+docs/       recorded evidence: live runs, hosted model runs, dictionary growth, Gemma adapter,
             outage replay, KISS transport
 api/        the Vercel function for the demo
 .kiro/      specs, steering, agents, hooks, skills
@@ -314,7 +320,7 @@ api/        the Vercel function for the demo
 ## Testing
 
 ```sh
-npm test         # 260 tests: test/*.test.ts and crew/test/*.test.mjs
+npm test         # 337 tests: test/*.test.ts and crew/test/*.test.mjs
 npm run proof    # the 200-request proof run, writes proof/results.md
 ```
 
@@ -334,7 +340,8 @@ Copy [`.env.example`](.env.example) to `.env`. Nothing here is committed.
 | `QSOLINK_MODE` | Byte-budget mode: `hf300` (256 bytes, default), `hf1200` (1024) or `vara` (4096). |
 | `QSOLINK_DROP_RATE`, `QSOLINK_FADE_RATE` | Simulated link losses, 0 to 1. Defaults 0.05 and 0.08. |
 | `QSOLINK_SMTP_HOST`, `QSOLINK_SMTP_PORT` | SMTP server for `EMAIL:`, such as MailHog on `127.0.0.1` port `1025` (the default port). Unset: EMAIL is acknowledged only. |
-| `QSOLINK_MAILBOX` | JSON-lines file for `MSG:`, such as `data/mailbox.jsonl`. Unset: MSG is acknowledged only. |
+| `QSOLINK_MAILBOX` | JSON-lines file for `MSG:`, such as `data/mailbox.jsonl`. Unset: MSG is acknowledged only. `GET /api/report` also reads it. |
+| `QSOLINK_TRAFFIC` | JSON-lines traffic log that `GET /api/report` reads. Default `data/traffic.jsonl`. |
 | `QSOLINK_WX_CACHE` | Optional JSON file that keeps the last good forecast per ZIP across restarts. The in-memory cache works without it. |
 | `QSOLINK_HOOK_LOG` | Optional file. Each hook decision is appended as one JSON line. |
 | `QSOLINK_TRANSPORT` | Unset: the simulated link. `kiss`: also send each signed reply to a TNC over KISS. Needs a licensed `QSOLINK_CALLSIGN`. See [`docs/kiss-transport.md`](docs/kiss-transport.md). |
@@ -346,6 +353,11 @@ Copy [`.env.example`](.env.example) to `.env`. Nothing here is committed.
 | `QSOLINK_SQUEEZE_MODEL` | Squeeze model. Unset: `glm-5.3-flash`. `gemma`: hosted `gemma-4-31b-it`. Any other value is used as a model id. |
 
 The server accepts 20 lines a minute per IP.
+
+## API
+
+- `POST /api/key` takes `{ "line": "WX:97035" }` and returns the simulated exchange: the uplink, the gateway reply, the downlink, a timeline and the `decisions` array.
+- `GET /api/report` returns a markdown after-action report ([`src/report.ts`](src/report.ts)). It counts lines per template, the ghost-line rate, Part 97 refusals and replies that fit the byte budget, and lists the ICS-213 header fields of stored messages. Each line is at most 120 bytes and the last line is `73 DE <callsign>`. `?limit=` sets how many of the newest traffic rows to read (default 200, at most 1000). The Crew poller writes the traffic log. Missing files give an empty report. The endpoint runs on the local server. The Vercel demo function serves `/api/key` only.
 
 ## FCC Part 97
 
@@ -362,12 +374,12 @@ The server accepts 20 lines a minute per IP.
 - Kiro CLI V3 cannot block on the template hook, so the hook can only tell the agent to send the ghost line. The gateway code parses the line before it calls any agent and sends the ghost line itself.
 - EMAIL goes to MailHog in the demo. No real mail is sent. The public page delivers neither EMAIL nor MSG.
 - `POS:` needs an aprs.fi key. Without one it answers with a ghost line.
-- The model steps on the public site are capped per instance, not per site. The Gemma adapter has a dataset and a started run and no trained adapter.
+- The model steps on the public site are capped per instance, not per site. The Gemma adapter is trained but not served or measured, so no adapter is in use.
 - The default callsign `N0CALL` is a placeholder. Transmitting needs a licence and your own callsign.
 
 ## Credits
 
-Forecasts and alerts from the [NOAA National Weather Service](https://www.weather.gov). Station positions courtesy of [aprs.fi](https://aprs.fi). HFAsk answers from [Wikipedia](https://en.wikipedia.org) (CC BY-SA), linked in each reply. ZIP coordinates from the US Census Bureau Gazetteer. Licence counts from FCC data via ARRL. Model steps served by [Adaption Labs](https://adaptionlabs.ai).
+Forecasts and alerts from the [NOAA National Weather Service](https://www.weather.gov). Station positions courtesy of [aprs.fi](https://aprs.fi). HFAsk answers from [Wikipedia](https://en.wikipedia.org) (CC BY-SA), linked in each reply. ZIP coordinates from the US Census Bureau Gazetteer. Licence counts from FCC data via ARRL. Model steps call a hosted model API when you configure one.
 
 ## Licence
 

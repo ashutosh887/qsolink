@@ -5,7 +5,7 @@ Published dictionary change under 47 CFR 97.309(a)(4). The entries below are in 
 ## Method
 
 - Command: `node --env-file=.env --experimental-strip-types scripts/grow-dict.mjs` (add `--apply` to write the file).
-- Model: `deepseek-v4-flash` on the Adaption Labs API (`/chat/completions`), asked for at most 25 entries. The API key stays in `.env`.
+- Model: `deepseek-v4-flash` on the model provider's API (`/chat/completions`), asked for at most 25 entries. The API key stays in `.env`.
 - Corpus: 302 strings. These are the 200 proof request lines, the raw WX and POS reply text from `baselineAgent` in `proof/run.mjs`, and the HFAsk stub answer for each HFAsk request. `data/traffic.jsonl` does not exist yet, so no live traffic was used.
 - Filter: `src/dict-grow.ts`. Rules are listed in `dict/README.md`.
 

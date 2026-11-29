@@ -88,7 +88,7 @@ The baseline sends the raw source text with no budget, no callsign and no ghost 
 
 ## Optional model steps
 
-With ADAPTION_API_KEY set and QSOLINK_ADAPTION=1, the gateway can call models served by Adaption Labs at four points. With either one missing, no model is called. The public site sets both and runs under the caps below.
+With ADAPTION_API_KEY set and QSOLINK_ADAPTION=1, the gateway can call hosted models at four points. With either one missing, no model is called. The public site sets both and runs under the caps below.
 
 - Reply language: WX:97035 LANG:TL translates the finished reply with nemotron-SEA-LION-v4.8-120b-a12b. Codes: TL, ID, MS, VI, TH, ES.
 - Squeeze: rewrites an answer that would end in TX CUT to fit the budget, using glm-5.3-flash with up to three passes. 12 of 12 live attempts fit on 29 Nov 2026 (proof-style answers; 2 of 12 on harder texts with 8 to 15 numbers).
@@ -99,20 +99,25 @@ Each output passes a check in code before it is sent: within the byte budget, ca
 
 Public mode caps: a server can limit model steps so visitors can try them without an open bill. A request that reaches a model step takes one unit from QSOLINK_ADAPTION_PER_IP_HOUR (default 3), QSOLINK_ADAPTION_GLOBAL_HOUR (default 30) and QSOLINK_ADAPTION_DAILY (default 100). When any is spent, the gateway sends the model-free reply. The /api/key response carries adaption: "used" or adaption: "capped" when a model step was asked for. The counters are in memory per server instance, so on Vercel the caps bound one instance, not the whole site.
 
-Gemma adapter (not finished): scripts/gemma-dataset.mjs builds 10,500 squeeze rows from 105,966 candidates, each passing the gateway's own checks. A LoRA run on google/gemma-4-31B-it was started through Adaption's AutoScientist and had completed 1 of 2 iterations at the last check on 29 Nov 2026 (the platform reports a best win rate of 0.6684, not a QSOLink measurement; no download was available). There is no trained adapter and the gateway uses none. QSOLINK_SQUEEZE_MODEL swaps the squeeze model: unset keeps glm-5.3-flash, gemma selects the hosted base gemma-4-31b-it. Details: docs/gemma-adapter.md.
+Gemma adapter (trained, not served, not measured): scripts/gemma-dataset.mjs builds 10,500 squeeze rows from 105,966 candidates, each passing the gateway's own checks. A LoRA run on google/gemma-4-31B-it finished on 30 Nov 2026 (status succeeded, 2 of 2 iterations; the platform reports a best win rate of 0.6684, not a QSOLink measurement). The adapter (rank 8, alpha 8, q_proj and v_proj, about 44 MB) was downloaded. It is not served and not measured, so no adapter is in use and the gateway uses none. Serving needs a GPU host and is pending a quota. QSOLINK_SQUEEZE_MODEL swaps the squeeze model: unset keeps glm-5.3-flash, gemma selects the hosted base gemma-4-31b-it. Details: docs/gemma-adapter.md.
 
 ## Built with Kiro
 
-- Specs: .kiro/specs/qsolink-templates/ has EARS requirements, a design and tasks, with 24 correctness properties (22 to 24 cover the radiogram modifiers), each checked by a fast-check property test. One property found three dictionary tokens longer than the words they replace. .kiro/specs/keep-gateway-answering/ is the spec for the Crew app. .kiro/specs/model-steps/ covers the optional model steps (output checks, squeeze passes, model choice, request caps) with seven properties, numbered 22 to 28 in its own design file (31 properties across the two specs); property 28 found that QSOLINK_SQUEEZE_MODEL=toString returned a function from the alias table, fixed with Object.hasOwn.
+- Specs: .kiro/specs/qsolink-templates/ has EARS requirements, a design and tasks, with 26 correctness properties (22 to 24 cover the radiogram modifiers, 25 and 26 the ghost-line repair), each checked by a fast-check property test. One property found three dictionary tokens longer than the words they replace. .kiro/specs/keep-gateway-answering/ is the spec for the Crew app. .kiro/specs/model-steps/ covers the optional model steps (output checks, squeeze passes, model choice, request caps) with seven properties, numbered 22 to 28 in its own design file (33 properties across the two specs); property 28 found that QSOLINK_SQUEEZE_MODEL=toString returned a function from the alias table, fixed with Object.hasOwn.
 - Hooks: runtime hooks in .kiro/agents/qsolink.json (template, byte budget, Part 97). Development hooks in .kiro/hooks/dev-tests.json run the matching test file after the agent saves dict/dictionary.json, dict/README.md, src/templates.ts or src/budget.ts. .kiro/hooks/proof-on-save.json replays the offline proof set when src/templates.ts or dict/dictionary.json is saved and prints the share answered within 3 round trips.
 - Agents: qsolink (runtime), qsolink-redteam (breaks the rules on purpose to test the hooks) and part97-reviewer (development only, read-only, checks the uncommitted diff against part97.md, with a hook that supplies the diff).
 - Steering: .kiro/steering/ holds product, tech, structure and Part 97 rules. The runtime agent loads only part97.md and product.md.
 - Skill: .kiro/skills/add-template/ lists the steps for adding a sixth template without breaking the parser, ghost lines, byte budget, Part 97 check, spec, tests, proof set or dictionary.
 - Power: powers/qsolink/ has a plugin.json manifest, an on-air-rules skill and an mcp.json that starts the servers in mcp/.
 - MCP: mcp/ holds small stdio servers for NOAA, aprs.fi and the reply. The reply server also has send_email and store_message.
+- Fuzz tests: test/fuzz-*.test.ts send hostile input, oversized and malformed bodies, rate-limit bursts and prototype keys to the parser, the gateway and the server. They found six bugs, all fixed: a JSON body of null, a bad percent escape in the URL, a multibyte character split across body chunks, control characters in a line, an agent that returned a non-string, and a weak business-word check.
 - Headless CLI: src/agents.ts runs one kiro-cli turn per line.
 - Kiro Crew: the crew/ folder.
 - Surfaces: CLI (kiro-cli 3.7.0) runs the agent headless and the development agents; Crew 0.13.1 runs the gateway poller and the keeper agent. Kiro Web and the IDE's own property-test runner were not used; the properties run with fast-check under node:test.
+
+## After-action report
+
+GET /api/report on the local server returns a markdown report built from the traffic log (QSOLINK_TRAFFIC, default data/traffic.jsonl, written by the Crew poller) and the MSG mailbox (QSOLINK_MAILBOX). It lists lines per template, the ghost-line rate, Part 97 refusals, replies within the byte budget and the ICS-213 header fields of stored messages. Lines are at most 120 bytes and the last line ends with the station callsign. ?limit= sets how many of the newest traffic rows are read (default 200, at most 1000). The endpoint is part of the local server and is not in the public demo function.
 
 ## The site and the demo console
 
@@ -156,7 +161,7 @@ Needs Node 22.18 or newer. Node runs the gateway's TypeScript with type strippin
     npm test
     npm run proof
 
-Main settings: QSOLINK_TRANSPORT (unset, or kiss for the optional TNC transport), QSOLINK_KISS_HOST, QSOLINK_KISS_PORT, QSOLINK_CALLSIGN (default N0CALL), QSOLINK_AGENT (direct or kiro), QSOLINK_MODE (hf300, hf1200 or vara), APRS_FI_KEY, QSOLINK_SMTP_HOST, QSOLINK_MAILBOX, KIRO_API_KEY (for kiro-cli without a login, such as CI). QSOLINK_ADAPTION_PER_IP_HOUR, QSOLINK_ADAPTION_GLOBAL_HOUR, QSOLINK_ADAPTION_DAILY and QSOLINK_SQUEEZE_MODEL control the model steps. The gateway allows 20 requests per minute per IP.
+Main settings: QSOLINK_TRANSPORT (unset, or kiss for the optional TNC transport), QSOLINK_KISS_HOST, QSOLINK_KISS_PORT, QSOLINK_CALLSIGN (default N0CALL), QSOLINK_AGENT (direct or kiro), QSOLINK_MODE (hf300, hf1200 or vara), APRS_FI_KEY, QSOLINK_SMTP_HOST, QSOLINK_MAILBOX, QSOLINK_TRAFFIC, KIRO_API_KEY (for kiro-cli without a login, such as CI). QSOLINK_ADAPTION_PER_IP_HOUR, QSOLINK_ADAPTION_GLOBAL_HOUR, QSOLINK_ADAPTION_DAILY and QSOLINK_SQUEEZE_MODEL control the model steps. The gateway allows 20 requests per minute per IP.
 
 ## Credits
 
