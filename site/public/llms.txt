@@ -36,7 +36,21 @@ A bad line returns a ghost line that names the exact line to key next.
 - [Kiro Crew app source](https://github.com/ashutosh887/qsolink/tree/main/crew)
 - [Compression dictionary](https://github.com/ashutosh887/qsolink/tree/main/dict): published so anyone can expand a reply (47 CFR 97.309(a)(4))
 
+## Demo console
+
+- Example chips in groups: Weather, Position, Ask, Message, Email, Language, Mistakes to try
+- Status strip: band, mode, baud, byte budget, link state, callsign, airtime
+- Tab accepts the corrected line from a ghost reply; Up and Down recall earlier lines
+- Local commands in the browser: HELP, CLEAR, HISTORY
+- Full screen mode; dark and light theme toggle
+
+## Optional model steps
+
+Off on the public site. The squeeze step uses glm-5.3-flash with up to three passes (12 of 12 live attempts fit on 29 Nov 2026). A public server can cap model steps per IP and per hour (QSOLINK_ADAPTION_PER_IP_HOUR, default 5; QSOLINK_ADAPTION_GLOBAL_HOUR, default 60). A Gemma 4 31B LoRA for the squeeze step has a 10,500-row dataset and a started training run. There is no trained adapter yet.
+
 ## Facts
+
+- FCC report of 2 Oct 2024 on Hurricane Helene: 38.3% of cell sites out of service in the affected North Carolina counties, 195 of 347 (56.2%) in Buncombe County, and 654,220 cable and wireline subscribers out across the disaster area (https://docs.fcc.gov/public/attachments/DOC-406099A1.pdf).
 
 - 366,243 US hams hold HF privileges (FCC data via ARRL, 26 Nov 2026).
 - Replies fit a 256-byte budget at 300 baud. QSOLink sets this budget per mode; no protocol sets it.

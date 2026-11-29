@@ -12,6 +12,10 @@ QSOLink is meant for emergencies and for when the internet is down. It is not an
 
 The radio link is simulated. src/transport.ts models 300 baud with drops and fades and reports airtime. Nothing transmits on air. The public site answers with a direct agent that calls no model and uses live NOAA and Wikipedia data. The Kiro agent runs locally when QSOLINK_AGENT=kiro is set.
 
+## Why it matters
+
+The FCC status report of 2 October 2024 on Hurricane Helene (https://docs.fcc.gov/public/attachments/DOC-406099A1.pdf) counted 38.3% of cell sites out of service across the affected North Carolina counties. In Buncombe County, which holds Asheville, 195 of 347 cell sites (56.2%) were out. 654,220 cable and wireline subscribers had lost telephone, TV or internet service across the disaster area.
+
 ## Who it is for
 
 Licensed amateur radio operators with HF privileges. 366,243 US hams hold HF privileges (FCC data via ARRL, 26 Nov 2026).
@@ -85,6 +89,10 @@ With ADAPTION_API_KEY set and QSOLINK_ADAPTION=1, the gateway can call models se
 
 Each output passes a check in code before it is sent: within the byte budget, callsign last and signed once, every number of the source still present, and for a suggested line, a parse by the gateway's own parser. A failed check, a timeout or a network error sends the reply the model-free path would have sent. Live calls are recorded in docs/adaption-runs.md. npm run grow:dict asks deepseek-v4-flash for dictionary entries, and code keeps only those that save bytes; 18 kept entries save 13.6% of the bytes on the proof set's 170 valid lines (docs/dict-growth.md).
 
+Public mode caps: a server can limit model steps so visitors can try them without an open bill. A request that reaches a model step takes one unit from QSOLINK_ADAPTION_PER_IP_HOUR (default 5) and QSOLINK_ADAPTION_GLOBAL_HOUR (default 60). When either is spent, the gateway sends the model-free reply. The /api/key response carries adaption: "used" or adaption: "capped" when a model step was asked for. The public site keeps model steps off.
+
+Gemma adapter (not finished): scripts/gemma-dataset.mjs builds 10,500 squeeze rows from 105,966 candidates, each passing the gateway's own checks. A LoRA run on google/gemma-4-31B-it was started through Adaption's AutoScientist and had not finished when this was written. There is no trained adapter and the gateway uses none. QSOLINK_SQUEEZE_MODEL swaps the squeeze model: unset keeps glm-5.3-flash, gemma selects the hosted base gemma-4-31b-it. Details: docs/gemma-adapter.md.
+
 ## Built with Kiro
 
 - Specs: .kiro/specs/qsolink-templates/ has EARS requirements, a design and tasks, with 21 correctness properties, each checked by a fast-check property test. One property found three dictionary tokens longer than the words they replace. .kiro/specs/keep-gateway-answering/ is the spec for the Crew app.
@@ -95,6 +103,12 @@ Each output passes a check in code before it is sent: within the byte budget, ca
 - MCP: mcp/ holds small stdio servers for NOAA, aprs.fi and the reply. The reply server also has send_email and store_message.
 - Headless CLI: src/agents.ts runs one kiro-cli turn per line.
 - Kiro Crew: the crew/ folder.
+
+## The site and the demo console
+
+Six pages: / (home with a visible FAQ), /demo, /how, /results, /kiro and /crew. Each page has its own title, description and JSON-LD. A header toggle switches between a dark and a light theme and follows the system setting until the visitor chooses.
+
+The demo console at /demo has example chips grouped as Weather, Position, Ask, Message, Email, Language and Mistakes to try. A chip fills the input and does not send. A status strip shows band, mode, baud, byte budget, link state, callsign and the airtime of the last exchange. Tab on an empty input accepts the corrected line from a ghost reply. Up and Down recall earlier lines. HELP, CLEAR and HISTORY run in the browser and never reach the gateway. A full screen button fills the display, and Esc leaves it. Modem tones stay off until the visitor confirms a dialog.
 
 Pages: /how (templates, ghost lines, hooks replay, Part 97), /results, /kiro (the Kiro parts with the real hook JSON), /crew, /demo.
 
@@ -131,7 +145,7 @@ Needs Node 22.18 or newer. Node runs the gateway's TypeScript with type strippin
     npm test
     npm run proof
 
-Main settings: QSOLINK_CALLSIGN (default N0CALL), QSOLINK_AGENT (direct or kiro), QSOLINK_MODE (hf300, hf1200 or vara), APRS_FI_KEY, QSOLINK_SMTP_HOST, QSOLINK_MAILBOX, KIRO_API_KEY (for kiro-cli without a login, such as CI). The gateway allows 20 requests per minute per IP.
+Main settings: QSOLINK_CALLSIGN (default N0CALL), QSOLINK_AGENT (direct or kiro), QSOLINK_MODE (hf300, hf1200 or vara), APRS_FI_KEY, QSOLINK_SMTP_HOST, QSOLINK_MAILBOX, KIRO_API_KEY (for kiro-cli without a login, such as CI). QSOLINK_ADAPTION_PER_IP_HOUR, QSOLINK_ADAPTION_GLOBAL_HOUR and QSOLINK_SQUEEZE_MODEL control the model steps. The gateway allows 20 requests per minute per IP.
 
 ## Credits
 

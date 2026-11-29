@@ -9,10 +9,10 @@
 [![ci](https://github.com/ashutosh887/qsolink/actions/workflows/ci.yml/badge.svg)](https://github.com/ashutosh887/qsolink/actions/workflows/ci.yml)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-green.svg)](LICENSE)
 ![node](https://img.shields.io/badge/node-%E2%89%A522.18-blue.svg)
-![tests](https://img.shields.io/badge/tests-169%20pass-brightgreen.svg)
+![tests](https://img.shields.io/badge/tests-180%20pass-brightgreen.svg)
 ![built with Kiro](https://img.shields.io/badge/built%20with-Kiro-7c3aed.svg)
 
-[Site](https://qsolink.vercel.app) · [Demo](https://qsolink.vercel.app/demo) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Results](#results) · [Built with Kiro](#built-with-kiro) · [Crew app](#kiro-crew-app) · [Part 97](#fcc-part-97)
+[Site](https://qsolink.vercel.app) · [Demo](https://qsolink.vercel.app/demo) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Results](#results) · [Gemma adapter](#model-steps-optional) · [Built with Kiro](#built-with-kiro) · [Crew app](#kiro-crew-app) · [Part 97](#fcc-part-97)
 
 <br>
 
@@ -23,6 +23,8 @@
 ## Why
 
 366,243 US hams hold HF privileges (FCC data via ARRL, 26 Nov 2026). When cell towers and broadband go down, HF radio still reaches them. A 300-baud packet link carries a few hundred bytes per reply, and a round trip takes minutes.
+
+When Hurricane Helene hit in September 2024, the FCC's status report of 2 October 2024 counted 38.3% of cell sites out of service across the affected North Carolina counties. In Buncombe County, which holds Asheville, 195 of 347 cell sites (56.2%) were out. 654,220 cable and wireline subscribers had lost telephone, TV or internet service across the disaster area. Source: [FCC Communications Status Report, 2 Oct 2024](https://docs.fcc.gov/public/attachments/DOC-406099A1.pdf).
 
 QSOLink sits on the internet side of that link. You key one line in a fixed template. A Kiro agent fetches the answer and sends back one reply that fits the 300-baud byte budget and ends with the station callsign.
 
@@ -41,6 +43,18 @@ QSOLink is an emergency and internet-down tool. It is not an email service for h
 ## Try it
 
 Open the **[demo page](https://qsolink.vercel.app/demo)** and send a line. The public page answers with the direct agent (no model) over a simulated link with fades and drops. It uses live NOAA and Wikipedia data. It sets no SMTP server and no mailbox, so EMAIL and MSG are acknowledged and nothing is stored or sent.
+
+The console has these parts:
+
+- **Example chips**, grouped as Weather, Position, Ask, Message, Email, Language and Mistakes to try. A chip fills the input and never sends, so you can edit the line first. Arrow keys move inside a group.
+- **Status strip** above the output: band, mode, baud, byte budget, link state (idle, transmitting, receiving, fade, drop), station callsign and the airtime of the last exchange.
+- **Tab** accepts the corrected line from a ghost reply. After a ghost line, press Tab on an empty input to fill the line it names, then Enter to send it.
+- **Up and Down** recall the lines you keyed earlier.
+- **Local commands** run in the browser and never reach the gateway: `HELP` lists the templates with examples, `CLEAR` empties the output and `HISTORY` lists the lines keyed in this session.
+- **Full screen** fills the display with the console. Esc leaves it. Where a browser has no Fullscreen API, a fixed overlay stands in.
+- **Modem tones** are off until you confirm a dialog.
+
+The site has six pages: `/` (home), `/demo`, `/how`, `/results`, `/kiro` and `/crew`. Each page loads only its own code and carries its own title, description and structured data (JSON-LD). The home page has a visible FAQ that matches its FAQ data. `site/public/llms.txt` and `site/public/llms-full.txt` give the same facts as plain text. A toggle in the header switches between a dark and a light theme. It follows the system setting until you choose one and sets the theme before the page paints.
 
 ## Quick start
 
@@ -183,9 +197,15 @@ The Kiro agent still answers each line. With `ADAPTION_API_KEY` set and `QSOLINK
 | Free text | a line that matches no template | `glm-5.3-flash` | Offers a template line in the ghost reply. The operator keys it. |
 | Claim check | a rewritten HFAsk answer | `deepseek-v4-flash` | Names claims the source does not state. A flagged rewrite is replaced by the source's first sentence. |
 
+To let visitors try model steps on a public server without an open bill, the server caps them per hour. A request that reaches a model step takes one unit from two budgets: `QSOLINK_ADAPTION_PER_IP_HOUR` (default 5) for the visitor's IP and `QSOLINK_ADAPTION_GLOBAL_HOUR` (default 60) for the whole server. When either is spent, the gateway sends the reply the model-free path would have sent. The JSON response from `/api/key` carries `adaption: "used"` when a model step ran under the cap and `adaption: "capped"` when the cap refused it. The field is absent when no model step was asked for. The public site keeps model steps off, so it never sets the field.
+
 Each output passes a check in code before it is sent: within the byte budget, callsign last and signed once, every number of the source still present, and for a suggested line, a parse by the same parser the gateway uses. A failed check, a timeout, a rate limit or a network error sends the reply the model-free path would have sent.
 
 The squeeze step first used `deepseek-v4-flash` and fit at most 2 of 9 attempts. `glm-5.3-flash` with the source's digit runs listed in the prompt fit 12 of 12. Without that list it fit 5 of 12, then 6 of 12. [`docs/adaption-runs.md`](docs/adaption-runs.md) records live calls with their inputs, outputs, times and the failures seen.
+
+### Gemma adapter (not finished)
+
+A LoRA for the squeeze step on `google/gemma-4-31B-it` is in progress. `scripts/gemma-dataset.mjs` builds 10,500 rows from 105,966 generated candidates. Each row passes the same `checkSqueeze` and `checkTranslation` checks the gateway applies, so every kept completion fits its byte limit, keeps every number and ends with the callsign. The training run was started through Adaption's AutoScientist and had not finished when this was written. There is no trained adapter, and nothing in the gateway uses one. `QSOLINK_SQUEEZE_MODEL` swaps the squeeze model: unset keeps `glm-5.3-flash`, `gemma` selects the hosted base `gemma-4-31b-it` and any other value is passed as a model id. In a one-pass trial of 9 attempts, the base `gemma-4-31b-it` fit 3 in 19 to 60 s, and `glm-5.3-flash` fit 3 in 1 to 2 s. [`docs/gemma-adapter.md`](docs/gemma-adapter.md) records the dataset, the run and its limits.
 
 `npm run grow:dict` asks `deepseek-v4-flash` for new dictionary entries at build time. Code keeps an entry only if its token is shorter than its phrase, collides with no token or word in the corpus, and saves bytes. The 18 kept entries save 13.6% of the bytes on the proof set's 170 valid lines. See [`docs/dict-growth.md`](docs/dict-growth.md).
 
@@ -237,7 +257,7 @@ kirocrew app install ./crew
 kirocrew app enable qsolink-crew
 ```
 
-`kirocrew app install https://github.com/ashutosh887/qsolink.git --subdirectory crew` installs it from the repository. The [Crew page](https://qsolink.vercel.app/crew) shows the dashboard, and [`crew/README.md`](crew/README.md) covers configuration and what was verified. The app has 29 of the 169 tests.
+`kirocrew app install https://github.com/ashutosh887/qsolink.git --subdirectory crew` installs it from the repository. The [Crew page](https://qsolink.vercel.app/crew) shows the dashboard, and [`crew/README.md`](crew/README.md) covers configuration and what was verified. The app has 29 of the 180 tests.
 
 ## Project layout
 
@@ -250,9 +270,9 @@ proof/      the 200-request set, the runner and results.json
 site/       the public pages (React, Vite, Tailwind, shadcn/ui), built to site/dist
 crew/       the Kiro Crew app, with its own tests and README
 powers/     the Kiro power: on-air rules skill and MCP config
-scripts/    ZIP data fetch and dictionary growth
+scripts/    ZIP data fetch, dictionary growth, Gemma dataset, training and comparison
 test/       node:test and fast-check tests, one file per module
-docs/       recorded evidence: live runs, Adaption runs, dictionary growth
+docs/       recorded evidence: live runs, Adaption runs, dictionary growth, Gemma adapter
 api/        the Vercel function for the demo
 .kiro/      specs, steering, agents, hooks, skills
 ```
@@ -260,7 +280,7 @@ api/        the Vercel function for the demo
 ## Testing
 
 ```sh
-npm test         # 169 tests: test/*.test.ts and crew/test/*.test.mjs
+npm test         # 180 tests: test/*.test.ts and crew/test/*.test.mjs
 npm run proof    # the 200-request proof run, writes proof/results.md
 ```
 
@@ -284,6 +304,9 @@ Copy [`.env.example`](.env.example) to `.env`. Nothing here is committed.
 | `QSOLINK_WX_CACHE` | Optional JSON file that keeps the last good forecast per ZIP across restarts. The in-memory cache works without it. |
 | `QSOLINK_HOOK_LOG` | Optional file. Each hook decision is appended as one JSON line. |
 | `ADAPTION_API_KEY`, `QSOLINK_ADAPTION` | Model steps run only when the key is set and `QSOLINK_ADAPTION=1`. |
+| `QSOLINK_ADAPTION_PER_IP_HOUR` | Model-step requests one IP may make per hour. Default 5. |
+| `QSOLINK_ADAPTION_GLOBAL_HOUR` | Model-step requests the whole server allows per hour. Default 60. |
+| `QSOLINK_SQUEEZE_MODEL` | Squeeze model. Unset: `glm-5.3-flash`. `gemma`: hosted `gemma-4-31b-it`. Any other value is used as a model id. |
 
 The server accepts 20 lines a minute per IP.
 
@@ -301,7 +324,7 @@ The server accepts 20 lines a minute per IP.
 - Kiro CLI V3 cannot block on the template hook, so the hook can only tell the agent to send the ghost line. The gateway code parses the line before it calls any agent and sends the ghost line itself.
 - EMAIL goes to MailHog in the demo. No real mail is sent. The public page delivers neither EMAIL nor MSG.
 - `POS:` needs an aprs.fi key. Without one it answers with a ghost line.
-- The model steps are off on the public site.
+- The model steps are off on the public site. The Gemma adapter has a dataset and a started run and no trained adapter.
 - The default callsign `N0CALL` is a placeholder. Transmitting needs a licence and your own callsign.
 
 ## Credits
