@@ -24,7 +24,7 @@ export function ConsoleChips({ onPick, dense }: Props) {
     <div role="group" aria-label="Example lines" className={cn("divide-y divide-border/70 overflow-hidden rounded-xl border bg-card text-card-foreground", dense && "divide-term-line rounded-lg border-term-line bg-term-2 text-term-ink")}>
       {CHIP_GROUPS.map((g) => (
         <div key={g.id} role="group" aria-labelledby={`chips-${g.id}`} className="grid gap-x-4 gap-y-1.5 px-3.5 py-2.5 sm:grid-cols-[8.5rem_minmax(0,1fr)] sm:items-center">
-          <h3 id={`chips-${g.id}`} className={cn("m-0 font-mono text-[11.5px] font-semibold tracking-wide text-muted-foreground uppercase", dense && "text-term-dim")}>{g.label}</h3>
+          <p id={`chips-${g.id}`} className={cn("m-0 font-mono text-[11.5px] font-semibold tracking-wide text-muted-foreground uppercase", dense && "text-term-dim")}>{g.label}</p>
           <ul
             ref={(el) => { rows.current[g.id] = el; }}
             className="-mx-1 flex list-none gap-1.5 overflow-x-auto px-1 py-0.5 pb-1.5 sm:flex-wrap sm:overflow-visible sm:pb-0.5 [scrollbar-width:thin]"

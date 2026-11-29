@@ -31,9 +31,9 @@ export function Head({ id, title, dark, children, className }: { id: string; tit
 }
 
 // A plain section: heading, an optional lead paragraph, then the body.
-export function Section({ id, title, lead, tone, children }: { id: string; title: string; lead?: ReactNode; tone?: Tone; children: ReactNode }) {
+export function Section({ id, anchor, title, lead, tone, children }: { id: string; anchor?: string; title: string; lead?: ReactNode; tone?: Tone; children: ReactNode }) {
   return (
-    <Chapter id={id} tone={tone}>
+    <Chapter id={id} anchor={anchor} tone={tone}>
       <Head id={id} title={title}>{lead}</Head>
       <div className="mt-8">{children}</div>
     </Chapter>

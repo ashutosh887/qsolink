@@ -40,7 +40,7 @@ function Nav({ page }: { page: PageMeta }) {
   return (
     <header className={cn("sticky top-0 z-30 border-b bg-background/85 backdrop-blur-md transition-colors", scrolled || open ? "border-border" : "border-transparent")}>
       <div className="mx-auto flex h-16 max-w-6xl items-center gap-6 px-5 sm:px-6">
-        <a href="/" aria-label="QSOLink home" className="flex items-center gap-2.5 text-[16px] font-semibold tracking-tight">
+        <a href="/" aria-label="QSOLink home" className="flex min-h-11 items-center gap-2.5 text-[16px] font-semibold tracking-tight">
           <GhostMark eye="var(--background)" className="h-6 w-[21px] text-foreground" />
           QSOLink
         </a>
@@ -53,14 +53,14 @@ function Nav({ page }: { page: PageMeta }) {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1 md:ml-0">
-          <a href={REPO} rel="noopener" aria-label="Source on GitHub" className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+          <a href={REPO} rel="noopener" aria-label="Source on GitHub" className="inline-flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring md:size-9">
             <GitHubMark className="size-[18px]" />
           </a>
           <ThemeToggle />
         </div>
         <a href="/demo" className="hidden h-9 items-center rounded-md bg-foreground px-4 text-[14px] font-medium whitespace-nowrap text-background transition-opacity hover:opacity-90 sm:inline-flex">Try it</a>
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="mobile-nav" aria-label={open ? "Close menu" : "Open menu"}
-          className="-mr-2 -ml-4 inline-flex size-9 items-center justify-center rounded-md hover:bg-muted md:hidden">
+          className="-mr-3 -ml-3 inline-flex size-11 items-center justify-center rounded-md hover:bg-muted md:hidden">
           {open ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
         </button>
       </div>
@@ -107,7 +107,7 @@ function Footer() {
     <footer className="border-t bg-muted/40">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div className="max-w-xs">
-          <a href="/" className="flex items-center gap-2.5 text-[16px] font-semibold tracking-tight">
+          <a href="/" className="flex min-h-11 items-center gap-2.5 text-[16px] font-semibold tracking-tight">
             <GhostMark eye="var(--muted)" className="h-6 w-[21px] text-foreground" />
             QSOLink
           </a>

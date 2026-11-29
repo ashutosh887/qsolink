@@ -53,6 +53,26 @@ const SURFACES: [string, string, string][] = [
   ["CI", "Runs the tests, the proof run and the site build; a live-agent job runs when KIRO_API_KEY is set.", ".github/workflows/ci.yml"],
 ];
 
+const TOC: [string, string][] = [["agent", "The agent"], ["hooks", "Hooks"], ["specs", "Specs"], ["steering", "Steering"], ["mcp", "MCP servers"], ["dev-tools", "Dev tools"], ["surfaces", "CLI, Crew and more"], ["crew", "Kiro Crew"]];
+
+// A contents list pinned in the empty right half on wide screens.
+function Rail() {
+  return (
+    <div className="pointer-events-none absolute inset-0 z-10 hidden xl:block">
+      <div className="mx-auto h-full max-w-6xl px-6">
+        <nav aria-label="On this page" className="pointer-events-auto sticky top-24 float-right w-52 pt-16 text-[14px]">
+          <p className="mb-3 font-mono text-[12px] tracking-wide text-muted-foreground uppercase">On this page</p>
+          <ul className="space-y-0.5 border-l">
+            {TOC.map(([a, t]) => (
+              <li key={a}><a href={`#${a}`} className="-ml-px block border-l border-transparent py-1.5 pl-4 text-muted-foreground transition-colors hover:border-foreground hover:text-foreground">{t}</a></li>
+            ))}
+          </ul>
+        </nav>
+      </div>
+    </div>
+  );
+}
+
 const C = ({ children }: { children: ReactNode }) => <code className="font-mono text-[0.9em] text-foreground">{children}</code>;
 
 export function KiroPage() {
@@ -61,8 +81,10 @@ export function KiroPage() {
       <PageHead eyebrow="Built with Kiro" title="Kiro writes each reply. Hooks check it before it goes out.">
         Each operator line starts one headless kiro-cli turn. Hooks block replies that break the rules. Steering and specs define those rules.
       </PageHead>
+      <div className="relative">
+        <Rail />
 
-      <Section id="h-agent" title="The agent" lead={<>Each operator line gets one turn and one reply, and the agent can call three MCP servers (tool servers for weather, positions and replies). It is defined in <Ext href={`${BLOB}/.kiro/agents/qsolink.json`}>.kiro/agents/qsolink.json</Ext>.</>}>
+      <Section id="h-agent" anchor="agent" title="The agent" lead={<>Each operator line gets one turn and one reply, and the agent can call three MCP servers (tool servers for weather, positions and replies). It is defined in <Ext href={`${BLOB}/.kiro/agents/qsolink.json`}>.kiro/agents/qsolink.json</Ext>.</>}>
         <Code label="One inbound line" className="max-w-3xl">{'kiro-cli chat --v3 --no-interactive --agent qsolink --trust-tools=@noaa,@aprs,@reply "WX:97035"'}</Code>
         <div className="mt-6 max-w-3xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
           <p>Headless mode cannot ask for tool approval, so <C>--trust-tools</C> names the three QSOLink MCP servers and nothing else. The agent loads <C>part97.md</C>, <C>product.md</C> and the published dictionary in <C>dict/README.md</C>, and no other steering.</p>
@@ -70,7 +92,7 @@ export function KiroPage() {
         </div>
       </Section>
 
-      <Section id="h-hooks" title="Hooks" lead="The hooks live in the agent file, so they run on every gateway reply and not in a development chat.">
+      <Section id="h-hooks" anchor="hooks" title="Hooks" lead="The hooks live in the agent file, so they run on every gateway reply and not in a development chat.">
         <ol className="max-w-3xl divide-y border-y">
           {HOOKS.map((h, i) => (
             <li key={h.name} className="py-5">
@@ -85,9 +107,9 @@ export function KiroPage() {
         <Code label=".kiro/agents/qsolink.json, the Byte budget hook" className="mt-6 max-w-3xl">{BUDGET_HOOK}</Code>
       </Section>
 
-      <Section id="h-spec" title="Specs" lead="Requirements in EARS (a fixed sentence pattern for testable requirements), a design with correctness properties, and tasks.">
+      <Section id="h-spec" anchor="specs" title="Specs" lead="Requirements in EARS (a fixed sentence pattern for testable requirements), a design with correctness properties, and tasks.">
         <div className="max-w-3xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
-          <p><Ext href={`${TREE}/.kiro/specs/qsolink-templates`}>qsolink-templates</Ext> covers the gateway. Its design lists 21 correctness properties, and fast-check tests each one over generated inputs, such as Property 1: for any string, <C>parse</C> returns a parsed request or exactly one ghost line, and never throws.</p>
+          <p><Ext href={`${TREE}/.kiro/specs/qsolink-templates`}>qsolink-templates</Ext> covers the gateway. Its design lists 24 correctness properties, and fast-check tests each one over generated inputs, such as Property 1: for any string, <C>parse</C> returns a parsed request or exactly one ghost line, and never throws.</p>
         </div>
         <Code label=".kiro/specs/qsolink-templates/requirements.md" className="mt-6 max-w-3xl">
           {EARS.map((l, i) => <span key={l} className={i > 0 ? "mt-3 block" : "block"}>{l}</span>)}
@@ -99,7 +121,7 @@ export function KiroPage() {
         </div>
       </Section>
 
-      <Section id="h-steering" title="Steering" lead={<>Rules in <Ext href={`${TREE}/.kiro/steering`}>.kiro/steering</Ext>.</>}>
+      <Section id="h-steering" anchor="steering" title="Steering" lead={<>Rules in <Ext href={`${TREE}/.kiro/steering`}>.kiro/steering</Ext>.</>}>
         <dl className="max-w-3xl divide-y border-y">
           {STEERING.map(([f, d]) => (
             <div key={f} className="grid gap-1 py-4 sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-6">
@@ -110,7 +132,7 @@ export function KiroPage() {
         </dl>
       </Section>
 
-      <Section id="h-mcp" title="MCP servers" lead={<>Three stdio servers in <Ext href={`${TREE}/mcp`}>mcp/</Ext>, declared only in the agent file.</>}>
+      <Section id="h-mcp" anchor="mcp" title="MCP servers" lead={<>Three stdio servers in <Ext href={`${TREE}/mcp`}>mcp/</Ext>, declared only in the agent file.</>}>
         <dl className="max-w-3xl divide-y border-y">
           {([
             ["@noaa", "Forecasts and alerts from api.weather.gov, with a cached reply when NOAA is down."],
@@ -125,7 +147,7 @@ export function KiroPage() {
         </dl>
       </Section>
 
-      <Section id="h-dev" title="Dev tools" lead="Tools for whoever works on QSOLink next.">
+      <Section id="h-dev" anchor="dev-tools" title="Dev tools" lead="Tools for whoever works on QSOLink next.">
         <dl className="max-w-3xl divide-y border-y">
           {DEV.map((d) => (
             <div key={d.name} className="grid gap-1 py-4 sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-6">
@@ -136,7 +158,7 @@ export function KiroPage() {
         </dl>
       </Section>
 
-      <Section id="h-surfaces" title="CLI, Crew and the rest" lead="What each Kiro surface did in this build.">
+      <Section id="h-surfaces" anchor="surfaces" title="CLI, Crew and the rest" lead="What each Kiro surface did in this build.">
         <div className="max-w-3xl overflow-x-auto">
           <table className="w-full text-left text-[15px]">
             <thead className="border-y text-[13px] text-muted-foreground">
@@ -152,11 +174,12 @@ export function KiroPage() {
         <p className="mt-4 max-w-3xl text-[16px] leading-relaxed text-muted-foreground">Not used: Kiro Web, and the IDE's own property-test runner. The properties run with fast-check under node:test, and no IDE session is recorded in this repository.</p>
       </Section>
 
-      <Section id="h-crew" title="Kiro Crew">
+      <Section id="h-crew" anchor="crew" title="Kiro Crew">
         <p className="max-w-3xl text-[16px] leading-relaxed text-muted-foreground">
           A Crew app in <C>crew/</C> polls the gateway's mailbox every minute, shows the traffic on a dashboard and notifies you when the gateway is down. <a href="/crew" className="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">See the Crew app</a>.
         </p>
       </Section>
+      </div>
     </>
   );
 }

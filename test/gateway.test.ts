@@ -147,3 +147,52 @@ test("a source that answers NO SOURCE gives a ghost line naming the line to retr
   const r = await handle("POS:W1AW", { agent: async () => "NO SOURCE: APRS key not set", callsign: "K1ABC" });
   assert.equal(r, "ERR:NO SOURCE APRS KEY NOT SET KEY:POS:W1AW K1ABC");
 });
+
+// Decisions: the ordered checks come from the same code paths that decide the reply.
+import { handleDetailed, budgetDecision, part97Decision } from "../src/gateway.ts";
+
+test("decisions list template, budget and part97 in order for a good line", async () => {
+  const r = await handleDetailed("WX:97035", { agent: async () => "SUNNY 60F", callsign: "K1ABC" });
+  assert.deepEqual(r.decisions.map((d) => d.check), ["template", "budget", "part97"]);
+  assert.ok(r.decisions.every((d) => d.decision === "allow"));
+  assert.equal(r.decisions[1].bytes, byteLength(r.reply));
+  assert.equal(r.decisions[1].budget, 256);
+  assert.equal(r.decisions[2].reason, "signed K1ABC");
+});
+
+test("a bad line blocks at template and still reports the ghost reply's budget", async () => {
+  const r = await handleDetailed("MSG N4HUR:BRIDGE OUT", { agent: async () => "x", callsign: "K1ABC" });
+  assert.equal(r.decisions[0].decision, "block");
+  assert.equal(r.decisions[0].reason, "separator");
+  assert.equal(r.decisions[1].decision, "allow");
+});
+
+test("business traffic blocks at part97", async () => {
+  const r = await handleDetailed("MSG:W1AW:INVOICE DUE", { agent: async () => "x", callsign: "K1ABC" });
+  assert.equal(r.reply, "ERR:PART97:NO BUSINESS TRAFFIC K1ABC");
+  assert.deepEqual(r.decisions.find((d) => d.check === "part97"), { check: "part97", decision: "block", reason: "NO BUSINESS TRAFFIC" });
+});
+
+test("handle returns the same reply as handleDetailed", async () => {
+  const opts = { agent: async () => "SUNNY", callsign: "K1ABC" };
+  assert.equal(await handle("WX:97035", opts), (await handleDetailed("WX:97035", opts)).reply);
+});
+
+test("property: budget decision never allows when bytes exceed the budget", () => {
+  fc.assert(fc.property(fc.string({ maxLength: 3000 }), fc.constantFrom<Mode>("hf300", "hf1200", "vara"), (text, mode) => {
+    const d = budgetDecision(text, mode);
+    assert.equal(d.bytes, byteLength(text));
+    assert.equal(d.decision === "allow", byteLength(text) <= budgetFor(mode));
+  }));
+});
+
+test("property: every reply from handleDetailed has three checks and no allow over budget", async () => {
+  await fc.assert(fc.asyncProperty(fc.string({ maxLength: 200 }), fc.string({ maxLength: 600 }), async (line, answer) => {
+    const r = await handleDetailed(line, { agent: async () => answer || null, callsign: "K1ABC" });
+    assert.deepEqual(r.decisions.map((d) => d.check), ["template", "budget", "part97"]);
+    const b = r.decisions[1];
+    assert.equal(b.decision, byteLength(r.reply) <= budgetFor() ? "allow" : "block");
+    assert.equal(b.bytes, byteLength(r.reply));
+    assert.equal(r.decisions[2].decision, part97Decision(r.reply, "K1ABC").decision === "allow" ? "allow" : r.decisions[2].decision);
+  }), { numRuns: 200 });
+});

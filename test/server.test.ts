@@ -171,3 +171,13 @@ test("the API reports adaption:'capped' with the model-free reply once the per-I
     assert.equal("adaption" in plain, false);
   } finally { s.close(); }
 });
+
+test("/api/key returns ordered decisions and keeps the old fields", async () => {
+  const j = await (await post(base, "WX:9703")).json();
+  assert.equal(j.status, "ok");
+  assert.ok(typeof j.reply === "string" && typeof j.ghost === "boolean" && j.budget === budgetFor());
+  assert.deepEqual(j.decisions.map((d: { check: string }) => d.check), ["template", "budget", "part97"]);
+  assert.equal(j.decisions[0].decision, "block");
+  assert.equal(j.decisions[1].bytes, byteLength(j.reply));
+  assert.equal(j.decisions[1].decision, "allow");
+});

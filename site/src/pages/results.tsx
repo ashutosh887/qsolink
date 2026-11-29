@@ -88,7 +88,7 @@ export function ResultsPage() {
           </tbody>
         </table>
         <p className="mt-6 max-w-3xl text-[16px] leading-relaxed text-muted-foreground">
-          Measured at the gateway with no link, the first reply to each of the 30 malformed lines named a line that parses. For 10 of them that line was the operator's own line, repaired.
+          Measured at the gateway with no link, the first reply to each of the 30 malformed lines named a line that parses. For 14 of them that line was the operator's own line, repaired.
         </p>
       </Section>
 

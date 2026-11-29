@@ -1,19 +1,21 @@
-// The gateway console: keys one line to /api/key, crawls it and the reply at 300 baud, plays opt-in modem tones and shows the ghost's next line. The demo variant adds a status strip, grouped examples, console commands and full screen.
+// The gateway console: keys one line to /api/key, crawls it and the reply at 300 baud, plays one opt-in Bell 103 burst per reply and shows the ghost's next line. The demo variant adds a status strip, grouped examples, console commands and full screen.
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { CornerDownLeft, Maximize2, Minimize2, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { GhostMark } from "@/components/ghost-mark";
+import { ConsoleChecks } from "@/components/console-checks";
 import { ConsoleChips } from "@/components/console-chips";
 import { ConsoleStatus, type LinkState } from "@/components/console-status";
 import { trapTab, useImmersive } from "@/components/console-immersive";
 import { useMedia } from "@/hooks/use-media";
+import { play, type Playback } from "@/lib/bell103";
 import { cn } from "@/lib/utils";
-import { CPS, DEFAULT_BUDGET, DISASTER_DAY, EXAMPLES, FIRST_LINE, GREETING, HELP_LINES, HFASK_EXAMPLE, LINK_QUIPS, REPLAY, historyLines, keyLine, localCommand, quipFor } from "@/lib/console";
+import { CPS, DEFAULT_BUDGET, airSeconds, DISASTER_DAY, EXAMPLES, FIRST_LINE, GREETING, HELP_LINES, HFASK_EXAMPLE, LINK_QUIPS, REPLAY, type Decision, historyLines, keyLine, localCommand, quipFor } from "@/lib/console";
 
 type LineKind = "tx" | "unsent" | "rx" | "rx-err" | "why" | "cmd" | "local";
-interface LogLine { id: number; kind: LineKind; text: string }
+interface LogLine { id: number; kind: LineKind; text: string; checks?: Decision[] }
 type Tone = "idle" | "live" | "good" | "warn" | "bad";
 interface Guide { quip: string; line: string | null; scared: number }
 
@@ -58,6 +60,7 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
   const [airMs, setAirMs] = useState(0);
   const [announce, setAnnounce] = useState("");
   const [tones, setTones] = useState(false);
+  const [fullSound, setFullSound] = useState(false); // false: a short burst of each reply; true: the whole reply
   const [consentOpen, setConsentOpen] = useState(false);
   const [link, setLink] = useState<LinkState>("idle");
   const [callsign, setCallsign] = useState<string | null>(null);
@@ -76,7 +79,9 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
   const filledRef = useRef<string | null>(null);
   const busyRef = useRef(false);
   const tonesRef = useRef(false); // sound is opt-in: nothing plays until the operator turns tones on
+  const fullSoundRef = useRef(false);
   const ctxRef = useRef<AudioContext | null>(null);
+  const playRef = useRef<Playback | null>(null);
   const idRef = useRef(1);
   const rootRef = useRef<HTMLDivElement>(null);
   const replayRef = useRef(0); // id of the running replay; 0 when none, so any interaction ends it by zeroing this
@@ -98,36 +103,41 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
     if (el) el.scrollTop = el.scrollHeight;
   }, [lines, full]);
 
-  // Two-tone FSK, Bell 103 originate pair. The context is created on a user gesture, only after consent.
+  // The context is created on a user gesture, only after the operator turned Sound on.
   const audio = useCallback((): AudioContext | null => {
     if (!tonesRef.current) return null;
     ctxRef.current ??= new AudioContext();
     if (ctxRef.current.state === "suspended") void ctxRef.current.resume();
     return ctxRef.current;
   }, []);
-  const tone = useCallback((ch: string) => {
+  const stopSound = useCallback(() => {
+    playRef.current?.stop();
+    playRef.current = null;
+  }, []);
+  // One Bell 103 answer-pair burst for a reply. Does nothing while Sound is off.
+  const sound = useCallback((reply: string) => {
     const c = audio();
-    if (!c) return;
-    const o = c.createOscillator();
-    const g = c.createGain();
-    o.type = "sine";
-    o.frequency.value = ch.charCodeAt(0) & 1 ? 1270 : 1070; // mark / space
-    g.gain.value = 0.04;
-    o.connect(g).connect(c.destination);
-    o.start();
-    o.stop(c.currentTime + (1 / CPS) * 0.9);
-  }, [audio]);
+    if (!c || !reply) return;
+    stopSound();
+    playRef.current = play(c, reply, { pair: "answer", short: !fullSoundRef.current });
+  }, [audio, stopSound]);
+  useEffect(() => () => {
+    playRef.current?.stop();
+    void ctxRef.current?.close();
+    ctxRef.current = null;
+  }, []);
 
   const addLine = (kind: LineKind, text: string): number => {
     const id = idRef.current++;
     setLines((ls) => [...ls, { id, kind, text }]);
     return id;
   };
+  const addChecks = (checks: Decision[]) => setLines((ls) => [...ls, { id: idRef.current++, kind: "why", text: "", checks }]);
   const patchLine = (id: number, patch: Partial<LogLine>) =>
     setLines((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
 
-  // Types text onto the log at 30 characters a second, keying a tone per character unless the line was never sent.
-  const crawl = async (id: number, text: string, opts: { quiet?: boolean; live?: () => boolean; onBytes?: (n: number) => void } = {}) => {
+  // Types text onto the log at the link rate (CPS characters a second).
+  const crawl = async (id: number, text: string, opts: { live?: () => boolean; onBytes?: (n: number) => void } = {}) => {
     if (reduced) { patchLine(id, { text }); return; }
     let shown = "";
     let n = 0;
@@ -135,7 +145,6 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
       if (opts.live && !opts.live()) return;
       shown += ch;
       patchLine(id, { text: shown });
-      if (!opts.quiet) tone(ch);
       n += utf8.encode(ch).length;
       opts.onBytes?.(n);
       await sleep(1000 / CPS);
@@ -196,7 +205,7 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
     const type = async (offset: number, kind: LineKind, text: string, onBytes?: (n: number) => void) => {
       const id = rows + offset;
       setLines((ls) => [...ls, { id, kind, text: "" }]);
-      await crawl(id, text, { quiet: true, live, onBytes });
+      await crawl(id, text, { live, onBytes });
     };
     setState({ text: "Recorded replay", tone: "live" });
     await sleep(500);
@@ -244,6 +253,7 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
     setValue("");
     recallRef.current = -1;
     if (cmd === "clear") {
+      stopSound();
       setLines([]);
       setAnnounce("Log cleared.");
       return;
@@ -259,6 +269,7 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
     const line = raw.trim();
     if (!line || busyRef.current) return;
     stopReplay();
+    stopSound();
     const cmd = localCommand(line);
     if (cmd) return runLocal(cmd, line);
     sentRef.current = [...sentRef.current.filter((l) => l !== line), line].slice(-HISTORY_MAX);
@@ -282,7 +293,7 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
       lastRef.current = "fail";
       setLink(outcome.kind === "offline" ? "drop" : "idle");
       patchLine(tx, { kind: "unsent" });
-      await crawl(tx, line, { quiet: true });
+      await crawl(tx, line);
       if (outcome.kind === "limited") {
         setState({ text: "Refused", tone: "bad" });
         showGhost(`Not sent. ${outcome.error ?? "The gateway is taking no more lines this minute."}`, line, LINK_QUIPS.limited);
@@ -335,8 +346,10 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
     if (data.callsign) setCallsign(data.callsign);
     if (data.reply) {
       const rx = addLine(data.ghost ? "rx-err" : "rx", "");
+      sound(data.reply);
       await crawl(rx, data.reply, { onBytes: setBytes });
     }
+    if (data.decisions.length) addChecks(data.decisions);
     setAirMs(data.up.ms + data.down.ms);
     setBytes(data.down.bytes);
     setSettledBytes(data.down.bytes);
@@ -468,13 +481,18 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
 
   // Sound is opt-in: turning tones on asks first, turning them off does not.
   const onSoundClick = () => {
-    if (tonesRef.current) { tonesRef.current = false; setTones(false); return; }
+    if (tonesRef.current) { tonesRef.current = false; setTones(false); stopSound(); return; }
     setConsentOpen(true);
   };
   const confirmTones = () => {
     tonesRef.current = true;
     setTones(true);
     audio();
+  };
+
+  const toggleFullSound = () => {
+    fullSoundRef.current = !fullSoundRef.current;
+    setFullSound(fullSoundRef.current);
   };
 
   const ratio = Math.min(1, bytes / budget);
@@ -517,6 +535,11 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
                 {full ? <>Exit<span className="hidden text-term-dim sm:inline"> (Esc)</span></> : "Full screen"}
               </button>
             )}
+            {tones && (
+              <button type="button" onClick={toggleFullSound} aria-pressed={fullSound} title="Off: a short burst of each reply. On: the whole reply, up to 8.5 s at 256 bytes." className={cn(BTN, fullSound && "border-term-dim/50 text-term-ink")}>
+                Full reply
+              </button>
+            )}
             <button
               ref={muteRef}
               type="button"
@@ -553,7 +576,9 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
             full ? "min-h-0 flex-1" : demo ? "h-[260px] sm:h-[320px]" : "h-[200px] sm:h-[220px]",
           )}
         >
-          {lines.map((l) => (
+          {lines.map((l) => l.checks ? (
+            <ConsoleChecks key={l.id} id={l.id} decisions={l.checks} wide={wide} />
+          ) : (
             <p key={l.id} className={cn("m-0 whitespace-pre-wrap", LINE_STYLE[l.kind])}>{l.text}</p>
           ))}
         </div>
@@ -616,7 +641,7 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
 
         {inputBytes > budget && (
           <p id="line-hint" className="mx-4 mt-2 mb-0 text-xs text-term-warn">
-            This line is {inputBytes} bytes. Long lines take {(inputBytes / CPS).toFixed(0)} s on air and fade more often. Shorten it if you can.
+            This line is {inputBytes} bytes. Long lines take {airSeconds(inputBytes).toFixed(0)} s on air and fade more often. Shorten it if you can.
           </p>
         )}
         {inputBytes <= budget && <p id="line-hint" className="sr-only">One line, up to 300 characters.</p>}
@@ -662,7 +687,7 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
                     aria-label={`${ex.line}. ${ex.what}`}
                     className={cn(
                       "inline-flex h-8 items-center gap-2 rounded-full border bg-card px-3.5 font-mono text-[12.5px] text-foreground shadow-xs transition-colors hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
-                      typo && "border-dashed border-amber-400/80 bg-amber-50/60 hover:bg-amber-50",
+                      typo && "border-dashed border-amber-400/80 bg-amber-50/60 hover:bg-amber-50 dark:bg-amber-400/10 dark:hover:bg-amber-400/20",
                     )}
                   >
                     {canHover && <kbd className="font-sans text-[11px] text-muted-foreground">{i + 1}</kbd>}
@@ -684,7 +709,7 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
           <DialogHeader>
             <DialogTitle>Turn on modem sound?</DialogTitle>
             <DialogDescription>
-              The page will play 1070 and 1270 Hz tones while a line goes up and the reply comes back. Keep the volume low. You can turn it off at any time.
+              The page will play one Bell 103 modem burst (2025 and 2225 Hz) when a reply arrives. It is short by default; Full reply plays the whole reply. Keep the volume low. Nothing plays until you turn this on, and you can turn it off at any time.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

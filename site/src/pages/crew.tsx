@@ -1,7 +1,7 @@
 // Crew: the Kiro Crew app in crew/ that polls the gateway's mailbox, shows the traffic and reports when the gateway is down.
 import { Section } from "@/components/chapter";
 import { Code } from "@/components/code-block";
-import { CrewFlow } from "@/components/crew-flow";
+import { CrewFlow, NetLogFlow } from "@/components/crew-flow";
 import { Ext } from "@/components/ext";
 import { PageHead, BLOB, TREE } from "@/components/layout";
 
@@ -17,13 +17,28 @@ const CRONS = `"crons": [
     "script": "scripts/poll.py:run"
   },
   {
+    "name": "net-log",
+    "every": 3600,
+    "timeout": 50,
+    "timeout_secs": 60,
+    "script": "scripts/net-log.py:run"
+  },
+  {
     "name": "keeper-check",
     "every": 3600,
     "agent": "gateway-keeper",
-    "message": "Read ~/.kiro/crew/apps/qsolink-crew/data/status.json (under $KIROCREW_HOME/apps/qsolink-crew/data/ if the gateway uses a custom data home). Your working folder is empty, so use that full path. If ok is true and the file is under 10 minutes old, reply with one line. Otherwise say which URL failed and why, and name the one command the owner should run.",
+    "message": "Read ~/.kiro/crew/apps/qsolink-crew/data/status.json and data/net-log.txt (under $KIROCREW_HOME/apps/qsolink-crew/data/ if the gateway uses a custom data home). Your working folder is empty, so use those full paths. If status.json has ok true and is under 10 minutes old, reply with one line, and add one line quoting the top failure and ghost-line rate from net-log.txt if the file exists. Otherwise say which URL failed and why, and name the one command the owner should run.",
     "persistent_session": false
   }
 ]`;
+
+// Verbatim data/net-log.txt from the 29 November 2026 local run.
+const NETLOG = `QSOLink net log, 2026-11-29T19:24:25.811Z to 2026-11-29T19:24:34.011Z (simulated link, nothing transmitted on air)
+Messages: 7 (WX 6, HFAsk 1)
+Answered 5, ghost lines 2, refused by the poller 0. Ghost-line rate 28.6%.
+Reply bytes: average 99, largest 125, budget 256 per reply. Budget use 38.8%. Over budget: 0.
+Cached weather replies: 5.
+Top failure: NO SOURCE (1).`;
 
 // The notification text from crew/scripts/poll.py, with the values from the run in dashboard-down.png.
 const NOTIFY = "QSOLink gateway is not answering: gateway unreachable: ECONNREFUSED. 1 line(s) wait in data/inbox/. Start it with `npm start` in the qsolink repo.";
@@ -37,12 +52,13 @@ const INSTALL: { step: string; cmd: string }[] = [
 
 // From crew/README.md, Verified: checked on 28 and 29 November 2026 against Kiro Crew 0.13.1.
 const CHECKED = [
-  "The app installed and enabled, and registered both crons, the gateway-keeper agent and the backend. kirocrew cron list shows poll-mailbox every 1m and keeper-check every 1h.",
+  "The app installed and enabled, and registered the crons, the gateway-keeper agent and the backend. kirocrew cron list shows poll-mailbox every 1m and keeper-check every 1h.",
   "A triggered poll answered WX, POS, HFAsk and EMAIL lines, and gave each bad line a ghost line.",
   "With the gateway stopped, the run failed with ECONNREFUSED, the line stayed in the inbox and Crew raised a notification. After a restart the next run answered it.",
+  "The hourly net log ran on 29 November 2026 against a local gateway on a spare port with its NOAA access cut off. Seven lines gave 7 messages (WX 6, HFAsk 1), 5 answered and 2 ghost lines, a ghost-line rate of 28.6%, an average reply of 99 bytes (38.8% of the 256-byte budget), 5 CACHED weather replies and NO SOURCE as the top failure. The next window started where the first ended and counted none of the earlier rows.",
   "The backend returned 401 to an unsigned request and 200 through the Crew proxy.",
   "A keeper-check turn ran on 29 November 2026. The first run could not find the app folder, because the agent starts in an empty folder. After the cron message and agent prompt named the full path, the second run read status.json and replied: \"Gateway is up (http://localhost:8791), the status is 1 minute old, and 0 lines are pending.\"",
-  "31 tests pass in crew/test/. The poller tests use a fake gateway and a fake clock.",
+  "40 tests pass in crew/test/, including a property test that the net-log totals equal the sum of their parts. The poller tests use a fake gateway and a fake clock.",
 ];
 
 function Shot({ src, alt, caption, className }: { src: string; alt: string; caption: string; className?: string }) {
@@ -95,7 +111,16 @@ export function CrewPage() {
         </div>
       </Section>
 
-      <Section id="h-manifest" title="Two crons in the manifest" lead={<>The poll is a script cron, so it costs no model turn. The hourly check is an agent cron. Both come from <Ext href={`${BLOB}/crew/app.json`}>crew/app.json</Ext>.</>}>
+      <Section id="h-netlog" title="An hourly net log" lead="Radio nets keep a log of who sent what. The net-log cron does the same for the gateway. Code does all the counting. The keeper agent only reports the result.">
+        <NetLogFlow />
+        <div className="mt-8 max-w-3xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
+          <p>Once an hour <code className="font-mono text-[0.9em] text-foreground">scripts/net-log.py</code> counts the rows of <code className="font-mono text-[0.9em] text-foreground">data/traffic.jsonl</code> written since the last entry. It reads <code className="font-mono text-[0.9em] text-foreground">data/outbox/</code> for the reason behind each ghost line and for weather replies marked CACHED. Each entry covers its own window, so a row is counted once. An hour with no traffic writes nothing.</p>
+          <p>The entry counts messages per template, ghost lines and the ghost-line rate, reply bytes against the byte budget, cached weather replies and the top failure. The Crew page shows the latest entry. The keeper agent quotes <code className="font-mono text-[0.9em] text-foreground">data/net-log.txt</code> in its hourly reply and never recomputes a number.</p>
+        </div>
+        <Code label="data/net-log.txt, from a local run (simulated link)" className="mt-6 max-w-3xl">{NETLOG}</Code>
+      </Section>
+
+      <Section id="h-manifest" title="Three crons in the manifest" lead={<>The poll and the net log are script crons, so they cost no model turn. The hourly check is an agent cron. All three come from <Ext href={`${BLOB}/crew/app.json`}>crew/app.json</Ext>.</>}>
         <Code label="crew/app.json" className="max-w-3xl">{CRONS}</Code>
       </Section>
 

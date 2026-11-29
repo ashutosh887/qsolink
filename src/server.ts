@@ -3,10 +3,11 @@ import { createServer as httpServer, type IncomingMessage, type Server, type Ser
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { handle, type Agent } from "./gateway.ts";
+import { handleDetailed, type Agent } from "./gateway.ts";
 import { directAgentWith, kiroAgent } from "./agents.ts";
 import { adaptionFromEnv, limitAdaption, quotaFromEnv, type Adaption, type Quota } from "./adaption.ts";
-import { ThrottledLink } from "./transport.ts";
+import { ThrottledLink, createRadio } from "./transport.ts";
+import type { KissTransport } from "./kiss.ts";
 import { budgetFor, byteLength } from "./budget.ts";
 import { stationCallsign } from "./part97.ts";
 
@@ -34,6 +35,7 @@ interface ServerOptions {
   dropRate?: number;
   fadeRate?: number;
   webDir?: string; // static files to serve; defaults to the built site
+  radio?: KissTransport | null; // KISS transport for replies; defaults to createRadio() (QSOLINK_TRANSPORT=kiss, never on Vercel)
 }
 
 interface TimelineEvent { t: number; event: string; bytes?: number }
@@ -77,6 +79,19 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
   const dropRate = opts.dropRate ?? envRate("QSOLINK_DROP_RATE", 0.05);
   const fadeRate = opts.fadeRate ?? envRate("QSOLINK_FADE_RATE", 0.08);
   const hits = new Map<string, number[]>();
+  const radio = opts.radio === undefined ? createRadio() : opts.radio; // throws without a licensed callsign: the server refuses to start
+
+  // Sends the signed reply out the radio too. A failure is reported in the response and never changes the reply.
+  async function transmit(reply: string): Promise<"sent" | "failed" | null> {
+    if (!radio) return null;
+    try {
+      await radio.send(reply);
+      return "sent";
+    } catch (e) {
+      console.error(`radio: not sent: ${(e as Error).message}`);
+      return "failed";
+    }
+  }
   const WEB = resolve(opts.webDir ?? SITE);
 
   function limited(ip: string): boolean {
@@ -129,8 +144,10 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
         timeline.push({ t: up.ms, event: "tx-end" });
         const guard = adaption ? limitAdaption(adaption, quota, ip) : null;
         const agent = sharedAgent ?? directAgentWith(guard?.adaption ?? null);
-        const reply = await handle(line, { agent, callsign, adaption: guard?.adaption ?? null });
+        const { reply, decisions } = await handleDetailed(line, { agent, callsign, adaption: guard?.adaption ?? null });
         const use = guard?.use() ?? null;
+        const onAir = await transmit(reply);
+        const radioField = onAir ? { radio: onAir } : {};
         timeline.push({ t: up.ms, event: "gateway-reply", bytes: byteLength(reply) });
         const down = await link.send(reply);
         const ghost = reply.startsWith("ERR:");
@@ -143,7 +160,8 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
             up: { ms: up.ms, bytes: upBytes },
             // A lost ghost reply still names the corrected line, not the operator's own malformed one.
             reply: part, down: { ms: down.ms, bytes: byteLength(part) }, ghost: true,
-            nextLine: (ghost && nextLineFrom(reply, callsign)) || line, timeline,
+            nextLine: (ghost && nextLineFrom(reply, callsign)) || line, timeline, decisions,
+            ...radioField,
             ...(use ? { adaption: use } : {}),
           });
         }
@@ -153,7 +171,8 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
           up: { ms: up.ms, bytes: upBytes },
           reply, down: { ms: down.ms, bytes: byteLength(reply) }, ghost,
           nextLine: ghost ? nextLineFrom(reply, callsign) : null,
-          budget: budgetFor(), callsign, timeline,
+          budget: budgetFor(), callsign, timeline, decisions,
+          ...radioField,
           ...(use ? { adaption: use } : {}),
         });
       }

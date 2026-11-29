@@ -35,6 +35,12 @@ export const CHIP_GROUPS: readonly ChipGroup[] = [
   { id: "email", label: "Email", chips: [
     { line: "EMAIL:ops@example.org:SHELTER:12 BEDS FREE", what: "A short email, acknowledged only on this site" },
   ] },
+  { id: "radiogram", label: "Radiogram", chips: [
+    { line: "MSG:N4HUR:SHELTER FULL 40 PPL PRI:EMERGENCY FMT:ICS213", what: "An emergency message in the ICS-213 layout" },
+    { line: "MSG:W1AW:ALL SAFE PRI:WELFARE", what: "A welfare message, so family can hear you are safe" },
+    { line: "EMAIL:a@b.org:NEED WATER:50 CASES PRI:PRIORITY FMT:ICS213", what: "A priority email in the ICS-213 layout, acknowledged only on this site" },
+    { line: "MSG:N4HUR:BRIDGE OUT PRI:URGENT", what: "On purpose: URGENT is not a precedence, so the ghost names the fix" },
+  ] },
   { id: "lang", label: "Language", chips: [
     { line: "WX:97035 LANG:TL", what: "Weather, reply asked in Tagalog" },
     { line: "WX:10001 LANG:ES", what: "Weather, reply asked in Spanish" },
@@ -55,7 +61,11 @@ export const CHIP_GROUPS: readonly ChipGroup[] = [
 
 export const HFASK_EXAMPLE = "HFAsk:EVAC ROUTE ZONE 12";
 export const FIRST_LINE = "WX:97035";
-export const CPS = 30; // 300 baud, 10 bits per character
+// The demo link. Mirrors src/budget.ts (hf300 baud, 10 bits per byte); test/console-chips.test.ts checks they agree.
+export const LINK_BAUD = 300;
+export const LINK_BITS_PER_BYTE = 10;
+export const CPS = LINK_BAUD / LINK_BITS_PER_BYTE; // bytes per second on the link, also the log's crawl rate
+export const airSeconds = (bytes: number): number => (bytes * LINK_BITS_PER_BYTE) / LINK_BAUD;
 export const DEFAULT_BUDGET = 256;
 export const GREETING = "The internet is out and the band is open. Start with the weather.";
 
@@ -90,6 +100,35 @@ export function quipFor(reply: string): string {
   return hit ? hit[1] : "That did not work. Try one of the lines below.";
 }
 
+// One check the gateway ran on the line or its reply, in the order they ran. Older servers send none.
+export interface Decision { check: string; decision: "allow" | "block"; reason: string; bytes: number | null; budget: number | null }
+
+// The text of one check row, such as "budget 102/256 ok" or "part97 blocked: NO BUSINESS TRAFFIC".
+export function checkText(d: Decision): string {
+  const detail = d.bytes !== null && d.budget !== null ? `${d.bytes}/${d.budget}` : d.reason;
+  return d.decision === "allow" ? `${d.check} ${detail} ok` : `${d.check} blocked: ${d.reason}`;
+}
+
+// The collapsed heading: how many checks passed, or which ones blocked.
+export function checksSummary(ds: readonly Decision[]): string {
+  const blocked = ds.filter((d) => d.decision === "block");
+  return blocked.length ? `Checks: ${blocked.map((d) => d.check).join(", ")} blocked` : `Checks: ${ds.length} of ${ds.length} ok`;
+}
+
+function parseDecisions(x: unknown): Decision[] {
+  if (!Array.isArray(x)) return [];
+  const out: Decision[] = [];
+  for (const d of x) {
+    if (!isRecord(d) || typeof d.check !== "string" || typeof d.reason !== "string") continue;
+    if (d.decision !== "allow" && d.decision !== "block") continue;
+    out.push({
+      check: d.check, decision: d.decision, reason: d.reason,
+      bytes: typeof d.bytes === "number" ? d.bytes : null, budget: typeof d.budget === "number" ? d.budget : null,
+    });
+  }
+  return out;
+}
+
 export type LinkStatus = "ok" | "lost-up" | "cut-up" | "lost-down";
 interface Leg { ms: number; bytes: number }
 export interface KeyResult {
@@ -102,6 +141,7 @@ export interface KeyResult {
   budget: number | null;
   callsign: string | null;
   adaption: "used" | "capped" | null;
+  decisions: Decision[];
 }
 
 // What came back from one POST, before any of it is shown.
@@ -128,6 +168,7 @@ function parseResult(x: unknown): KeyResult | null {
     budget: typeof x.budget === "number" ? x.budget : null,
     callsign: typeof x.callsign === "string" ? x.callsign : null,
     adaption: x.adaption === "used" || x.adaption === "capped" ? x.adaption : null,
+    decisions: parseDecisions(x.decisions),
   };
 }
 
@@ -181,11 +222,14 @@ export const HELP_LINES: readonly string[] = [
   "   MSG:N4HUR:BRIDGE OUT ON ROUTE 9",
   "EMAIL:<TO>:<SUBJECT>:<BODY>",
   "   EMAIL:ops@example.org:SHELTER:12 BEDS FREE",
+  "Add PRI:<EMERGENCY|PRIORITY|WELFARE|ROUTINE> and FMT:ICS213 at the end of a MSG or EMAIL line to mark it as a radiogram.",
+  "   MSG:N4HUR:SHELTER FULL 40 PPL PRI:EMERGENCY FMT:ICS213",
   `Add LANG:<code> after a line to ask for a reply in ${LANG_CODES.join(", ")}.`,
   "   WX:97035 LANG:TL",
   "LANG replies use a model step, capped per visitor and per hour. When the cap is spent the reply stays plain English.",
   "Anything else gets a ghost line that names the line to key next. Tab accepts it.",
   "Commands that stay in the browser: HELP, CLEAR, HISTORY. Up and Down recall earlier lines.",
+  "Sound is off until you turn it on. Then each reply plays one Bell 103 burst; choose Full reply to hear all of it.",
 ];
 
 export function historyLines(sent: readonly string[]): string[] {

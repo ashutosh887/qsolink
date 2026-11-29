@@ -6,12 +6,12 @@ The radio link is simulated, and nothing transmits on air. The public demo answe
 
 ## Pages
 
-- [Home](https://qsolink.vercel.app/): what QSOLink is, the Hurricane Helene outage numbers, a disaster-day walkthrough from outage to signed reply, who it is for, and how Kiro hooks check each reply
+- [Home](https://qsolink.vercel.app/): what QSOLink is, the Hurricane Helene outage numbers, a disaster-day walkthrough from outage to signed reply, who it is for, and a recorded hook log from the red-team run
 - [Demo](https://qsolink.vercel.app/demo): key a line in the browser and watch the reply come back at 300 baud over a simulated link
 - [How it works](https://qsolink.vercel.app/how): the five templates, ghost lines, a replay of the hooks blocking a red-team reply, the squeeze step and the Part 97 rules
 - [Results](https://qsolink.vercel.app/results): 200 requests, 30 malformed on purpose, 5 runs, with each measure against the raw-answer baseline
 - [Kiro](https://qsolink.vercel.app/kiro): the spec, hooks, steering, MCP servers, skill and power, and the headless kiro-cli agent that answers each line
-- [Crew](https://qsolink.vercel.app/crew): the Kiro Crew app that polls the gateway mailbox every minute, shows traffic on a dashboard and notifies the owner when the gateway is down
+- [Crew](https://qsolink.vercel.app/crew): the Kiro Crew app that polls the gateway mailbox every minute, writes an hourly net log, shows traffic on a dashboard and notifies the owner when the gateway is down
 
 ## Full text
 
@@ -27,6 +27,8 @@ The radio link is simulated, and nothing transmits on air. The public demo answe
 
 A bad line returns a ghost line that names the exact line to key next.
 
+MSG and EMAIL lines accept two modifiers at the end: PRI:EMERGENCY, PRI:PRIORITY, PRI:WELFARE or PRI:ROUTINE (ARRL radiogram precedences), and FMT:ICS213 (ICS-213 General Message fields in one line). They are modifiers, not a sixth template.
+
 ## Links
 
 - [Source code](https://github.com/ashutosh887/qsolink): MIT licence
@@ -34,19 +36,24 @@ A bad line returns a ghost line that names the exact line to key next.
 - [Proof results](https://github.com/ashutosh887/qsolink/blob/main/proof/results.md): 98.8% of requests answered within 3 round trips, against 67.6% for the raw answer
 - [Recorded Kiro runs](https://github.com/ashutosh887/qsolink/blob/main/docs/live-runs.md)
 - [Kiro Crew app source](https://github.com/ashutosh887/qsolink/tree/main/crew)
+- [NOAA outage replay](https://github.com/ashutosh887/qsolink/blob/main/docs/outage-replay.md): 34 of 34 ZIPs answered from the cache with NOAA stubbed as unreachable
+- [KISS transport](https://github.com/ashutosh887/qsolink/blob/main/docs/kiss-transport.md): optional and off by default, not tested against a real TNC
 - [Compression dictionary](https://github.com/ashutosh887/qsolink/tree/main/dict): published so anyone can expand a reply (47 CFR 97.309(a)(4))
 
 ## Demo console
 
 - Example chips in groups: Weather, Position, Ask, Message, Email, Language, Mistakes to try
-- Status strip: band, mode, baud, byte budget, link state, callsign, airtime
+- Status strip: band, mode, baud, byte budget, link state, callsign, airtime (bytes x 10 bits over the baud rate)
+- Checks under each reply: the template, budget and Part 97 decisions the gateway made, from the decisions array in the POST /api/key response
+- Disaster day: five scripted lines (WX, HFAsk, MSG, POS and a mistake) keyed to the live gateway
+- Sound, off by default: one Bell 103 style FSK burst (2025 and 2225 Hz) per reply, after a confirm dialog
 - Tab accepts the corrected line from a ghost reply; Up and Down recall earlier lines
 - Local commands in the browser: HELP, CLEAR, HISTORY
 - Full screen mode; dark and light theme toggle
 
 ## Optional model steps
 
-On under caps on the public site. The squeeze step uses glm-5.3-flash with up to three passes (12 of 12 live attempts fit on 29 Nov 2026). A public server can cap model steps per IP and per hour (QSOLINK_ADAPTION_PER_IP_HOUR, default 3; QSOLINK_ADAPTION_GLOBAL_HOUR, default 30; QSOLINK_ADAPTION_DAILY, default 100; counted per server instance). A Gemma 4 31B LoRA for the squeeze step has a 10,500-row dataset and a started training run. There is no trained adapter yet.
+Model steps are on for the public site, under caps. The squeeze step uses glm-5.3-flash with up to three passes (12 of 12 live attempts fit on 29 Nov 2026). A public server can cap model steps per IP and per hour (QSOLINK_ADAPTION_PER_IP_HOUR, default 3; QSOLINK_ADAPTION_GLOBAL_HOUR, default 30; QSOLINK_ADAPTION_DAILY, default 100; counted per server instance). A Gemma 4 31B LoRA for the squeeze step has a 10,500-row dataset and a training run that had completed 1 of 2 iterations at the last check on 29 Nov 2026 (platform best win rate 0.6684, no download). There is no trained adapter yet.
 
 ## Facts
 

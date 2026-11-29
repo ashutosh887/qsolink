@@ -21,7 +21,7 @@ export function Squeeze() {
       <div className="mt-8 grid items-stretch gap-3 sm:mt-10 md:grid-cols-2 md:gap-5">
         <Pane title="Cut at the budget" bytes={256}>
           {CUT_HEAD}
-          <mark className="rounded-sm bg-destructive/15 px-1 font-semibold text-destructive">…TX CUT</mark> N0CALL
+          <mark className="rounded-sm bg-destructive/15 px-1 font-semibold text-red-700 dark:text-destructive">…TX CUT</mark> N0CALL
         </Pane>
         <Pane title="Squeezed to fit" bytes={245} good>
           {SQUEEZED}

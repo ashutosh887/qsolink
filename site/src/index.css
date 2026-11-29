@@ -120,6 +120,12 @@
   /* Tailwind v4 resets buttons to the default cursor. */
   button:not(:disabled), [role="button"]:not([aria-disabled="true"]), summary, select { cursor: pointer; }
   button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+  /* Touch targets: at least 44px tall on phones and coarse pointers. */
+  @media (max-width: 767px), (pointer: coarse) {
+    button, [role="button"], select, summary, input:not([type="checkbox"]):not([type="radio"]) { min-height: 44px; }
+    button:not(.size-11) { min-width: 44px; }
+    footer li a { display: inline-block; padding-block: 0.8rem; }
+  }
   body { @apply bg-background text-foreground font-sans antialiased; font-feature-settings: "cv11", "ss01"; }
   ::selection { background: oklch(0.88 0.07 295); color: oklch(0.2 0.02 295); }
   @media (prefers-reduced-motion: reduce) {
