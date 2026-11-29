@@ -7,7 +7,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { GhostMark } from "@/components/ghost-mark";
 import { useMedia } from "@/hooks/use-media";
 import { cn } from "@/lib/utils";
-import { CPS, DEFAULT_BUDGET, EXAMPLES, FIRST_LINE, GREETING, HFASK_EXAMPLE, LINK_QUIPS, keyLine, quipFor } from "@/lib/console";
+import { CPS, DEFAULT_BUDGET, EXAMPLES, FIRST_LINE, GREETING, HFASK_EXAMPLE, LINK_QUIPS, REPLAY, keyLine, quipFor } from "@/lib/console";
 
 type LineKind = "tx" | "unsent" | "rx" | "rx-err" | "why";
 interface LogLine { id: number; kind: LineKind; text: string }
@@ -15,6 +15,7 @@ type Tone = "idle" | "live" | "good" | "warn" | "bad";
 interface Guide { quip: string; line: string | null; scared: number }
 
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const IDLE_LINES: LogLine[] = [{ id: 0, kind: "why", text: "Standing by on 7.070 MHz. Nothing keyed yet." }];
 const utf8 = new TextEncoder();
 export const LINE_INPUT_ID = "line";
 
@@ -38,7 +39,7 @@ export function Console() {
   const canHover = useMedia("(hover: hover)");
   const wide = useMedia("(min-width: 640px)");
 
-  const [lines, setLines] = useState<LogLine[]>([{ id: 0, kind: "why", text: "Standing by on 7.070 MHz. Nothing keyed yet." }]);
+  const [lines, setLines] = useState<LogLine[]>(IDLE_LINES);
   const [state, setState] = useState<{ text: string; tone: Tone }>({ text: "Standing by", tone: "idle" });
   const [guide, setGuide] = useState<Guide | null>({ quip: GREETING, line: FIRST_LINE, scared: 0 });
   const [value, setValue] = useState("");
@@ -60,6 +61,10 @@ export function Console() {
   const tonesRef = useRef(false); // sound is opt-in: nothing plays until the operator turns tones on
   const ctxRef = useRef<AudioContext | null>(null);
   const idRef = useRef(1);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const replayRef = useRef(0); // id of the running replay; 0 when none, so any interaction ends it by zeroing this
+  const replayedRef = useRef(false);
+  const [replaying, setReplaying] = useState(false);
 
   useEffect(() => {
     const el = screenRef.current;
@@ -95,11 +100,12 @@ export function Console() {
     setLines((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
 
   // Types text onto the log at 30 characters a second, keying a tone per character unless the line was never sent.
-  const crawl = async (id: number, text: string, opts: { quiet?: boolean; onBytes?: (n: number) => void } = {}) => {
+  const crawl = async (id: number, text: string, opts: { quiet?: boolean; live?: () => boolean; onBytes?: (n: number) => void } = {}) => {
     if (reduced) { patchLine(id, { text }); return; }
     let shown = "";
     let n = 0;
     for (const ch of text) {
+      if (opts.live && !opts.live()) return;
       shown += ch;
       patchLine(id, { text: shown });
       if (!opts.quiet) tone(ch);
@@ -118,6 +124,88 @@ export function Console() {
     setAnnounce([why, quip, line ? `Next line to key: ${line}` : ""].filter(Boolean).join(" "));
   };
 
+  // Any interaction ends a running replay at once and puts the console back to its first state.
+  const stopReplay = () => {
+    replayedRef.current = true;
+    if (!replayRef.current) return;
+    replayRef.current = 0;
+    setReplaying(false);
+    setLines(IDLE_LINES);
+    setState({ text: "Standing by", tone: "idle" });
+    setGuide({ quip: GREETING, line: FIRST_LINE, scared: 0 });
+    nextRef.current = FIRST_LINE;
+    setBytes(0);
+    setSettledBytes(0);
+    setAirMs(0);
+    setAnnounce("");
+  };
+
+  // A recorded exchange played from a local script: no network, no sound. It starts once, when the console is in view.
+  const playReplay = async () => {
+    if (replayedRef.current || busyRef.current) return;
+    replayedRef.current = true;
+    const mine = (replayRef.current = Date.now());
+    const live = () => replayRef.current === mine;
+    const rows = idRef.current;
+    idRef.current += 4;
+    setReplaying(true);
+    setGuide(null);
+    nextRef.current = null;
+    const [slip, ghost, fix, ok] = [REPLAY.slip, REPLAY.ghostReply, REPLAY.fixed, REPLAY.okReply];
+    const end = () => {
+      replayRef.current = 0;
+      setReplaying(false);
+      setState({ text: "Standing by", tone: "idle" });
+      setGuide({ quip: GREETING, line: FIRST_LINE, scared: 0 });
+      nextRef.current = FIRST_LINE;
+    };
+    if (reduced) {
+      setLines([{ id: rows, kind: "tx", text: slip }, { id: rows + 1, kind: "rx-err", text: ghost }, { id: rows + 2, kind: "tx", text: fix }, { id: rows + 3, kind: "rx", text: ok }]);
+      setBytes(utf8.encode(ok).length);
+      setSettledBytes(utf8.encode(ok).length);
+      return end();
+    }
+    setLines([]);
+    const type = async (offset: number, kind: LineKind, text: string, onBytes?: (n: number) => void) => {
+      const id = rows + offset;
+      setLines((ls) => [...ls, { id, kind, text: "" }]);
+      await crawl(id, text, { quiet: true, live, onBytes });
+    };
+    setState({ text: "Recorded replay", tone: "live" });
+    await sleep(500);
+    if (!live()) return;
+    await type(0, "tx", slip);
+    await sleep(500);
+    if (!live()) return;
+    setGuide(null);
+    await type(1, "rx-err", ghost, setBytes);
+    if (!live()) return;
+    setGuide({ quip: quipFor(ghost), line: fix, scared: 1 });
+    nextRef.current = fix;
+    await sleep(1400);
+    if (!live()) return;
+    setBytes(0);
+    await type(2, "tx", fix);
+    await sleep(500);
+    if (!live()) return;
+    await type(3, "rx", ok, setBytes);
+    if (!live()) return;
+    setSettledBytes(utf8.encode(ok).length);
+    await sleep(600);
+    if (live()) end();
+  };
+
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => {
+      if (e?.isIntersecting) { io.disconnect(); void playReplay(); }
+    }, { threshold: 0.5 });
+    io.observe(el);
+    return () => io.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const finish = () => {
     busyRef.current = false;
     setBusy(false);
@@ -127,6 +215,7 @@ export function Console() {
   const key = async (raw: string) => {
     const line = raw.trim();
     if (!line || busyRef.current) return;
+    stopReplay();
     busyRef.current = true;
     setBusy(true);
     nextRef.current = null;
@@ -201,6 +290,7 @@ export function Console() {
   };
 
   const fill = (text: string) => {
+    stopReplay();
     setValue(text);
     inputRef.current?.focus({ preventScroll: true });
   };
@@ -240,7 +330,7 @@ export function Console() {
   const ready = value.trim().length > 0 && !busy;
 
   return (
-    <div className="mx-auto w-full max-w-[880px]">
+    <div ref={rootRef} className="mx-auto w-full max-w-[880px]">
       <div className="overflow-hidden rounded-2xl bg-term text-term-ink shadow-[0_0_0_1px_oklch(0.2_0.01_160/0.9),0_40px_80px_-32px_oklch(0.2_0.02_160/0.55),0_16px_32px_-16px_oklch(0.2_0.02_160/0.35)]">
         <div className="flex items-center justify-between gap-3 border-b border-term-line px-4 py-3 text-[13px]">
           <p className="flex min-w-0 items-center gap-2.5 font-medium">
@@ -249,7 +339,7 @@ export function Console() {
           </p>
           <div className="flex items-center gap-3 font-mono text-xs text-term-dim sm:gap-4">
             <span className="hidden sm:inline">7.070 MHz</span>
-            <span>300 baud</span>
+            <span className="hidden min-[420px]:inline">300 baud</span>
             <button
               ref={muteRef}
               type="button"
@@ -270,7 +360,7 @@ export function Console() {
           ref={screenRef}
           role="log"
           aria-live="off"
-          aria-label="Link log"
+          aria-label={replaying ? "Link log, a recorded replay" : "Link log"}
           tabIndex={0}
           className="h-[200px] overflow-y-auto px-5 py-4 font-mono text-[13.5px] leading-[1.7] break-words focus-visible:ring-2 focus-visible:ring-term-ghost/40 focus-visible:outline-none focus-visible:ring-inset sm:h-[220px] sm:text-sm"
         >
@@ -292,8 +382,7 @@ export function Console() {
               <button
                 type="button"
                 onClick={() => { audio(); if (nextRef.current) fill(nextRef.current); }}
-                title={`Load ${guide.line} into the line`}
-                className="w-full truncate rounded-md bg-term-ghost px-2.5 py-2 text-left sm:w-auto sm:max-w-[48%] sm:shrink-0 sm:py-1.5 font-mono text-[12.5px] font-semibold text-term transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-term-ghost/60 focus-visible:ring-offset-2 focus-visible:ring-offset-term focus-visible:outline-none"
+                className="w-full rounded-md bg-term-ghost px-2.5 py-2 text-left [overflow-wrap:anywhere] sm:w-auto sm:max-w-[48%] sm:shrink-0 sm:py-1.5 font-mono text-[12.5px] font-semibold text-term transition-[filter] hover:brightness-110 focus-visible:ring-2 focus-visible:ring-term-ghost/60 focus-visible:ring-offset-2 focus-visible:ring-offset-term focus-visible:outline-none"
               >
                 Use {guide.line}
               </button>
@@ -301,14 +390,15 @@ export function Console() {
           </div>
         )}
 
-        <form onSubmit={onSubmit} autoComplete="off" className="mx-3 flex items-center gap-2.5 rounded-xl border border-term-line bg-term-2 py-1.5 pr-1.5 pl-4 transition-colors focus-within:border-term-dim/60">
+        <form onSubmit={onSubmit} autoComplete="off" className="mx-3 flex items-center gap-2.5 rounded-xl border border-term-line bg-term-2 py-1.5 pr-1.5 pl-4 transition-colors focus-within:border-term-ghost focus-within:ring-2 focus-within:ring-term-ghost">
           <label htmlFor={LINE_INPUT_ID} className="sr-only">Line to key</label>
           <span aria-hidden="true" className="font-mono text-term-dim">&gt;</span>
           <input
             id={LINE_INPUT_ID}
             ref={inputRef}
             value={value}
-            onChange={(e) => setValue(e.target.value)}
+            onFocus={stopReplay}
+            onChange={(e) => { stopReplay(); setValue(e.target.value); }}
             onKeyDown={onKeyDown}
             disabled={busy}
             type="text"
@@ -318,7 +408,7 @@ export function Console() {
             autoComplete="off"
             enterKeyHint="send"
             placeholder={wide ? "Type one line, or pick one below" : "Type one line"}
-            className="min-w-0 flex-1 bg-transparent py-2 font-mono text-[16px] sm:text-[15px] text-term-ink uppercase outline-none placeholder:font-sans placeholder:text-[13.5px] sm:placeholder:text-sm placeholder:normal-case placeholder:text-term-dim/80 disabled:opacity-60"
+            className="min-w-0 flex-1 bg-transparent py-2 font-mono text-[16px] sm:text-[15px] text-term-ink uppercase outline-none placeholder:font-sans placeholder:text-[13.5px] sm:placeholder:text-sm placeholder:normal-case placeholder:text-term-dim disabled:opacity-60"
           />
           <button
             type="submit"

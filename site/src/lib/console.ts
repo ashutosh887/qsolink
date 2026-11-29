@@ -102,3 +102,11 @@ export async function keyLine(line: string): Promise<KeyOutcome> {
   const result = parseResult(body);
   return result ? { kind: "result", result } : { kind: "offline" };
 }
+
+// The recorded exchange the console plays on load. Text matches the real gateway's reply for the same line.
+export const REPLAY = {
+  slip: "MSG N4HUR:BRIDGE OUT",
+  ghostReply: "ERR:SEPARATOR KEY:MSG:N4HUR:BRIDGE OUT N0CALL",
+  fixed: "MSG:N4HUR:BRIDGE OUT",
+  okReply: "QUEUED MSG TO N4HUR N0CALL",
+} as const;

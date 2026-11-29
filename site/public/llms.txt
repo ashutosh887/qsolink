@@ -1,0 +1,30 @@
+# QSOLink
+
+> QSOLink is a gateway between ham radio operators on HF (no internet, 300 baud) and internet data. The operator keys one line and gets one reply of at most 256 bytes, signed with the station callsign. It is for when the internet is down.
+
+The radio link is simulated. Nothing transmits on air. The public demo uses the direct agent (no model) with live NOAA and Wikipedia data. The Kiro agent runs locally with QSOLINK_AGENT=kiro.
+
+## Templates
+
+- WX:<ZIP>: forecast and alerts from NOAA
+- POS:<CALLSIGN>: last known position of a station, from aprs.fi
+- EMAIL:<TO>:<SUBJECT>:<BODY>: a short email
+- MSG:<CALLSIGN>:<TEXT>: a message to a station
+- HFAsk:<QUESTION>: a short answer with its source
+
+A bad line returns a ghost line that names the exact line to key next.
+
+## Links
+
+- [Demo](https://qsolink.vercel.app/): key a line in the browser
+- [Source code](https://github.com/ashutosh887/qsolink): MIT licence
+- [Kiro agent and hooks](https://github.com/ashutosh887/qsolink/blob/main/.kiro/agents/qsolink.json)
+- [Proof results](https://github.com/ashutosh887/qsolink/blob/main/proof/results.md): 98.8% of requests answered within 3 round trips, against 67.6% for the raw answer
+- [Recorded Kiro runs](https://github.com/ashutosh887/qsolink/blob/main/docs/live-runs.md)
+- [Kiro Crew app](https://github.com/ashutosh887/qsolink-crew)
+
+## Facts
+
+- 366,243 US hams hold HF privileges (FCC data via ARRL, 26 Nov 2026).
+- Replies fit a 256-byte budget at 300 baud; the budget is a setting, not a protocol limit.
+- Every reply ends with the station callsign (47 CFR 97.119(a)).

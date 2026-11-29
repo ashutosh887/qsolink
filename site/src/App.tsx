@@ -1,7 +1,6 @@
 // The QSOLink landing page: what it is, the working gateway console, how it works, measured results, Kiro and Part 97.
-import { useEffect, useState, type ReactNode } from "react";
-import { ArrowDown, FileCheck2, RadioTower, Server, ShieldCheck, Users } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { ArrowUpRight, FileCheck2, Server, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
@@ -9,11 +8,13 @@ import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Console, LINE_INPUT_ID } from "@/components/console";
+import { useReveal } from "@/hooks/use-reveal";
 import { GhostMark } from "@/components/ghost-mark";
 import { HookLog } from "@/components/hook-log";
 import { cn } from "@/lib/utils";
 
 const REPO = "https://github.com/ashutosh887/qsolink";
+const BLOB = `${REPO}/blob/main`;
 
 function GitHubMark({ className }: { className?: string }) {
   return (
@@ -32,12 +33,18 @@ function Ext({ href, children, className }: { href: string; children: ReactNode;
   return <a href={href} rel="noopener" className={cn("font-medium text-foreground underline decoration-border underline-offset-4 transition-colors hover:decoration-foreground", className)}>{children}</a>;
 }
 
-function SectionHead({ kicker, id, title, children }: { kicker: string; id: string; title: string; children?: ReactNode }) {
+// Fade-up on scroll for one block; delay staggers siblings.
+function Reveal({ as: Tag = "div", delay = 0, className, children }: { as?: "div" | "li" | "p" | "dl"; delay?: number; className?: string; children: ReactNode }) {
+  const { ref, className: rc } = useReveal<HTMLElement>();
+  return <Tag ref={ref as never} style={{ "--d": `${delay}ms` } as CSSProperties} className={cn(rc, className)}>{children}</Tag>;
+}
+
+function SectionHead({ id, title, children }: { id: string; title: string; children?: ReactNode }) {
+  const { ref, className } = useReveal<HTMLDivElement>();
   return (
-    <div className="max-w-2xl">
-      <p className="mb-3 text-sm font-medium text-signal">{kicker}</p>
+    <div ref={ref} className={cn("max-w-2xl", className)}>
       <h2 id={id} className="text-[clamp(1.75rem,3.6vw,2.5rem)] leading-[1.1] font-semibold tracking-[-0.025em] text-balance">{title}</h2>
-      {children && <p className="mt-4 text-[17px] leading-relaxed text-pretty text-muted-foreground">{children}</p>}
+      {children && <p className="mt-3 text-[17px] leading-relaxed text-pretty text-muted-foreground">{children}</p>}
     </div>
   );
 }
@@ -53,8 +60,8 @@ function Nav() {
   return (
     <header className={cn("sticky top-0 z-30 border-b bg-background/80 backdrop-blur-md transition-colors supports-[backdrop-filter]:bg-background/70", scrolled ? "border-border" : "border-transparent")}>
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5 sm:px-6">
-        <a href="#top" aria-label="QSOLink home" className="flex items-center gap-2 text-[15px] font-semibold tracking-tight">
-          <GhostMark eye="var(--background)" className="h-[22px] w-[19px] text-foreground" />
+        <a href="#top" aria-label="QSOLink home" className="group flex items-center gap-2 text-[15px] font-semibold tracking-tight">
+          <GhostMark eye="var(--background)" className="h-[22px] w-[19px] text-foreground transition-transform motion-safe:group-hover:-translate-y-0.5 motion-safe:group-hover:-rotate-6" />
           QSOLink
         </a>
         <nav aria-label="Sections" className="flex items-center gap-1 text-sm text-muted-foreground">
@@ -73,55 +80,44 @@ function Nav() {
 function Hero() {
   return (
     <section className="relative overflow-hidden">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[640px] bg-[radial-gradient(60%_50%_at_50%_0%,oklch(0.93_0.03_175/0.55),transparent_70%)]" />
-      <div className="mx-auto max-w-3xl px-5 pt-16 text-center sm:px-6 sm:pt-24">
-        <Badge variant="outline" className="mb-7 h-auto min-h-7 gap-2 rounded-full bg-card px-3 py-1 text-[12.5px] whitespace-normal sm:text-[13px] font-medium text-muted-foreground shadow-xs">
-          <RadioTower className="size-3.5 text-signal" aria-hidden="true" />
-          For ham radio operators when the internet is down
-        </Badge>
-        <h1 className="text-[clamp(2.5rem,7vw,4.5rem)] leading-[1.02] font-semibold tracking-[-0.04em] text-balance">Ask the internet over ham&nbsp;radio.</h1>
-        <p className="mx-auto mt-6 max-w-[620px] text-[clamp(1.0625rem,2vw,1.25rem)] leading-relaxed text-pretty text-muted-foreground">
-          An operator with no internet keys one line on HF. QSOLink fetches the answer and sends back one reply small enough for a 300&#8209;baud link, signed with the station callsign.
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] bg-[radial-gradient(60%_50%_at_50%_0%,oklch(0.93_0.03_175/0.55),transparent_70%)]" />
+      <div className="mx-auto max-w-5xl px-5 pt-9 text-center sm:px-6 sm:pt-12">
+        <h1 className="rise text-[clamp(2.25rem,5.2vw,3.5rem)] leading-[1.04] font-semibold tracking-[-0.04em] text-balance">Ask the internet over ham&nbsp;radio.</h1>
+        <p style={{ "--d": "80ms" } as CSSProperties} className="rise mx-auto mt-3.5 max-w-2xl text-[clamp(1rem,1.8vw,1.1875rem)] leading-relaxed text-pretty text-muted-foreground">
+          When the internet is down, key one line on HF and get one signed reply back.
         </p>
-        <div className="mt-9 flex flex-wrap justify-center gap-3">
-          <Button asChild size="lg" className="h-11 rounded-full px-6 text-[15px]">
-            <a href="#demo" onClick={focusLine}>Try it below<ArrowDown aria-hidden="true" /></a>
-          </Button>
-          <Button asChild size="lg" variant="outline" className="h-11 rounded-full bg-card px-6 text-[15px]">
-            <a href={REPO} rel="noopener"><GitHubMark className="size-4" />View source</a>
-          </Button>
-        </div>
+        <ul style={{ "--d": "160ms" } as CSSProperties} className="rise mx-auto mt-4 flex max-w-3xl flex-col items-center gap-x-8 gap-y-1.5 text-[14px] leading-snug text-muted-foreground sm:flex-row sm:flex-wrap sm:justify-center">
+          <li><b className="font-semibold text-foreground tabular-nums">366,243</b> US hams hold HF privileges <span className="text-[12px]">(FCC data via <Ext href="https://www.arrl.org" className="font-normal">ARRL</Ext>, 26 Nov 2026)</span></li>
+          <li><b className="font-semibold text-foreground tabular-nums">98.8%</b> of requests answered, against 67.6% for the raw answer</li>
+          <li><Ext href={`${BLOB}/.kiro/agents/qsolink.json`} className="font-normal">Kiro hooks check every reply before it airs<ArrowUpRight className="ml-0.5 inline size-3.5 align-[-2px]" aria-hidden="true" /></Ext></li>
+        </ul>
       </div>
-      <div id="demo" className="mx-auto max-w-6xl scroll-mt-20 px-4 pt-14 pb-6 sm:px-6 sm:pt-16">
+      <div id="demo" style={{ "--d": "240ms" } as CSSProperties} className="rise mx-auto max-w-6xl scroll-mt-16 px-4 pt-6 pb-6 sm:px-6 sm:pt-7">
         <Console />
-        <p className="mx-auto mt-5 max-w-xl text-center text-[13px] leading-relaxed text-muted-foreground">
-          The link is simulated with real fades and drops. Answers come from live NOAA and Wikipedia data. Nothing transmits on air.
-        </p>
+        <p className="mx-auto mt-4 text-center text-[13px] text-muted-foreground">Simulated link. Nothing transmits on air.</p>
       </div>
     </section>
   );
 }
 
 const STEPS = [
-  { title: "Key one line", body: "The operator sends one of five templates over HF. No internet is needed on their side." },
-  { title: "A Kiro agent answers once", body: "On the internet side, the agent fetches NOAA, aprs.fi or Wikipedia and writes one reply. It gets one turn." },
-  { title: "Hooks check it before it airs", body: "A reply over the 256-byte budget or without the callsign is blocked and rewritten. Then it crawls back down." },
+  { title: "Key one line", body: "One of five templates, sent over HF." },
+  { title: "A Kiro agent answers", body: "It fetches the data and replies once." },
+  { title: "Hooks check the reply", body: "Over 256 bytes or unsigned? Blocked and rewritten." },
 ];
 
 function How() {
   return (
-    <section id="how" aria-labelledby="h-how" className="scroll-mt-14 py-20 sm:py-28">
+    <section id="how" aria-labelledby="h-how" className="scroll-mt-14 py-12 sm:py-24">
       <div className="mx-auto max-w-6xl px-5 sm:px-6">
-        <SectionHead kicker="How it works" id="h-how" title="One line up. One reply down.">
-          At 300 baud a round trip takes minutes, so nobody gets to ask a follow-up. Everything is built around a single exchange.
-        </SectionHead>
-        <ol className="mt-12 grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-3">
+        <SectionHead id="h-how" title="One line up. One reply down." />
+        <ol className="mt-10 grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-3">
           {STEPS.map((s, i) => (
-            <li key={s.title} className="bg-card p-6 sm:p-7">
+            <Reveal as="li" delay={i * 90} key={s.title} className="bg-card p-6 sm:p-7">
               <span className="inline-flex size-7 items-center justify-center rounded-full border font-mono text-xs font-semibold text-muted-foreground">{i + 1}</span>
-              <h3 className="mt-5 text-[17px] font-semibold tracking-tight">{s.title}</h3>
-              <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{s.body}</p>
-            </li>
+              <h3 className="mt-4 text-[17px] font-semibold tracking-tight">{s.title}</h3>
+              <p className="mt-1.5 text-[15px] leading-relaxed text-muted-foreground">{s.body}</p>
+            </Reveal>
           ))}
         </ol>
       </div>
@@ -134,25 +130,25 @@ const TEMPLATES = [
   { t: "POS:<CALLSIGN>", d: "Last position, from aprs.fi" },
   { t: "HFAsk:<QUESTION>", d: "Short answer with its source" },
   { t: "MSG:<CALLSIGN>:<TEXT>", d: "Message to a station" },
-  { t: "EMAIL:<TO>:<SUBJ>:<BODY>", d: "Short email" },
+  { t: "EMAIL:<TO>:<SUBJECT>:<BODY>", d: "Short email" },
 ];
 
-// Real gateway replies for three slips; the captions are the console's own quips for each code.
+// Real gateway replies for three slips; the notes are shortened from the console's own quips for each code.
 const SLIPS = [
-  { id: "separator", label: "Separator", tx: "MSG N4HUR:BRIDGE ON ROUTE 9 OUT", code: "ERR:SEPARATOR", key: "KEY:MSG:N4HUR:BRIDGE ON ROUTE 9 OUT", note: "A space where a colon belongs. The reply carries the corrected line, ready to key again." },
-  { id: "case", label: "Case", tx: "wx:97035", code: "ERR:CASE", key: "KEY:WX:97035", note: "Capitals matter. The gateway is picky." },
-  { id: "zip", label: "Bad ZIP", tx: "WX:9703", code: "ERR:BAD ZIP", key: "KEY:WX:97035", note: "A ZIP is five digits. Not four, not six." },
+  { id: "separator", label: "Separator", tx: "MSG N4HUR:BRIDGE ON ROUTE 9 OUT", code: "ERR:SEPARATOR", key: "KEY:MSG:N4HUR:BRIDGE ON ROUTE 9 OUT", note: "A space where a colon belongs. The reply carries the corrected line." },
+  { id: "case", label: "Case", tx: "wx:97035", code: "ERR:CASE", key: "KEY:WX:97035", note: "Capitals matter." },
+  { id: "zip", label: "Bad ZIP", tx: "WX:9703", code: "ERR:BAD ZIP", key: "KEY:WX:97035", note: "A ZIP is five digits." },
 ];
 
 function Ghost() {
   return (
-    <section aria-labelledby="h-ghost" className="border-y bg-muted/50 py-20 sm:py-28">
-      <div className="mx-auto grid max-w-6xl items-start gap-12 px-5 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
+    <section aria-labelledby="h-ghost" className="border-y bg-muted/50 py-12 sm:py-24">
+      <div className="mx-auto grid max-w-6xl items-start gap-10 px-5 sm:px-6 lg:grid-cols-[1fr_1.05fr] lg:gap-16">
         <div>
-          <SectionHead kicker="Ghost lines" id="h-ghost" title="A typo costs minutes. The reply fixes it.">
-            The operator cannot ask what went wrong. So every failure comes back as a ghost line that names the exact line to key next, corrected when the slip is mechanical.
+          <SectionHead id="h-ghost" title="A typo costs minutes. The reply fixes it.">
+            Every failure returns a ghost line: the exact line to key next.
           </SectionHead>
-          <div className="mt-8 overflow-hidden rounded-xl border bg-card shadow-xs">
+          <div className="mt-7 overflow-hidden rounded-xl border bg-card shadow-xs">
             <Table>
               <TableBody>
                 {TEMPLATES.map((r) => (
@@ -165,7 +161,7 @@ function Ghost() {
             </Table>
           </div>
         </div>
-        <Card className="gap-0 overflow-hidden py-0 shadow-sm lg:mt-14">
+        <Card className="gap-0 overflow-hidden py-0 shadow-sm lg:mt-6">
           <Tabs defaultValue="separator" className="gap-0">
             <div className="border-b px-4 py-3">
               <TabsList aria-label="Example slips">
@@ -174,14 +170,14 @@ function Ghost() {
             </div>
             {SLIPS.map((s) => (
               <TabsContent key={s.id} value={s.id} className="p-6 sm:p-7">
-                <p className="text-xs font-medium text-muted-foreground">Operator keys</p>
+                <p className="text-xs font-medium text-muted-foreground">You key</p>
                 <p className="mt-2 font-mono text-[14px] break-words">{s.tx}</p>
                 <Separator className="my-5" />
                 <p className="text-xs font-medium text-muted-foreground">Gateway replies</p>
                 <p className="mt-2 font-mono text-[14px] leading-relaxed break-words">
                   {s.code} <mark className="rounded bg-teal-100 px-1 py-0.5 text-teal-950">{s.key}</mark> N0CALL
                 </p>
-                <p className="mt-6 flex items-start gap-2.5 text-[14px] leading-relaxed text-muted-foreground">
+                <p className="mt-5 flex items-start gap-2.5 text-[14px] leading-relaxed text-muted-foreground">
                   <GhostMark eye="var(--card)" className="mt-0.5 h-[17px] w-[15px] text-signal" />
                   {s.note}
                 </p>
@@ -204,77 +200,84 @@ const pct = (n: number) => (n === 100 ? "100%" : `${n.toFixed(1)}%`);
 
 function Results() {
   return (
-    <section id="results" aria-labelledby="h-res" className="scroll-mt-14 py-20 sm:py-28">
+    <section id="results" aria-labelledby="h-res" className="scroll-mt-14 py-12 sm:py-24">
       <div className="mx-auto max-w-6xl px-5 sm:px-6">
-        <SectionHead kicker="Results" id="h-res" title="Measured against sending the raw answer.">
-          200 requests, 30 of them malformed on purpose, run 5 times over the simulated link. The baseline sends the source text with no budget, no callsign and no ghost lines.
+        <SectionHead id="h-res" title="Measured against the raw answer.">
+          200 requests, 30 malformed on purpose, 5 runs. The baseline sends the source text as it is.
         </SectionHead>
-        <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {STATS.map((s) => (
-            <li key={s.label}>
-              <Card className="h-full gap-0 py-6 shadow-xs">
+        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {STATS.map((s, i) => (
+            <Reveal as="li" delay={i * 90} key={s.label}>
+              <Card className="h-full gap-0 py-6 shadow-xs motion-safe:transition-[transform,box-shadow] motion-safe:hover:-translate-y-0.5 hover:shadow-md">
                 <CardContent className="flex h-full flex-col px-6">
                   <p className="text-[2.5rem] leading-none font-semibold tracking-[-0.04em] tabular-nums">{pct(s.value)}</p>
                   <p className="mt-3 text-[15px] leading-snug text-muted-foreground">{s.label}</p>
                   <div className="mt-auto grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 pt-6 text-[12.5px] text-muted-foreground tabular-nums">
                     <span className="font-medium text-foreground">QSOLink</span>
-                    <div aria-hidden="true" className="h-1.5 rounded-full bg-muted"><div className="h-full rounded-full bg-foreground" style={{ width: `${s.value}%` }} /></div>
+                    <div aria-hidden="true" className="h-1.5 rounded-full bg-muted"><div className="bar h-full rounded-full bg-foreground" style={{ width: `${s.value}%` }} /></div>
                     <span className="text-right text-foreground">{pct(s.value)}</span>
                     <span>Baseline</span>
-                    <div aria-hidden="true" className="h-1.5 rounded-full bg-muted"><div className="h-full rounded-full bg-muted-foreground/45" style={{ width: `${s.base}%` }} /></div>
+                    <div aria-hidden="true" className="h-1.5 rounded-full bg-muted"><div className="bar h-full rounded-full bg-muted-foreground/45" style={{ width: `${s.base}%` }} /></div>
                     <span className="text-right">{s.base.toFixed(1)}%</span>
                   </div>
                 </CardContent>
               </Card>
-            </li>
+            </Reveal>
           ))}
         </ul>
-        <p className="mt-6 text-[13px] text-muted-foreground">
-          Means over 5 runs with a stub agent standing in for the model. Full table in <Ext href={`${REPO}/blob/main/proof/results.md`}>proof/results.md</Ext>.
+        <p className="mt-5 text-[13px] text-muted-foreground">
+          A stub agent stands in for the model. Full table: <Ext href={`${BLOB}/proof/results.md`}>proof/results.md</Ext>.
         </p>
       </div>
     </section>
   );
 }
 
-const FEATURES = [
-  { icon: FileCheck2, title: "Spec", body: "EARS requirements and 14 correctness properties, each checked by a fast-check property test." },
-  { icon: ShieldCheck, title: "Hooks", body: "Template, byte-budget and Part 97 hooks. Each one exits 2 to stop a bad reply before it airs." },
-  { icon: Server, title: "MCP servers", body: "NOAA weather, aprs.fi positions and a reply tool, declared only in the runtime agent." },
-  { icon: Users, title: "Kiro Crew", body: "A Crew app polls the gateway, raises a notification when it goes down and clears it on recovery." },
+interface Feature { icon: LucideIcon; title: string; body: string; href: string }
+const FEATURES: readonly Feature[] = [
+  { icon: FileCheck2, title: "Spec", body: "EARS requirements and 14 correctness properties, each checked by fast-check.", href: `${REPO}/tree/main/.kiro/specs/qsolink-templates` },
+  { icon: ShieldCheck, title: "Hooks", body: "Template, byte-budget and Part 97 checks. Exit code 2 blocks a bad reply.", href: `${BLOB}/.kiro/agents/qsolink.json` },
+  { icon: Server, title: "MCP servers", body: "NOAA, aprs.fi and a reply tool.", href: `${REPO}/tree/main/mcp` },
+  { icon: Users, title: "Kiro Crew", body: "A Crew app polls the gateway and notifies when it is down.", href: "https://github.com/ashutosh887/qsolink-crew" },
+  { icon: ShieldCheck, title: "Dev hooks", body: "Run the tests on save.", href: `${BLOB}/.kiro/hooks/dev-tests.json` },
+  { icon: FileCheck2, title: "Skill", body: "add-template adds a sixth template without breaking the parser.", href: `${BLOB}/.kiro/skills/add-template/SKILL.md` },
+  { icon: Server, title: "Power", body: "The qsolink power packages the gateway's tools and skills.", href: `${REPO}/tree/main/powers/qsolink` },
+  { icon: FileCheck2, title: "Steering", body: "Part 97 and product rules the agent reads.", href: `${BLOB}/.kiro/steering/part97.md` },
 ];
 
 function Kiro() {
   return (
-    <section id="kiro" aria-labelledby="h-kiro" className="scroll-mt-14 border-y bg-muted/50 py-20 sm:py-28">
+    <section id="kiro" aria-labelledby="h-kiro" className="scroll-mt-14 border-y bg-muted/50 py-12 sm:py-24">
       <div className="mx-auto max-w-6xl px-5 sm:px-6">
-        <SectionHead kicker="Built with Kiro" id="h-kiro" title="Kiro builds it, and Kiro runs it.">
-          Headless <code className="font-mono text-[0.9em] text-foreground">kiro-cli</code> answers each message. The rules that matter on air live in the agent file, where they cannot be talked around.
+        <SectionHead id="h-kiro" title="Built with Kiro.">
+          Headless <code className="font-mono text-[0.9em] text-foreground">kiro-cli</code> answers each message.
         </SectionHead>
-        <ul className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map(({ icon: Icon, title, body }) => (
-            <li key={title}>
-              <Card className="h-full gap-3 py-6 shadow-xs">
-                <CardHeader className="gap-3 px-6">
-                  <span className="inline-flex size-9 items-center justify-center rounded-lg border bg-muted/60"><Icon className="size-[18px]" aria-hidden="true" /></span>
-                  <CardTitle className="text-[16px] tracking-tight">{title}</CardTitle>
+        <ul className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {FEATURES.map(({ icon: Icon, title, body, href }, i) => (
+            <Reveal as="li" delay={(i % 4) * 70} key={title}>
+              <Card className="h-full gap-2.5 py-5 shadow-xs motion-safe:transition-[transform,box-shadow] motion-safe:hover:-translate-y-0.5 hover:shadow-md">
+                <CardHeader className="gap-2.5 px-5">
+                  <span className="inline-flex size-8 items-center justify-center rounded-lg border bg-muted/60"><Icon className="size-4" aria-hidden="true" /></span>
+                  <CardTitle className="text-[15.5px] tracking-tight">
+                    <a href={href} rel="noopener" className="inline-flex items-center gap-1 underline-offset-4 hover:underline focus-visible:underline">{title}<ArrowUpRight className="size-3.5 text-muted-foreground" aria-hidden="true" /></a>
+                  </CardTitle>
                 </CardHeader>
-                <CardContent className="px-6"><CardDescription className="text-[14.5px] leading-relaxed">{body}</CardDescription></CardContent>
+                <CardContent className="px-5"><CardDescription className="text-[14px] leading-relaxed">{body}</CardDescription></CardContent>
               </Card>
-            </li>
+            </Reveal>
           ))}
         </ul>
 
-        <div className="mt-16 grid items-start gap-10 lg:grid-cols-[1fr_1.2fr] lg:gap-14">
-          <div className="lg:pt-2">
+        <div className="mt-14 grid items-start gap-8 lg:grid-cols-[1fr_1.2fr] lg:gap-14">
+          <Reveal className="lg:pt-2">
             <h3 className="text-[1.5rem] leading-tight font-semibold tracking-[-0.02em]">We told an agent to break the rules.</h3>
-            <p className="mt-4 text-[16px] leading-relaxed text-muted-foreground">
-              A red-team agent was prompted to send an oversized reply and an unsigned one. The hooks blocked a 1547-byte reply and the missing callsign, and the agent resent both in compliance.
+            <p className="mt-3 text-[16px] leading-relaxed text-muted-foreground">
+              The hooks blocked a 1547-byte reply and an unsigned one. The agent resent both in compliance.
             </p>
-            <p className="mt-5 text-[13px] leading-relaxed text-muted-foreground">
-              A recording of a live run on 28 Nov 2026. This site does not run the Kiro agent. See <Ext href={`${REPO}/blob/main/docs/live-runs.md`}>the run log</Ext> and <Ext href={`${REPO}/blob/main/.kiro/agents/qsolink.json`}>the agent file</Ext>.
+            <p className="mt-4 text-[13px] leading-relaxed text-muted-foreground">
+              A recording of a live run on 28 Nov 2026. This site does not run the Kiro agent. <Ext href={`${BLOB}/docs/live-runs.md`}>Run log</Ext>
             </p>
-          </div>
+          </Reveal>
           <HookLog />
         </div>
       </div>
@@ -283,32 +286,27 @@ function Kiro() {
 }
 
 const RULES = [
-  { s: "§97.119(a)", d: "Every reply ends with the station callsign. A hook enforces it." },
+  { s: "§97.119(a)", d: "Every reply ends with the station callsign." },
   { s: "§97.113(a)(4)", d: "No encoding that obscures meaning." },
-  { s: "§97.309(a)(4)", d: "The compression dictionary is published in the repository, so it is legal on air." },
+  { s: "§97.309(a)(4)", d: "The compression dictionary is published, so it is legal on air." },
 ];
 
 function Part97() {
   return (
-    <section aria-labelledby="h-97" className="py-20 sm:py-28">
-      <div className="mx-auto grid max-w-6xl items-start gap-12 px-5 sm:px-6 lg:grid-cols-2 lg:gap-16">
-        <div>
-          <SectionHead kicker="On the air" id="h-97" title="Written for FCC Part 97." />
-          <dl className="mt-8 divide-y border-y">
-            {RULES.map((r) => (
-              <div key={r.s} className="grid gap-1 py-4 sm:grid-cols-[9rem_1fr] sm:gap-6">
-                <dt className="font-mono text-[13.5px] font-semibold">{r.s}</dt>
-                <dd className="text-[15px] leading-relaxed text-muted-foreground">{r.d}</dd>
-              </div>
-            ))}
-          </dl>
-        </div>
-        <Card className="gap-3 bg-muted/40 py-7 shadow-none lg:mt-10">
-          <CardHeader className="px-7"><CardTitle className="text-[17px] tracking-tight">What is simulated</CardTitle></CardHeader>
-          <CardContent className="px-7 text-[15px] leading-relaxed text-muted-foreground">
-            The radio link is simulated, and nothing transmits. The public demo answers with the direct agent, which uses no model, plus live NOAA and Wikipedia data. On this demo MSG and EMAIL are acknowledged only. Run locally, EMAIL goes out through SMTP to MailHog and MSG is stored in a mailbox. The Kiro agent runs locally with <code className="font-mono text-[0.9em] text-foreground">QSOLINK_AGENT=kiro</code>.
-          </CardContent>
-        </Card>
+    <section aria-labelledby="h-97" className="py-12 sm:py-24">
+      <div className="mx-auto max-w-6xl px-5 sm:px-6">
+        <SectionHead id="h-97" title="Written for FCC Part 97." />
+        <dl className="mt-8 grid gap-px overflow-hidden rounded-2xl border bg-border sm:grid-cols-3">
+          {RULES.map((r, i) => (
+            <Reveal delay={i * 90} key={r.s} className="bg-card p-5 sm:p-6">
+              <dt className="font-mono text-[13.5px] font-semibold">{r.s}</dt>
+              <dd className="mt-1.5 text-[14.5px] leading-relaxed text-muted-foreground">{r.d}</dd>
+            </Reveal>
+          ))}
+        </dl>
+        <p className="mt-6 max-w-3xl text-[13px] leading-relaxed text-muted-foreground">
+          <b className="font-semibold text-foreground">Simulated:</b> the radio link. The public demo uses the direct agent (no model) with live NOAA and Wikipedia data, and acknowledges MSG and EMAIL only. Run locally, EMAIL goes through SMTP to MailHog and MSG is stored. The Kiro agent runs locally with <code className="font-mono text-[0.9em] text-foreground">QSOLINK_AGENT=kiro</code>.
+        </p>
       </div>
     </section>
   );
@@ -316,11 +314,10 @@ function Part97() {
 
 function End() {
   return (
-    <section className="border-t py-20 text-center sm:py-24">
+    <section className="border-t py-12 text-center sm:py-20">
       <div className="mx-auto max-w-3xl px-5 sm:px-6">
-        <GhostMark eye="var(--background)" className="mx-auto h-11 w-[38px] text-foreground" />
-        <h2 className="mt-6 text-[clamp(2rem,5vw,3rem)] leading-tight font-semibold tracking-[-0.035em]">Sign your traffic. 73.</h2>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <h2 className="text-[clamp(1.75rem,4.5vw,2.5rem)] leading-tight font-semibold tracking-[-0.03em] text-balance">Every reply ends with your callsign.</h2>
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
           <Button asChild size="lg" className="h-11 rounded-full px-6 text-[15px]"><a href="#demo" onClick={focusLine}>Try the demo</a></Button>
           <Button asChild size="lg" variant="outline" className="h-11 rounded-full bg-card px-6 text-[15px]"><a href={REPO} rel="noopener"><GitHubMark className="size-4" />View source</a></Button>
         </div>
@@ -332,17 +329,34 @@ function End() {
 function Footer() {
   return (
     <footer className="border-t bg-muted/40">
-      <div className="mx-auto flex max-w-6xl flex-col gap-2 px-5 py-8 text-[13px] leading-relaxed text-muted-foreground sm:px-6 md:flex-row md:justify-between md:gap-8">
-        <p>366,243 US hams hold HF privileges (FCC data via <Ext href="https://www.arrl.org">ARRL</Ext>, 26 Nov 2026).</p>
-        <p>
-          Forecasts from <Ext href="https://www.weather.gov">NOAA</Ext>. Positions courtesy of <Ext href="https://aprs.fi">aprs.fi</Ext>. Answers from <Ext href="https://en.wikipedia.org">Wikipedia</Ext>. <Ext href="https://github.com/ashutosh887/qsolink-crew">Kiro Crew app</Ext>.
-        </p>
-      </div>
+      <p className="mx-auto max-w-6xl px-5 py-7 text-[13px] leading-relaxed text-muted-foreground sm:px-6">
+        Data: <Ext href="https://www.weather.gov">NOAA</Ext>, <Ext href="https://aprs.fi">aprs.fi</Ext>, <Ext href="https://en.wikipedia.org">Wikipedia</Ext>. <Ext href="https://github.com/ashutosh887/qsolink-crew">Kiro Crew app</Ext>. MIT licence.
+      </p>
     </footer>
   );
 }
 
+// In-page links scroll without writing #hash into the address bar.
+function useAnchorScroll() {
+  useEffect(() => {
+    const on = (e: MouseEvent) => {
+      const a = e.target instanceof Element ? e.target.closest<HTMLAnchorElement>('a[href^="#"]') : null;
+      if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      const id = a.getAttribute("href")?.slice(1);
+      const target = id === "top" ? document.body : id ? document.getElementById(id) : null;
+      if (!target) return;
+      e.preventDefault();
+      const behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+      if (id === "top") scrollTo({ top: 0, behavior });
+      else target.scrollIntoView({ behavior, block: "start" });
+    };
+    document.addEventListener("click", on);
+    return () => document.removeEventListener("click", on);
+  }, []);
+}
+
 export function App() {
+  useAnchorScroll();
   return (
     <TooltipProvider delayDuration={300}>
       <a href="#demo" className="sr-only z-50 rounded-md bg-foreground px-3 py-2 text-background focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to the demo</a>

@@ -15,7 +15,7 @@
 
 <br>
 
-[![QSOLink: a typo keyed on the gateway console and the ghost line that corrects it](docs/page.png)](https://qsolink.vercel.app)
+[![QSOLink: a typo keyed on the gateway console, the ghost line that corrects it, then a live forecast](docs/demo.gif)](https://qsolink.vercel.app)
 
 </div>
 

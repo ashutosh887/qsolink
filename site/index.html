@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Landing page shell: metadata for search and link previews, and the mount point for the React app. -->
+<!-- Page shell: search and link-preview metadata, structured data, and the mount point for the React app. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -7,19 +7,77 @@
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#fcfcfb">
 <title>QSOLink: ask the internet over ham radio</title>
-<meta name="description" content="When the internet is down, a ham radio operator keys one line on HF. QSOLink sends back one reply small enough for a 300-baud link, signed and legal on air.">
+<meta name="description" content="QSOLink answers a ham radio operator's one-line HF request with one signed reply that fits a 300-baud link. For when the internet is down. Built with Kiro.">
+<link rel="canonical" href="https://qsolink.vercel.app/">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="preload" href="/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="QSOLink">
 <meta property="og:title" content="QSOLink: ask the internet over ham radio">
-<meta property="og:description" content="One line out over HF, one reply back that fits the radio. Built and run with Kiro.">
+<meta property="og:description" content="One line out over HF, one signed reply back that fits the radio. Built with Kiro.">
 <meta property="og:url" content="https://qsolink.vercel.app/">
 <meta property="og:image" content="https://qsolink.vercel.app/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="QSOLink: ask the internet over ham radio">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<meta name="twitter:title" content="QSOLink: ask the internet over ham radio">
+<meta name="twitter:description" content="One line out over HF, one signed reply back that fits the radio. Built with Kiro.">
+<meta name="twitter:image" content="https://qsolink.vercel.app/og.png">
+<meta name="twitter:image:alt" content="QSOLink: ask the internet over ham radio">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "name": "QSOLink",
+      "description": "A gateway between ham radio operators on HF and internet data. One line in, one signed reply out, sized for a 300-baud link.",
+      "applicationCategory": "CommunicationApplication",
+      "operatingSystem": "Web",
+      "url": "https://qsolink.vercel.app/",
+      "codeRepository": "https://github.com/ashutosh887/qsolink",
+      "license": "https://opensource.org/licenses/MIT",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "What is QSOLink?",
+          "acceptedAnswer": { "@type": "Answer", "text": "QSOLink is a gateway between ham radio operators on HF and internet data. The operator keys one line and gets one reply of at most 256 bytes, signed with the station callsign." }
+        },
+        {
+          "@type": "Question",
+          "name": "Who is QSOLink for?",
+          "acceptedAnswer": { "@type": "Answer", "text": "Licensed amateur radio operators with HF privileges, for when the internet is down. 366,243 US hams hold HF privileges (FCC data via ARRL, 26 Nov 2026)." }
+        },
+        {
+          "@type": "Question",
+          "name": "Does QSOLink transmit on the air?",
+          "acceptedAnswer": { "@type": "Answer", "text": "No. The radio link is simulated at 300 baud with fades and drops. Nothing transmits on air." }
+        },
+        {
+          "@type": "Question",
+          "name": "How is Kiro used in QSOLink?",
+          "acceptedAnswer": { "@type": "Answer", "text": "A Kiro agent answers each message through headless kiro-cli. Hooks check the template, the byte budget and FCC Part 97 before a reply airs. The repository also has a spec with 14 correctness properties, steering files, MCP servers, dev hooks, a skill and a power." }
+        },
+        {
+          "@type": "Question",
+          "name": "What are the five QSOLink templates?",
+          "acceptedAnswer": { "@type": "Answer", "text": "WX:<ZIP> for a forecast, POS:<CALLSIGN> for a station position, EMAIL:<TO>:<SUBJECT>:<BODY> for a short email, MSG:<CALLSIGN>:<TEXT> for a message to a station, and HFAsk:<QUESTION> for a short answer with its source." }
+        }
+      ]
+    }
+  ]
+}
+</script>
 </head>
 <body>
 <div id="root"></div>
+<noscript>QSOLink answers a ham radio operator's one-line HF request with one signed reply. Source: https://github.com/ashutosh887/qsolink</noscript>
 <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>
