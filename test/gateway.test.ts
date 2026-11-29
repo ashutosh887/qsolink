@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fc from "fast-check";
 import { handle, finalize, type Agent } from "../src/gateway.ts";
-import { byteLength, budgetFor } from "../src/budget.ts";
+import { byteLength, budgetFor, BUDGETS, type Mode } from "../src/budget.ts";
 import { parse } from "../src/templates.ts";
 
 const CS = "K1ABC";
@@ -74,4 +74,66 @@ test("a smaller band budget is honoured", async () => {
   const tiny = await handle("WX:97035", { agent: long, callsign: CS, mode: "hf300" });
   const big = await handle("WX:97035", { agent: long, callsign: CS, mode: "hf1200" });
   assert.ok(byteLength(big) > byteLength(tiny));
+});
+
+const modes = fc.constantFrom(...(Object.keys(BUDGETS) as Mode[]));
+const station = fc.stringMatching(/^[A-Z]{1,2}[0-9][A-Z]{1,3}$/);
+const business = fc.constantFrom("invoice", "PURCHASE ORDER", "my employer", "for hire", "payroll", "buy now", "sale", "promo");
+
+// Property 11: finalize yields one line within budget that ends with the callsign, for any text, mode and callsign.
+test("P11: finalize gives one line within budget ending with the callsign", () => {
+  fc.assert(
+    fc.property(fc.string({ unit: "binary", maxLength: 3000 }), station, modes, (t, cs, m) => {
+      const r = finalize(t, cs, m);
+      assert.ok(byteLength(r) <= BUDGETS[m]);
+      assert.ok(r.endsWith(` ${cs}`));
+      assert.ok(!/[\r\n]/.test(r));
+    }),
+    { numRuns: 1000 },
+  );
+});
+
+// Property 12: any request carrying business wording is refused without calling the agent.
+test("P12: business traffic in any field is refused with the callsign and never reaches the agent", async () => {
+  await fc.assert(
+    fc.asyncProperty(
+      business,
+      fc.constantFrom("MSG:W1AW:", "EMAIL:a@b.org:S:", "HFAsk:"),
+      fc.stringMatching(/^[A-Z ]{0,20}$/),
+      fc.stringMatching(/^[A-Z ]{0,20}$/),
+      station,
+      async (word, head, pre, post, cs) => {
+        let called = false;
+        const spy: Agent = async () => { called = true; return "x"; };
+        const r = await handle(`${head}X${pre} ${word} ${post}X`, { agent: spy, callsign: cs });
+        assert.equal(r, `ERR:PART97:NO BUSINESS TRAFFIC ${cs}`);
+        assert.equal(called, false);
+      },
+    ),
+    { numRuns: 500 },
+  );
+});
+
+// Property 13: if the agent's text is business traffic, the gateway replaces it with the refusal.
+test("P13: a business reply from the agent never goes out", async () => {
+  await fc.assert(
+    fc.asyncProperty(validLine, business, fc.stringMatching(/^[A-Z ]{0,40}$/), modes, async (line, word, tail, m) => {
+      const r = await handle(line, { agent: async () => `${word} ${tail}`, callsign: CS, mode: m });
+      assert.equal(r, `ERR:PART97:NO BUSINESS TRAFFIC ${CS}`);
+    }),
+    { numRuns: 300 },
+  );
+});
+
+// Property 14: every gateway reply, in every mode, is one line within that mode's budget ending with the callsign.
+test("P14: for any line, mode and agent output, the reply is one line within budget ending with the callsign", async () => {
+  await fc.assert(
+    fc.asyncProperty(fc.oneof(fc.string(), validLine), fc.string({ unit: "binary", maxLength: 6000 }), modes, station, async (line, out, m, cs) => {
+      const r = await handle(line, { agent: async () => out, callsign: cs, mode: m });
+      assert.ok(byteLength(r) <= BUDGETS[m]);
+      assert.ok(r.endsWith(` ${cs}`));
+      assert.ok(!/[\r\n]/.test(r));
+    }),
+    { numRuns: 500 },
+  );
 });

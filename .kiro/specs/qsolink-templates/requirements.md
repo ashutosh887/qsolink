@@ -39,9 +39,5 @@ QSOLink is a gateway between licensed amateur radio operators on HF (no internet
 ### R5 HFAsk with source
 1. WHEN answering HFAsk, THE reply SHALL carry its source, compressed with the published dictionary, inside the budget.
 
-## Correctness properties (for property-based tests)
-- P1: For any line, the gateway produces exactly one reply.
-- P2: For any line, the reply is at most the budget in bytes.
-- P3: For any malformed line, the reply is exactly one ghost line whose KEY line parses.
-- P4: For any non-ghost reply, the reply ends with the callsign.
-- P5: For any text, `fitToBudget(text)` is within budget and is a prefix of the input plus `…TX CUT` when cut.
+## Correctness properties
+The properties derived from these requirements, with the tests that check them, are in `design.md` (Properties 1 to 14).
