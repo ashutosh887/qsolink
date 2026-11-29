@@ -51,7 +51,7 @@ For any text and mode, fitting an already fitted reply changes nothing, and the 
 **Validates: R3.1**. Test: `test/budget.test.ts` "P7".
 
 ### Property 8: Compression is idempotent and shortens
-For any text, `compress(compress(x)) = compress(x)`. For any text built from dictionary phrases whose token is shorter than the phrase, `compress` does not lengthen it.
+For any text, `compress(compress(x)) = compress(x)`. For any text built from dictionary phrases, `compress` does not lengthen it. Every token is shorter in bytes than its phrase.
 **Validates: R5.1, R4.3**. Test: `test/compress.test.ts` "P8".
 
 ### Property 9: Compression round trip
@@ -79,4 +79,4 @@ For any line, mode, callsign and agent output, `handle` returns one line within 
 **Validates: R1.6, R2.1, R3.1, R4.1**. Test: `test/gateway.test.ts` "P14" and "P1/P2/P4", "P3".
 
 ## Findings from property runs
-- Three dictionary entries lengthen text: `BLAZE` (fire), `SMOKY` (smoke), `MEALS` (food). `compress("food")` is `MEALS`, one byte longer. Shrunk counterexample: `"food"`. Property 8's length bound excludes them. The dictionary lives in `dict/` and was not changed.
+- Three dictionary entries lengthened text: `BLAZE` (fire), `SMOKY` (smoke), `MEALS` (food). `compress("food")` was `MEALS`, one byte longer. Shrunk counterexample: `"food"`. Fixed in task 17: `BLAZE` removed, `SMOKY` is now `SMK`, `MEALS` is now `FOD`, and Property 8 covers every entry.

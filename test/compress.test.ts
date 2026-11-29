@@ -18,6 +18,10 @@ test("dictionary has at least 60 entries, tokens are uppercase and unambiguous",
   assert.equal(new Set(phrases.map((p) => p.toUpperCase())).size, phrases.length);
 });
 
+test("every token is shorter in bytes than its phrase", () => {
+  for (const [t, p] of Object.entries(DICTIONARY)) assert.ok(byteLength(t) < byteLength(p), `${t} is not shorter than ${p}`);
+});
+
 test("compress replaces phrases, longest first, case-insensitive", () => {
   assert.equal(compress("Road Closed ahead"), "RDCLSD AHEAD");
   assert.equal(compress("no power"), "NOPWR");
@@ -52,13 +56,10 @@ test("shortSource trims host+path to 30 bytes", () => {
 const ascii = fc.string({ unit: fc.constantFrom(..."ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .,"), maxLength: 200 });
 const dictText = fc.array(fc.oneof(fc.constantFrom(...phrases), word), { maxLength: 15 }).map((a) => a.join(" "));
 
-// Dictionary entries whose token is not shorter than the phrase (BLAZE, SMOKY, MEALS) lengthen text, so the
-// length bound below only covers the entries that shorten it.
-const shortening = Object.entries(DICTIONARY).filter(([t, p]) => t.length < p.length).map(([, p]) => p);
-const shortText = fc.array(fc.oneof(fc.constantFrom(...shortening), word), { maxLength: 15 }).map((a) => a.join(" "));
+const shortText = fc.array(fc.oneof(fc.constantFrom(...phrases), word), { maxLength: 15 }).map((a) => a.join(" "));
 
-// Property 8: compression is idempotent, and never makes text built from shortening entries longer.
-test("P8: compress is idempotent and does not lengthen text built from shortening entries", () => {
+// Property 8: compression is idempotent, and never makes text built from dictionary phrases longer.
+test("P8: compress is idempotent and does not lengthen text", () => {
   fc.assert(
     fc.property(fc.oneof(ascii, dictText), (x) => {
       const c = compress(x);

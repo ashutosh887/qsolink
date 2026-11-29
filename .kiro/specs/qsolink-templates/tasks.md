@@ -16,5 +16,5 @@
 - [x] 14. Budget properties P5 to P7: fit, UTF-8, maximal cut, idempotence (R2.5, R3)
 - [x] 15. Compression properties P8 to P10: idempotence, round trip, source shortening (R4.3, R5)
 - [x] 16. Gateway properties P11 to P14: signed single line in every mode, business refusal (R3, R4)
-- [ ] 17. Decide whether to change `BLAZE`, `SMOKY`, `MEALS` in `dict/` so every entry shortens text
+- [x] 17. Decide whether to change `BLAZE`, `SMOKY`, `MEALS` in `dict/` so every entry shortens text. Decided: removed `BLAZE` (no token under 4 bytes is plain for "fire"; `WLDFIRE` and `FIREDPT` stay), `SMOKY` became `SMK`, `MEALS` became `FOD`; the test now requires every token to be shorter than its phrase.
 
