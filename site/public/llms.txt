@@ -21,7 +21,7 @@ A bad line returns a ghost line that names the exact line to key next.
 - [Kiro agent and hooks](https://github.com/ashutosh887/qsolink/blob/main/.kiro/agents/qsolink.json)
 - [Proof results](https://github.com/ashutosh887/qsolink/blob/main/proof/results.md): 98.8% of requests answered within 3 round trips, against 67.6% for the raw answer
 - [Recorded Kiro runs](https://github.com/ashutosh887/qsolink/blob/main/docs/live-runs.md)
-- [Kiro Crew app](https://github.com/ashutosh887/qsolink-crew)
+- [Kiro Crew app](https://github.com/ashutosh887/qsolink/tree/main/crew)
 
 ## Facts
 

@@ -2,7 +2,6 @@
 import { useRef, useState } from "react";
 import { Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableRow } from "@/components/ui/table";
 import { useMedia } from "@/hooks/use-media";
 import { cn } from "@/lib/utils";
 
@@ -72,41 +71,46 @@ export function HookLog() {
   let offset = 0;
   return (
     <div className="grid gap-4">
-      <figure ref={figRef} aria-label="Hook log from two red-team runs" className="m-0 overflow-hidden rounded-xl border bg-card font-mono text-[12.5px] shadow-xs">
-        <Table>
-          <TableBody>
+      <figure ref={figRef} aria-label="Hook log from two red-team runs" className="m-0 overflow-hidden rounded-xl border border-term-line bg-term-2 font-mono text-[12.5px]">
+        <figcaption className="flex items-center justify-between border-b border-term-line px-4 py-2.5 text-[11.5px] tracking-[0.14em] text-term-dim uppercase">
+          <span>qsolink hook log</span>
+          <span>{playing ? "replaying" : "recorded"}</span>
+        </figcaption>
+        <table className="w-full caption-bottom border-collapse">
+          <tbody>
             {ROWS.map((row, i) => {
               const start = offset;
               offset += rowLength(row);
               const hidden = pos <= start && playing;
               if (row.kind === "run") {
                 return (
-                  <TableRow key={i} className={cn("bg-muted/60 hover:bg-muted/60", hidden && "opacity-0")}>
-                    <TableHead colSpan={3} scope="colgroup" className="h-auto px-4 py-2.5 font-mono text-[12px] leading-snug font-semibold whitespace-normal text-foreground">
-                      <Typed text={row.text} start={start} pos={pos} />
-                    </TableHead>
-                  </TableRow>
+                  <tr key={i} className={cn("border-t border-term-line first:border-t-0", hidden && "opacity-0")}>
+                    <th colSpan={3} scope="colgroup" className="px-4 pt-4 pb-2 text-left text-[12px] leading-snug font-semibold text-term-ghost">
+                      <span aria-hidden="true" className="mr-2 text-term-dim">&gt;</span><Typed text={row.text} start={start} pos={pos} />
+                    </th>
+                  </tr>
                 );
               }
               const block = row.decision === "block";
               const decisionStart = start + row.hook.length;
               return (
-                <TableRow key={i} className={cn("hover:bg-transparent", block && "bg-red-50 hover:bg-red-50", hidden && "opacity-0")}>
-                  <TableCell className="w-28 py-1.5 pl-4 text-muted-foreground"><Typed text={row.hook} start={start} pos={pos} /></TableCell>
-                  <TableCell className={cn("w-24 py-1.5", block ? "font-semibold text-red-700" : "text-foreground")}>
+                <tr key={i} className={cn(block && "bg-[oklch(0.3_0.09_25/0.4)]", hidden && "opacity-0")}>
+                  <td className="w-28 py-1 pl-4 text-term-dim sm:py-1.5"><Typed text={row.hook} start={start} pos={pos} /></td>
+                  <td className={cn("w-24 py-1 sm:py-1.5", block ? "font-semibold text-term-bad" : row.decision === "allow" ? "text-term-rx" : "text-term-ink")}>
                     <Typed text={row.decision} start={decisionStart} pos={pos} />
-                  </TableCell>
-                  <TableCell className={cn("py-1.5 pr-4 text-right tabular-nums", block ? "text-red-700" : "text-muted-foreground")}>
+                  </td>
+                  <td className={cn("py-1 pr-4 sm:py-1.5 text-right tabular-nums", block ? "text-term-bad" : "text-term-dim")}>
                     <Typed text={row.detail} start={decisionStart + row.decision.length} pos={pos} />
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               );
             })}
-          </TableBody>
-        </Table>
+          </tbody>
+        </table>
+        <div className="h-3" />
       </figure>
       <div>
-        <Button variant="outline" onClick={replay} disabled={playing}>
+        <Button variant="outline" onClick={replay} disabled={playing} className="border-term-line bg-transparent text-term-ink hover:bg-term-2 hover:text-term-ink focus-visible:ring-term-ghost/50">
           <Play aria-hidden="true" />
           {playing ? "Replaying the recording" : "Replay the run"}
         </Button>
