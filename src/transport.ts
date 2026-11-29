@@ -1,9 +1,14 @@
-// A Transport carries one line each way. Nothing here transmits on air.
-interface Transport {
+import { airtimeMs } from "./budget.ts";
+
+import { KissTransport } from "./kiss.ts";
+import type { Mode } from "./budget.ts";
+
+// A Transport carries one line each way. The default ThrottledLink never transmits on air.
+export interface Transport {
   send(payload: string): Promise<SendResult>;
 }
 
-type SendResult =
+export type SendResult =
   | { status: "delivered"; payload: string; ms: number }
   | { status: "cut"; payload: string; ms: number } // fade mid-message: only a prefix arrived
   | { status: "dropped"; ms: number }; // lost packet: nothing arrived
@@ -28,10 +33,7 @@ export function rng(seed: number): () => number {
   };
 }
 
-// Async serial framing: 10 bits per byte (start + 8 data + stop).
-export function airtimeMs(bytes: number, baud: number): number {
-  return Math.round((bytes * 10 * 1000) / baud);
-}
+export { airtimeMs };
 
 // Simulated link. Reports the airtime it would take instead of sleeping, so tests and proof runs stay fast.
 export class ThrottledLink implements Transport {
@@ -60,4 +62,26 @@ export class ThrottledLink implements Transport {
     }
     return { status: "delivered", payload, ms: airtimeMs(bytes.length, this.baud) };
   }
+}
+
+// The KISS radio transport for the gateway, or null when QSOLINK_TRANSPORT is not kiss.
+// Throws without a licensed callsign. On Vercel it logs an error and returns null: the public function opens no TCP socket.
+export function createRadio(env: Record<string, string | undefined> = process.env, mode?: Mode): KissTransport | null {
+  if (env.QSOLINK_TRANSPORT?.toLowerCase() !== "kiss") return null;
+  if (env.VERCEL) {
+    console.error("QSOLINK_TRANSPORT=kiss ignored: the public Vercel function never opens a TCP socket to a TNC");
+    return null;
+  }
+  return createTransport(env, mode) as KissTransport;
+}
+
+// The simulated link unless QSOLINK_TRANSPORT=kiss. KISS needs QSOLINK_CALLSIGN and throws without a licensed one.
+export function createTransport(env: Record<string, string | undefined> = process.env, mode?: Mode): Transport {
+  if (env.QSOLINK_TRANSPORT?.toLowerCase() !== "kiss") return new ThrottledLink({ seed: 1 });
+  return new KissTransport({
+    host: env.QSOLINK_KISS_HOST || undefined,
+    port: env.QSOLINK_KISS_PORT ? Number(env.QSOLINK_KISS_PORT) : undefined,
+    callsign: env.QSOLINK_CALLSIGN,
+    mode,
+  });
 }

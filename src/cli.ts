@@ -3,13 +3,20 @@
 import { handle } from "./gateway.ts";
 import { directAgentWith, kiroAgent } from "./agents.ts";
 import { adaptionFromEnv } from "./adaption.ts";
-import { ThrottledLink } from "./transport.ts";
+import { ThrottledLink, createRadio } from "./transport.ts";
 import { byteLength } from "./budget.ts";
 
 const args = process.argv.slice(2);
 const line = args.find((a) => !a.startsWith("--"));
 if (!line) {
   console.error('usage: cli.ts "<line>" [--direct]');
+  process.exit(1);
+}
+let radio: ReturnType<typeof createRadio>;
+try {
+  radio = createRadio();
+} catch (e) {
+  console.error((e as Error).message);
   process.exit(1);
 }
 const link = new ThrottledLink({ seed: 1 });
@@ -22,4 +29,14 @@ const adaption = adaptionFromEnv();
 const reply = await handle(up.payload, { agent: args.includes("--direct") ? directAgentWith(adaption) : kiroAgent(), adaption });
 const down = await link.send(reply);
 console.log(reply);
+if (radio) {
+  try {
+    await radio.send(reply);
+    console.error("radio: sent 1 KISS frame");
+  } catch (e) {
+    console.error(`radio: not sent: ${(e as Error).message}`);
+  } finally {
+    radio.close();
+  }
+}
 console.error(`up ${up.ms} ms, down ${down.status === "dropped" ? "dropped" : down.ms + " ms"}, ${byteLength(reply)} bytes`);
