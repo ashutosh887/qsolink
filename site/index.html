@@ -4,8 +4,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<meta name="theme-color" content="#fcfcfb">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d0d10" media="(prefers-color-scheme: dark)">
+<script>try{var t=localStorage.getItem("theme"),d=t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches,r=document.documentElement;r.classList.toggle("dark",d);r.style.colorScheme=d?"dark":"light"}catch(e){}</script>
 <title>QSOLink: ask the internet over ham radio</title>
 <meta name="description" content="QSOLink answers a ham radio operator's one-line HF request with one signed reply that fits a 300-baud link. For when the internet is down. Built with Kiro.">
 <link rel="canonical" href="https://qsolink.vercel.app/">
@@ -40,36 +42,6 @@
       "license": "https://opensource.org/licenses/MIT",
       "isAccessibleForFree": true,
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
-    },
-    {
-      "@type": "FAQPage",
-      "mainEntity": [
-        {
-          "@type": "Question",
-          "name": "What is QSOLink?",
-          "acceptedAnswer": { "@type": "Answer", "text": "QSOLink is a gateway between ham radio operators on HF and internet data. The operator keys one line and gets one reply of at most 256 bytes, signed with the station callsign." }
-        },
-        {
-          "@type": "Question",
-          "name": "Who is QSOLink for?",
-          "acceptedAnswer": { "@type": "Answer", "text": "QSOLink is for licensed amateur radio operators with HF privileges, for use when the internet is down. 366,243 US hams hold HF privileges (FCC data via ARRL, 26 Nov 2026)." }
-        },
-        {
-          "@type": "Question",
-          "name": "Does QSOLink transmit on the air?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. QSOLink simulates the radio link at 300 baud with fades and drops, and nothing transmits on air." }
-        },
-        {
-          "@type": "Question",
-          "name": "How is Kiro used in QSOLink?",
-          "acceptedAnswer": { "@type": "Answer", "text": "A Kiro agent answers each message through headless kiro-cli. Hooks check the template, the byte budget and FCC Part 97 before a reply airs. The repository also holds a spec with 21 correctness properties checked by fast-check tests, steering files, three MCP servers, development hooks, a skill, a power and a Kiro Crew app that polls the gateway mailbox every minute." }
-        },
-        {
-          "@type": "Question",
-          "name": "What are the five QSOLink templates?",
-          "acceptedAnswer": { "@type": "Answer", "text": "WX:<ZIP> for a forecast, POS:<CALLSIGN> for a station position, EMAIL:<TO>:<SUBJECT>:<BODY> for a short email, MSG:<CALLSIGN>:<TEXT> for a message to a station, and HFAsk:<QUESTION> for a short answer with its source." }
-        }
-      ]
     }
   ]
 }
@@ -78,7 +50,12 @@
 </head>
 <body>
 <div id="root"></div>
-<noscript>QSOLink answers a ham radio operator's one-line HF request with one signed reply that fits a 300-baud link. Pages: <a href="/">Home</a>, <a href="/demo">Demo</a>, <a href="/how">How it works</a>, <a href="/results">Results</a>, <a href="/kiro">Kiro</a>, <a href="/crew">Crew</a>. Source: <a href="https://github.com/ashutosh887/qsolink">github.com/ashutosh887/qsolink</a></noscript>
+<noscript>
+<p><strong>QSOLink</strong></p>
+<p>QSOLink answers a ham radio operator's one-line HF request with one signed reply that fits a 300-baud link. It is for when the internet is down. The radio link is simulated and nothing transmits on air.</p>
+<p>Templates: WX:&lt;ZIP&gt;, POS:&lt;CALLSIGN&gt;, EMAIL:&lt;TO&gt;:&lt;SUBJECT&gt;:&lt;BODY&gt;, MSG:&lt;CALLSIGN&gt;:&lt;TEXT&gt; and HFAsk:&lt;QUESTION&gt;. A bad line returns a ghost line that names the exact line to key next.</p>
+<p>Pages: <a href="/">Home</a>, <a href="/demo">Demo</a>, <a href="/how">How it works</a>, <a href="/results">Results</a>, <a href="/kiro">Kiro</a>, <a href="/crew">Crew</a>. Plain-text summary for language models: <a href="/llms-full.txt">llms-full.txt</a>. Source: <a href="https://github.com/ashutosh887/qsolink">github.com/ashutosh887/qsolink</a></p>
+</noscript>
 <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

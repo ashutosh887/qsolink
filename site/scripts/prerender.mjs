@@ -1,4 +1,4 @@
-// Build step: renders every page with the SSR bundle and writes one HTML file per page, each with its own title and canonical URL.
+// Build step: renders every page with the SSR bundle and writes one HTML file per page with its own title, canonical URL and JSON-LD, plus sitemap.xml.
 import { readFile, writeFile, rm } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
@@ -8,10 +8,52 @@ const ssrDir = resolve("dist-ssr");
 // The page reads matchMedia during render through useMedia; on the server every query is false.
 globalThis.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
 
-const { render, PAGES } = await import(pathToFileURL(resolve(ssrDir, "entry-server.js")).href);
+const { render, PAGES, FAQ_ITEMS } = await import(pathToFileURL(resolve(ssrDir, "entry-server.js")).href);
 const template = await readFile(resolve("dist/index.html"), "utf8");
 const marker = '<div id="root"></div>';
 if (!template.includes(marker)) throw new Error("dist/index.html has no empty #root");
+
+if (!Array.isArray(FAQ_ITEMS)) throw new Error("entry-server.tsx must export FAQ_ITEMS from @/pages");
+
+// The static JSON-LD in index.html holds the SoftwareApplication node; every page replaces that block with its own graph.
+const LD_BLOCK = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/;
+const ldMatch = template.match(LD_BLOCK);
+if (!ldMatch) throw new Error("dist/index.html has no JSON-LD block");
+const app = JSON.parse(ldMatch[1])["@graph"].find((n) => n["@type"] === "SoftwareApplication");
+const modified = new Date().toISOString().slice(0, 10);
+const home = PAGES.find((p) => p.path === "/");
+
+function graphFor(p) {
+  const url = SITE + p.path;
+  const page = {
+    "@type": p.kind,
+    "@id": `${url}#page`,
+    url,
+    name: p.title,
+    ...(p.kind === "TechArticle" ? { headline: p.title } : {}),
+    description: p.description,
+    inLanguage: "en",
+    dateModified: modified,
+    isPartOf: { "@type": "WebSite", name: "QSOLink", url: SITE + "/" },
+    author: { "@type": "Person", name: "ashutosh887", url: "https://github.com/ashutosh887" },
+  };
+  if (p.path === "/") {
+    return [
+      app,
+      page,
+      { "@type": "FAQPage", mainEntity: FAQ_ITEMS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
+    ];
+  }
+  return [
+    page,
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [home, p].map((x, i) => ({ "@type": "ListItem", position: i + 1, name: x.label, item: SITE + x.path })),
+    },
+  ];
+}
+// "<" is escaped so no value, such as "WX:<ZIP>", can close the script tag.
+const ld = (p) => `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": graphFor(p) }).replace(/</g, "\\u003c")}</script>`;
 
 const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 for (const p of PAGES) {
@@ -22,8 +64,9 @@ for (const p of PAGES) {
     .replace(/(<meta (?:property|name)="(?:og:title|twitter:title)" content=")[^"]*"/g, `$1${esc(p.title)}"`)
     .replace(/(<link rel="canonical" href=")[^"]*"/, `$1${url}"`)
     .replace(/(<meta property="og:url" content=")[^"]*"/, `$1${url}"`)
+    .replace(LD_BLOCK, () => ld(p))
     .replace(marker, `<div id="root">${render(p.path)}</div>`);
   await writeFile(resolve("dist", p.file), html);
 }
-await writeFile(resolve("dist/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PAGES.map((p) => `  <url><loc>${SITE}${p.path}</loc></url>`).join("\n")}\n</urlset>\n`);
+await writeFile(resolve("dist/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PAGES.map((p) => `  <url><loc>${SITE}${p.path}</loc><lastmod>${modified}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 await rm(ssrDir, { recursive: true, force: true });

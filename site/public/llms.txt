@@ -13,6 +13,10 @@ The radio link is simulated, and nothing transmits on air. The public demo answe
 - [Kiro](https://qsolink.vercel.app/kiro): the spec, hooks, steering, MCP servers, skill and power, and the headless kiro-cli agent that answers each line
 - [Crew](https://qsolink.vercel.app/crew): the Kiro Crew app that polls the gateway mailbox every minute, shows traffic on a dashboard and notifies the owner when the gateway is down
 
+## Full text
+
+- [llms-full.txt](https://qsolink.vercel.app/llms-full.txt): the whole project as one plain-text file: templates, ghost lines, hooks, results, Kiro features, the Crew app, Part 97 and how to run it
+
 ## Templates
 
 - WX:<ZIP>: forecast and alerts from NOAA

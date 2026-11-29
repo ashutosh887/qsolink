@@ -9,7 +9,7 @@ import { HowPage } from "@/pages/how";
 import { ResultsPage } from "@/pages/results";
 import { KiroPage } from "@/pages/kiro";
 import { CrewPage } from "@/pages/crew";
-export { PAGES } from "@/pages";
+export { PAGES, FAQ_ITEMS } from "@/pages";
 
 const VIEWS: Record<string, ComponentType> = { "/": HomePage, "/demo": DemoPage, "/how": HowPage, "/results": ResultsPage, "/kiro": KiroPage, "/crew": CrewPage };
 

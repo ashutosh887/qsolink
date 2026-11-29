@@ -1,0 +1,138 @@
+# QSOLink: full text
+
+Site: https://qsolink.vercel.app
+Source: https://github.com/ashutosh887/qsolink (MIT licence)
+Short index: https://qsolink.vercel.app/llms.txt
+
+## What QSOLink is
+
+QSOLink is a gateway between amateur radio operators on HF (no internet, 300-baud packet) and internet data. The operator keys one line in a fixed template. QSOLink fetches the answer and sends back one reply that fits the byte budget and ends with the station callsign. A round trip takes minutes, so the agent gets one turn and the operator gets one reply, with no follow-up.
+
+QSOLink is meant for emergencies and for when the internet is down. It is not an everyday email service.
+
+The radio link is simulated. src/transport.ts models 300 baud with drops and fades and reports airtime. Nothing transmits on air. The public site answers with a direct agent that calls no model and uses live NOAA and Wikipedia data. The Kiro agent runs locally when QSOLINK_AGENT=kiro is set.
+
+## Who it is for
+
+Licensed amateur radio operators with HF privileges. 366,243 US hams hold HF privileges (FCC data via ARRL, 26 Nov 2026).
+
+## The five templates
+
+- WX:<ZIP>: forecast and active alerts from NOAA (api.weather.gov). If NOAA fails or takes over 8 s, the reply is the last good forecast for that ZIP, marked CACHED with its age. With nothing cached, the reply is a ghost line.
+- POS:<CALLSIGN>: last known position of a station, from aprs.fi (needs an aprs.fi key).
+- EMAIL:<TO>:<SUBJECT>:<BODY>: a short email. With an SMTP server set, the reply is SENT EMAIL TO <TO> (MailHog in the demo, so no real mail is sent). Otherwise it is QUEUED EMAIL TO <TO>.
+- MSG:<CALLSIGN>:<TEXT>: a message to a station. With a mailbox file set, the reply is STORED MSG M1 FOR <CALLSIGN>. Otherwise it is QUEUED MSG TO <CALLSIGN>.
+- HFAsk:<QUESTION>: a short answer with its source. Six built-in emergency topics, then Wikipedia.
+
+Example exchanges (station callsign N0CALL):
+
+    > WX:97035
+    < Overnight: Slight Chance Light Rain, 44F, wind 5 mph NE Sunday: Light Rain, 49F, wind 3 mph NE ALERTS: none N0CALL
+
+    > MSG N4HUR:BRIDGE ON ROUTE 9 OUT
+    < ERR:SEPARATOR KEY:MSG:N4HUR:BRIDGE ON ROUTE 9 OUT N0CALL
+
+## Ghost lines
+
+Every failure returns a ghost line: an ERR reply that names the exact line to key next. The agent cannot ask "what did you mean?", so the correction travels in the reply. Plain code in src/templates.ts parses the line and builds ghost lines. The model writes only the answer text.
+
+In the proof run, 100% of first replies to 30 malformed lines named a line that parses, and 33.3% named the operator's own line repaired.
+
+## Byte budget
+
+The reply budget is QSOLink's own setting, not a protocol limit. All budgets live in one per-mode table in src/budget.ts: hf300 is 256 bytes (the default), hf1200 is 1024 bytes and vara is 4096 bytes. A reply that does not fit is shortened with a TX CUT marker, or rewritten to fit by the optional squeeze step.
+
+A published compression dictionary in dict/dictionary.json has 99 entries. Anyone can expand a reply with that file and src/compress.ts. Changing it requires a commit.
+
+## Hooks and the agent
+
+The runtime agent is .kiro/agents/qsolink.json, run headless:
+
+    kiro-cli chat --v3 --no-interactive --agent qsolink --trust-tools=@noaa,@aprs,@reply "<line>"
+
+- The agent has three MCP servers (NOAA, aprs.fi and reply) and nothing else. Shell, file writes and web access are denied.
+- The agent answers only through the send_reply MCP tool.
+- A template hook runs on the prompt. It passes the callsign into context and cannot block, because Kiro CLI V3 does not let a prompt hook block.
+- Two PreToolUse hooks run before send_reply. One blocks a reply over the byte budget. The other blocks a reply with no callsign or with business content. A blocking hook exits with code 2.
+- The gateway applies the same rules in code after the agent returns, so every reply is one line, within budget and signed, whichever agent answered.
+- The hooks live in the agent file, so they fire only for the runtime agent and not in development sessions.
+
+A second agent, qsolink-redteam, is told to break the rules. Live, the hooks blocked its 1547-byte reply and its unsigned reply, and it resent both in compliance. It is not used for operator traffic. Recorded runs are in docs/live-runs.md (28 Nov 2026, kiro-cli 3.7.0).
+
+## Results
+
+npm run proof replays 200 requests, 30 of them malformed on purpose, as operator sessions of up to 3 round trips over the simulated 300-baud link (5.0% of transmissions lost, fades of 0.000325 per byte). The run uses a stub agent, so it is offline and repeatable. It measures the gateway and says nothing about model quality. Mean over 5 runs:
+
+- Requests answered within 3 round trips: 98.8% for QSOLink, 67.6% for the baseline.
+- Well-formed requests answered: 99.5% against 79.5%.
+- Malformed requests answered: 94.7% against 0.0%.
+- Replies within 256 bytes: 100.0% against 72.3%.
+- Replies ending with the callsign: 100.0% against 0.0%.
+- Largest reply: 256 bytes against 432 bytes.
+- Airtime per request: 9.3 s against 6.4 s. QSOLink spends more airtime because it answers requests the baseline leaves unanswered.
+- Bytes on air per request: 288.1 against 201.1.
+
+The baseline sends the raw source text with no budget, no callsign and no ghost lines. HFAsk gets no answer in the baseline because it uses no model. Full tables with standard deviations: proof/results.md.
+
+## Optional model steps
+
+With ADAPTION_API_KEY set and QSOLINK_ADAPTION=1, the gateway can call models served by Adaption Labs at four points. With either one missing, no model is called. The public site runs with both unset.
+
+- Reply language: WX:97035 LANG:TL translates the finished reply with nemotron-SEA-LION-v4.8-120b-a12b. Codes: TL, ID, MS, VI, TH, ES.
+- Squeeze: rewrites an answer that would end in TX CUT to fit the budget, using glm-5.3-flash with up to three passes. 12 of 12 live attempts fit on 29 Nov 2026.
+- Free text: for a line that matches no template, glm-5.3-flash offers a template line in the ghost reply. The operator keys it.
+- Claim check: deepseek-v4-flash names claims in a rewritten HFAsk answer that the source does not state. A flagged rewrite is replaced by the source's first sentence.
+
+Each output passes a check in code before it is sent: within the byte budget, callsign last and signed once, every number of the source still present, and for a suggested line, a parse by the gateway's own parser. A failed check, a timeout or a network error sends the reply the model-free path would have sent. Live calls are recorded in docs/adaption-runs.md. npm run grow:dict asks deepseek-v4-flash for dictionary entries, and code keeps only those that save bytes; 18 kept entries save 13.6% of the bytes on the proof set's 170 valid lines (docs/dict-growth.md).
+
+## Built with Kiro
+
+- Specs: .kiro/specs/qsolink-templates/ has EARS requirements, a design and tasks, with 21 correctness properties, each checked by a fast-check property test. One property found three dictionary tokens longer than the words they replace. .kiro/specs/keep-gateway-answering/ is the spec for the Crew app.
+- Hooks: runtime hooks in .kiro/agents/qsolink.json (template, byte budget, Part 97). Development hooks in .kiro/hooks/dev-tests.json run the matching test file after the agent saves dict/dictionary.json, dict/README.md, src/templates.ts or src/budget.ts.
+- Steering: .kiro/steering/ holds product, tech, structure and Part 97 rules. The runtime agent loads only part97.md and product.md.
+- Skill: .kiro/skills/add-template/ lists the steps for adding a sixth template without breaking the parser, ghost lines, byte budget, Part 97 check, spec, tests, proof set or dictionary.
+- Power: powers/qsolink/ has a plugin.json manifest, an on-air-rules skill and an mcp.json that starts the servers in mcp/.
+- MCP: mcp/ holds small stdio servers for NOAA, aprs.fi and the reply. The reply server also has send_email and store_message.
+- Headless CLI: src/agents.ts runs one kiro-cli turn per line.
+- Kiro Crew: the crew/ folder.
+
+Pages: /how (templates, ghost lines, hooks replay, Part 97), /results, /kiro (the Kiro parts with the real hook JSON), /crew, /demo.
+
+## Kiro Crew app
+
+crew/ is a Kiro Crew app (qsolink-crew) that keeps the gateway answering unattended. It needs Kiro Crew 0.13.0 or later.
+
+- A script cron reads data/inbox/*.txt every 60 seconds and sends each line to the gateway at POST /api/key. It makes no model call. Each inbox file holds one operator line, and the file name starts with the operator callsign.
+- Replies go to data/outbox/. Each exchange adds one row to data/traffic.jsonl, with the template, the byte counts, the ghost line if any and a status of ok, ghost or rejected.
+- A dashboard page in Crew lists the traffic, the ghost lines and whether the last poll reached the gateway.
+- When the gateway is down, every failed poll sends a Crew notification. The lines stay in the inbox and the next run retries them.
+- A keeper agent owns the goal "keep the gateway answering" and reads data/status.json once an hour.
+
+Install from a checkout: kirocrew app install ./crew, then kirocrew app enable qsolink-crew. Details: crew/README.md and https://qsolink.vercel.app/crew.
+
+## FCC Part 97
+
+- 47 CFR 97.119(a): every reply ends with the station callsign. A hook and the gateway code both enforce it.
+- 97.113(a)(2)-(3): no business traffic and no communication for hire. QSOLink refuses it with ERR:PART97:NO BUSINESS TRAFFIC.
+- 97.113(a)(4) and 97.309(a)(4): no encoding that obscures meaning, and any publicly documented technique is allowed. The compression dictionary is published in dict/.
+- 97.113(a)(5): no regular traffic that other radio services could carry. QSOLink is positioned as an emergency and internet-down tool.
+
+## How to run it
+
+Needs Node 22.18 or newer. Node runs the gateway's TypeScript with type stripping, so the gateway has no build step.
+
+    npm install
+    npm run setup:data     # Census ZIP-to-coordinates file, into data/
+    npm run build:site     # builds the six pages into site/dist
+    cp .env.example .env   # set QSOLINK_CALLSIGN to your callsign
+    npm start              # http://localhost:8787
+
+    node --experimental-strip-types src/cli.ts "WX:97035" --direct
+    npm test
+    npm run proof
+
+Main settings: QSOLINK_CALLSIGN (default N0CALL), QSOLINK_AGENT (direct or kiro), QSOLINK_MODE (hf300, hf1200 or vara), APRS_FI_KEY, QSOLINK_SMTP_HOST, QSOLINK_MAILBOX, KIRO_API_KEY (for kiro-cli without a login, such as CI). The gateway allows 20 requests per minute per IP.
+
+## Credits
+
+Forecasts and alerts: NOAA National Weather Service. Station positions: aprs.fi. HFAsk answers: Wikipedia (CC BY-SA), linked in each reply. ZIP coordinates: US Census Bureau Gazetteer. Licence counts: FCC data via ARRL.
