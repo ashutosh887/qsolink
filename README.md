@@ -2,18 +2,20 @@
 
 # QSOLink
 
-**One line in over HF radio. One reply back that fits the radio.**
+**QSOLink answers a ham radio operator's one-line request with one reply that fits the radio.**
 
 [![ci](https://github.com/ashutosh887/qsolink/actions/workflows/ci.yml/badge.svg)](https://github.com/ashutosh887/qsolink/actions/workflows/ci.yml)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-green.svg)](LICENSE)
 ![node](https://img.shields.io/badge/node-%E2%89%A522.18-blue.svg)
 ![built with Kiro](https://img.shields.io/badge/built%20with-Kiro-7c3aed.svg)
 
-[Try it](#try-it) · [Run it locally](#run-it-locally) · [How it works](#how-it-works) · [Proof](#proof) · [Part 97](#fcc-part-97) · [How Kiro built it](#how-kiro-built-it)
+[Try it](https://qsolink.vercel.app) · [Run it locally](#run-it-locally) · [How it works](#how-it-works) · [Proof](#proof) · [Part 97](#fcc-part-97) · [How Kiro built it](#how-kiro-built-it)
 
 </div>
 
 ---
+
+[![The QSOLink page: a malformed line, the ghost's reply and the line to key next](docs/page.png)](https://qsolink.vercel.app)
 
 **366,243 US hams hold HF privileges** (FCC data via ARRL, 26 Nov 2026). When the cell towers are down, QSOLink gives any of them a forecast, an alert or an answer in one transmission.
 
@@ -60,7 +62,7 @@ Requires Node 22.18 or newer. TypeScript runs directly with type stripping, so t
 npm install
 npm run setup:data     # downloads the Census ZIP-to-coordinates file into data/
 cp .env.example .env   # set QSOLINK_CALLSIGN to your callsign
-npm start              # serves the terminal page on http://localhost:8787
+npm start              # serves the page on http://localhost:8787
 ```
 
 One line from the command line, without the page:
@@ -83,7 +85,7 @@ npm run proof          # replays the 200-request proof set, writes proof/results
 | `QSOLINK_CALLSIGN` | Station callsign that ends every reply. Default `N0CALL`. |
 | `QSOLINK_AGENT` | `direct` answers from the data sources with no model. `kiro` runs one headless Kiro turn per line. |
 | `APRS_FI_KEY` | aprs.fi API key for `POS:`. Free account at [aprs.fi](https://aprs.fi). |
-| `KIRO_API_KEY` | For `kiro-cli` where there is no interactive login, such as CI. |
+| `KIRO_API_KEY` | For `kiro-cli` where there is no interactive login, such as CI. With it set as a repository secret, the `live` CI job runs; without it the job skips. |
 | `PORT` | Web server port. Default 8787. |
 | `QSOLINK_DROP_RATE`, `QSOLINK_FADE_RATE` | Simulated link losses for the page, from 0 to 1. Defaults 0.05 and 0.08. |
 | `QSOLINK_HOOK_LOG` | Optional file path. Each hook decision is appended as one JSON line. |
@@ -183,13 +185,13 @@ The compression dictionary is legal on air because it is published. [dict/dictio
 
 | Kiro feature | How QSOLink uses it |
 |---|---|
-| Specs | [.kiro/specs/qsolink-templates/](.kiro/specs/qsolink-templates/) has EARS requirements, a design and tasks, with correctness properties P1 to P5. |
+| Specs | [.kiro/specs/qsolink-templates/](.kiro/specs/qsolink-templates/) has EARS requirements, a design and tasks, with 14 correctness properties (P1 to P14) in `design.md`, each naming the requirements it covers and the test that checks it. |
 | Steering | [.kiro/steering/](.kiro/steering/) holds `product.md`, `tech.md`, `structure.md` and `part97.md`. The runtime agent loads `part97.md` and `product.md`. |
 | Custom agents | [.kiro/agents/qsolink.json](.kiro/agents/qsolink.json) gives the agent three MCP servers and nothing else. Shell, file writes, web fetch and web search are denied. [qsolink-redteam.json](.kiro/agents/qsolink-redteam.json) has the same tools and hooks but is told to break the rules, to show the hooks hold. |
 | Hooks | Defined in the agent file, so they run only for the runtime agent: a `UserPromptSubmit` template check and two `PreToolUse` checks on `@reply/send_reply` (byte budget, Part 97). Scripts are in [.kiro/hooks/scripts/](.kiro/hooks/scripts/). |
 | MCP | [mcp/](mcp/) holds three small stdio servers: `noaa`, `aprs` and `reply`. The agent file declares them, so they load only for the runtime agent. |
-| CLI, headless | `kiro-cli chat --v3 --no-interactive` is the runtime for each message ([src/agents.ts](src/agents.ts)). |
-| Property-based tests | fast-check properties: one reply per line, every reply within budget, every malformed line gets one ghost line whose next line parses, every reply ends with the callsign. |
+| CLI, headless | `kiro-cli chat --v3 --no-interactive` is the runtime for each message ([src/agents.ts](src/agents.ts)). When the `KIRO_API_KEY` secret is set, a CI job runs one live line and the red-team line and checks the hook log. |
+| Property-based tests | fast-check checks each property in the spec: the parser never throws and gives one request or one ghost line, every ghost line names a line that parses, every reply is one line within budget and signed, business traffic is always refused, and the dictionary round-trips. A property run showed that three dictionary tokens (`BLAZE`, `SMOKY`, `MEALS`) are longer than the words they replace. |
 | Crew | A separate app, [qsolink-crew](https://github.com/ashutosh887/qsolink-crew), runs a script cron every minute that sends each mailbox line through the gateway, notifies when the gateway is down, and shows the traffic on a dashboard page. |
 | Powers | Not used. |
 
@@ -216,12 +218,12 @@ src/
   gateway.ts                 one line in, one reply out
   hfask.ts                   HFAsk answers with a source
   part97.ts                  callsign and business-traffic checks
-  server.ts                  web server for the terminal page
+  server.ts                  web server for the page
   templates.ts               parser and ghost lines
   transport.ts               simulated 300-baud link
   weather.ts                 NOAA and aprs.fi lookups
 test/                        tests, one file per module
-web/                         the terminal page
+web/                         the key-it-yourself page
 api/key.mjs                  the same handler as a Vercel function
 ```
 
