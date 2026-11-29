@@ -1,0 +1,26 @@
+{
+  "name": "qsolink-crew",
+  "version": "0.1.0",
+  "description": "Kiro Crew app that keeps the QSOLink HF gateway answering: mailbox cron, bot goal and traffic dashboard.",
+  "type": "module",
+  "license": "MIT",
+  "author": "ashutosh887",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ashutosh887/qsolink.git",
+    "directory": "crew"
+  },
+  "homepage": "https://github.com/ashutosh887/qsolink/tree/main/crew#readme",
+  "bugs": {
+    "url": "https://github.com/ashutosh887/qsolink/issues"
+  },
+  "keywords": ["kiro", "kiro-crew", "amateur-radio", "ham-radio", "hf", "gateway", "emcomm"],
+  "scripts": {
+    "poll": "node --env-file-if-exists=.env src/poll.mjs",
+    "dashboard": "node --env-file-if-exists=.env src/dashboard-server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

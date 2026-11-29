@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QSOLink traffic</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:960px;margin:24px auto;padding:0 16px;background:#0b1220;color:#e2e8f0}
+  a{color:#34d399}
+  #stats{display:flex;gap:24px;margin:8px 0 16px;flex-wrap:wrap}
+  #health{font-weight:600}.ok{color:#34d399}.bad{color:#f87171}
+  table{border-collapse:collapse;width:100%;font:13px ui-monospace,monospace}
+  th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #33415588}
+  th{color:#94a3b8;text-transform:uppercase;font-size:12px;letter-spacing:.04em}
+  tr.ghost td{color:#fbbf24}
+  @media (prefers-reduced-motion:no-preference){tbody tr{transition:background .2s}}
+  @media (max-width:640px){th:nth-child(3),td:nth-child(3){display:none}}
+</style>
+</head>
+<body>
+<h1>QSOLink traffic</h1>
+<p id="health">gateway: checking</p>
+<div id="stats"></div>
+<table><thead><tr id="head"></tr></thead><tbody id="rows"></tbody></table>
+<p><small>Simulated 300-baud link. Nothing here was transmitted on air. Gateway: <a href="https://github.com/ashutosh887/qsolink">ashutosh887/qsolink</a>.</small></p>
+<script type="module" src="./standalone.mjs"></script>
+</body>
+</html>

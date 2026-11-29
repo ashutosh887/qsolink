@@ -1,0 +1,199 @@
+<div align="center">
+
+# QSOLink Crew
+
+**A Kiro Crew app that keeps the QSOLink HF gateway answering when the internet is down.**
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](../LICENSE)
+[![Kiro Crew](https://img.shields.io/badge/Kiro%20Crew-0.13%2B-8b5cf6.svg)](https://kiro.dev/docs/crew/apps)
+[![Node](https://img.shields.io/badge/node-%3E%3D22.18-339933.svg)](package.json)
+
+[Gateway](https://github.com/ashutosh887/qsolink) · [Live demo](https://qsolink.vercel.app) · [Install](#install) · [How it works](#how-it-works) · [Configuration](#configuration) · [Verified](#verified)
+
+<img src="docs/dashboard.png" alt="QSOLink Crew dashboard inside Kiro Crew, showing five messages and two ghost lines" width="860">
+
+</div>
+
+## What it does
+
+[QSOLink](../README.md) links amateur radio operators on HF (no internet, 300-baud packet) to internet data. An operator sends one line, such as `WX:97035`, and gets one reply that fits a 256-byte budget and ends with the station callsign.
+
+This app runs that gateway unattended inside [Kiro Crew](https://kiro.dev/docs/crew):
+
+- A cron script reads `data/inbox/*.txt` every 60 seconds and sends each line to the gateway. It makes no model call. A poll stops starting requests when the time left could not fit another one, so Crew never kills it mid-request; the remaining lines wait for the next poll.
+- Replies go to `data/outbox/`. Each exchange adds one row to `data/traffic.jsonl`.
+- A dashboard page in Crew lists the traffic, the ghost lines and whether the last poll reached the gateway.
+- When the gateway is down, each failed poll sends a Crew notification, so one a minute until it recovers. The lines stay in the inbox and are retried on the next run.
+- A keeper agent owns the goal "keep the gateway answering". It checks `data/status.json` once an hour and says what is blocking the gateway.
+
+The radio link is simulated by the gateway. Nothing is transmitted on air. The inbox folder stands in for a TNC or radio mailbox.
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Crew["Kiro Crew gateway"]
+    C1["cron poll-mailbox<br/>script, every 60 s"]
+    C2["cron keeper-check<br/>agent, hourly"]
+    P["dashboard page<br/>ui/dist/index.mjs"]
+    B["backend<br/>src/dashboard-server.mjs"]
+  end
+  I[("data/inbox/*.txt")]
+  Q["QSOLink gateway<br/>POST /api/key"]
+  O[("data/outbox/")]
+  T[("data/traffic.jsonl<br/>data/status.json")]
+  C1 -->|"scripts/poll.py runs src/poll.mjs"| I
+  I -->|"one line per file"| Q
+  Q -->|"reply or ghost line"| O
+  Q --> T
+  T --> B --> P
+  T --> C2
+  C1 -. "gateway down: notify" .-> N["Crew notification"]
+```
+
+Each inbox file holds one operator line. The file name starts with the operator callsign (`W1AW.txt`, `W1AW-7_0930.txt`). After a reply, the poller moves the file to `data/inbox/done/`.
+
+Every failure is a ghost line that names the next line to key, and every reply ends with the station callsign (47 CFR 97.119(a)). The gateway enforces both. The poller writes its own ghost line only for a rejected line, and ends it with `QSOLINK_CALLSIGN`.
+
+Each exchange appends one row to `data/traffic.jsonl`:
+
+```json
+{"time":"2026-11-28T18:27:11.332Z","callsign":"K1ABC","template":"WX","bytes":31,"lineBytes":7,"ghost":"WX:97035","status":"ghost","file":"K1ABC.txt"}
+```
+
+| Field | Meaning |
+| --- | --- |
+| `time` | ISO 8601 UTC time the reply was written |
+| `callsign` | operator callsign from the file name, or `UNKNOWN` |
+| `template` | `WX`, `POS`, `EMAIL`, `MSG`, `HFAsk` or `UNKNOWN` |
+| `bytes` | UTF-8 bytes of the reply |
+| `lineBytes` | UTF-8 bytes of the operator line |
+| `ghost` | next line to key when the reply is a failure, else `null` |
+| `status` | `ok`, `ghost` (gateway sent `ERR:`) or `rejected` (poller refused the line) |
+| `file` | inbox file name |
+
+### Design choices
+
+- **Script cron, not agent cron.** An agent cron costs one model turn a minute. A `command` cron starts in an unrelated directory and Crew refuses `${VAR:-default}` in it. A Python `script` cron runs inside the app bundle, finds the app folder from `__file__` and runs node. Crew also reports each run's status on its Schedule page.
+- **Mailbox in `data/`.** `kirocrew app update` replaces the installed app folder and keeps `data/`. The mailbox, the traffic log and the status file survive updates. The manifest lists `data` in `agentReadOnlyDirs`, so agents can read it and cannot write it.
+- **Signed backend.** The dashboard backend binds `127.0.0.1:$PORT` and answers only requests carrying a valid `X-KiroCrew-Proxy-V2` signature from the Crew gateway, checked against `KIROCREW_PROXY_SECRET`. With that variable unset, as under `npm run dashboard`, the backend skips the check. `/health` is the one unsigned route, as Crew requires.
+- **Plain ESM, no dependencies, no build.** The page is a hand-written React component that imports `react` and `@kirocrew/app-sdk` through the Crew host import map.
+
+## Install
+
+Requires Kiro Crew 0.13.0 or later and Node 22.18 or later. The app lives in the `crew/` folder of the QSOLink repo. From a checkout, start the gateway so the app has something to poll:
+
+```sh
+npm start        # QSOLink gateway on http://localhost:8787
+```
+
+Install the app from the `crew/` folder, then enable it. A local path works, and so does the git URL with `--subdirectory`:
+
+```sh
+kirocrew app install ./crew
+kirocrew app install https://github.com/ashutosh887/qsolink.git --subdirectory crew
+curl -X POST http://localhost:5476/api/apps/qsolink-crew/enable
+```
+
+Crew blocks third-party app code until you trust the app. Trust it from the App Store prompt in the dashboard, or set `agent.apps_allow_third_party` to `true` on a gateway you control. The app appears in the sidebar as **QSOLink**.
+
+Put a line in the mailbox to try it. The installed folder is `~/.kiro/crew/apps/qsolink-crew` (or `$KIROCREW_HOME/apps/qsolink-crew`):
+
+```sh
+mkdir -p ~/.kiro/crew/apps/qsolink-crew/data/inbox
+echo "WX:97035" > ~/.kiro/crew/apps/qsolink-crew/data/inbox/W1AW.txt
+```
+
+The next poll answers it. To run a poll now, use `kirocrew cron trigger <job id>` for `qsolink-crew/poll-mailbox` (`kirocrew cron list` shows the id).
+
+### Run without Crew
+
+```sh
+cd crew
+cp .env.example .env
+echo "WX:97035" > data/inbox/W1AW.txt   # create data/inbox first
+sleep 1                                  # the poller skips files younger than 1 s
+npm run poll                             # one pass; exit code 1 if the gateway is unreachable
+npm run dashboard                        # http://127.0.0.1:8790
+npm test
+```
+
+To poll from system cron instead: `* * * * * cd /path/to/qsolink/crew && npm run poll`.
+
+## Configuration
+
+Set these in `.env` in the app folder (read by `src/poll.mjs` and the npm scripts) or in the environment.
+
+| Variable | Default | Use |
+| --- | --- | --- |
+| `QSOLINK_URL` | `http://localhost:8787` | Gateway base URL. Requests go to `<url>/api/key`. |
+| `QSOLINK_CALLSIGN` | `N0CALL` | Callsign on ghost lines the poller writes itself. |
+| `QSOLINK_MAX_PER_RUN` | `10` | Files handled per run. The gateway allows 20 requests a minute. |
+| `QSOLINK_TIMEOUT_MS` | `150000` | Per-request timeout. The gateway's agent can take up to 120 s. |
+| `QSOLINK_POLL_BUDGET_MS` | `160000` | Time one poll may run. The poller starts a request only if `QSOLINK_TIMEOUT_MS` still fits before this deadline, and leaves the other lines in the inbox for the next run. The cron script kills a poll at 170 s, so keep this below that. With the defaults the first request of a poll always starts, and a second starts only if the first took 10 s or less. |
+| `INBOX_DIR`, `OUTBOX_DIR`, `DATA_DIR` | `data/inbox`, `data/outbox`, `data` | Mailbox and data folders. |
+| `PORT` | `8790` | Port for `npm run dashboard`. Crew sets its own. |
+
+The app needs no secrets. `KIRO_API_KEY` and `APRS_FI_KEY` belong to the gateway's environment.
+
+## Manifest
+
+`app.json` uses fields from the [manifest reference](https://kiro.dev/docs/crew/apps/manifest) and the [App Kit manifest reference](https://github.com/kirodotdev/KiroCrew/blob/main/docs/app-kit/manifest-reference.md).
+
+| Field | Use here |
+| --- | --- |
+| `name`, `version`, `displayName`, `description`, `author`, `license`, `tags`, `repo`, `highlights`, `minKiroCrewVersion` | Listing metadata. |
+| `iconPath`, `screenshots`, `ui.pages[].iconUrl` | App icon and two dashboard screenshots. Installed apps show the `iconUrl` image; `icon` also names the Lucide icon `Radio`. |
+| `agents`, `skills` | `agents/gateway-keeper.json` and `skills/poll-mailbox`. |
+| `crons` | `poll-mailbox`: script `scripts/poll.py:run` every 60 s. `keeper-check`: agent `gateway-keeper` every hour. |
+| `backend` | `src/dashboard-server.mjs`, type `node`, health check `/health`. |
+| `ui` | One page at `/apps/qsolink-crew`, entry `dist/index.mjs` (relative to `ui/`). |
+| `permissions` | `api` for the app's own backend route, `storage`, `cron`, `network`. |
+| `agentReadOnlyDirs` | `data`, so agents read but never write the mailbox and logs. |
+| `dependencies`, `platform` | Needs `node`; macOS and Linux. |
+
+## Project structure
+
+```
+app.json                    Crew manifest
+agents/gateway-keeper.json  goal-owner agent
+skills/poll-mailbox/        skill describing the mailbox
+scripts/poll.py             cron script: runs the poll, notifies when the gateway is down
+src/poll.mjs                poll entry point
+src/poller.mjs              poll logic and gateway call
+src/traffic.mjs             traffic row format, parsing and summary
+src/dashboard-server.mjs    dashboard backend
+src/proxy-auth.mjs          Crew proxy signature check
+ui/dist/index.mjs           dashboard page for Crew
+ui/index.html, standalone.mjs  plain page for use outside Crew
+test/                       node:test files, one per module
+data/                       runtime mailbox, traffic log, status (created at run time, not committed)
+```
+
+## Verified
+
+Checked on 28 and 29 November 2026 against a Kiro Crew 0.13.1 gateway (installed from the signed release into a throwaway data home) and a local QSOLink gateway:
+
+- 29 tests pass. The poller tests use a fake gateway and a fake clock.
+- The app installed, enabled and registered both crons, the `gateway-keeper` agent and the backend. `kirocrew cron list` shows `qsolink-crew/poll-mailbox` every 1m and `qsolink-crew/keeper-check` every 1h. The page mounted in the Crew sidebar with the app icon.
+- A triggered `poll-mailbox` run answered `WX`, `POS`, `HFAsk` and `EMAIL` lines. Bad lines produced ghost lines (`ERR:BAD ZIP KEY:WX:97035 N0CALL`). Rows, outbox files and `status.json` were written.
+- With `QSOLINK_POLL_BUDGET_MS` set below one request timeout, a poll against the live gateway started no request, left the line in the inbox and reported `1 pending: no time left for another request`.
+- With the gateway stopped, the run failed with `ECONNREFUSED`, the line stayed in the inbox, Crew raised a notification and the page showed the red state in `docs/dashboard-down.png`. After the gateway restarted, the next run answered the waiting line.
+- The backend returned 401 to an unsigned request, 200 through the Crew proxy and 200 on `/health`.
+
+<div align="center">
+<img src="docs/dashboard-down.png" alt="The same page when the gateway is down: red badge, one line waiting" width="640">
+</div>
+
+A second Crew gateway on its own `KIROCREW_HOME` does not write agent specs into the shared `~/.kiro/agents`, so it registers 0 of 1 agents. To test the app on a throwaway gateway, give it its own agents folder too: `KIROCREW_HOME=/tmp/kc-test KIRO_HOME=/tmp/kc-test/kiro kirocrew gateway`. A normal install on the default data home needs nothing extra.
+
+Not run: a `keeper-check` turn itself, which needs a signed-in kiro-cli in the gateway's environment.
+
+## Related
+
+- [QSOLink gateway](../README.md): the gateway this app polls. Live page: [qsolink.vercel.app](https://qsolink.vercel.app).
+- [Spec](../.kiro/specs/keep-gateway-answering/requirements.md) and [steering](../.kiro/steering/crew-product.md) for this app.
+
+## Licence
+
+MIT. The [LICENSE](../LICENSE) at the repo root covers this folder.

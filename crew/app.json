@@ -1,0 +1,91 @@
+{
+  "name": "qsolink-crew",
+  "version": "0.1.0",
+  "displayName": "QSOLink Gateway Keeper",
+  "description": "Keeps the QSOLink HF gateway answering. A cron script polls a mailbox every minute, runs each operator line through the gateway, writes replies to an outbox and shows the traffic on a dashboard.",
+  "author": "ashutosh887",
+  "license": "MIT",
+  "tags": [
+    "amateur-radio",
+    "gateway",
+    "monitoring",
+    "emcomm"
+  ],
+  "repo": "ashutosh887/qsolink",
+  "agents": [
+    "agents/gateway-keeper.json"
+  ],
+  "skills": [
+    "skills/poll-mailbox"
+  ],
+  "crons": [
+    {
+      "name": "poll-mailbox",
+      "every": 60,
+      "timeout": 170,
+      "timeout_secs": 180,
+      "script": "scripts/poll.py:run"
+    },
+    {
+      "name": "keeper-check",
+      "every": 3600,
+      "agent": "gateway-keeper",
+      "message": "Read data/status.json in the qsolink-crew app folder. If ok is true and the file is under 10 minutes old, reply with one line. Otherwise say which URL failed and why, and name the one command the owner should run.",
+      "persistent_session": false
+    }
+  ],
+  "backend": {
+    "entryPoint": "src/dashboard-server.mjs",
+    "type": "node",
+    "port": "auto",
+    "healthCheck": "/health",
+    "routes": "/api/apps/qsolink-crew"
+  },
+  "ui": {
+    "entry": "dist/index.mjs",
+    "pages": [
+      {
+        "route": "/apps/qsolink-crew",
+        "label": "QSOLink",
+        "icon": "Radio",
+        "iconUrl": "icon.png"
+      }
+    ]
+  },
+  "permissions": {
+    "api": [
+      "/apps/qsolink-crew/api"
+    ],
+    "storage": true,
+    "cron": true,
+    "network": true
+  },
+  "dependencies": {
+    "commands": [
+      "node"
+    ]
+  },
+  "platform": {
+    "os": [
+      "macos",
+      "linux"
+    ]
+  },
+  "highlights": [
+    "Cron script polls data/inbox/*.txt every 60 seconds with no model call",
+    "Posts each operator line to the QSOLink gateway and writes the reply to data/outbox/",
+    "Ghost lines name the exact next line to key",
+    "Dashboard page lists every message with callsign, template, reply bytes and ghost line",
+    "Notifies once per failed poll when the gateway is down; lines wait and are retried",
+    "A keeper agent owns the goal and checks it hourly, read-only on data/"
+  ],
+  "minKiroCrewVersion": "0.13.0",
+  "iconPath": "ui/icon.png",
+  "agentReadOnlyDirs": [
+    "data"
+  ],
+  "screenshots": [
+    "docs/dashboard.png",
+    "docs/dashboard-down.png"
+  ]
+}
