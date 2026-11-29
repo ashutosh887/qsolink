@@ -62,6 +62,11 @@ test("P5: finalize cuts with the mark and keeps the callsign", () => {
   assert.ok(byteLength(r) <= 256);
 });
 
+test("a reply the agent already signed is signed once", async () => {
+  const signed: Agent = async () => `STORED MSG M1 FOR W1AW ${CS}`;
+  assert.equal(await handle("MSG:W1AW:HI", { agent: signed, callsign: CS }), `STORED MSG M1 FOR W1AW ${CS}`);
+});
+
 test("business traffic is refused before the agent is called", async () => {
   let called = false;
   const spy: Agent = async () => { called = true; return "x"; };

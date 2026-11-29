@@ -105,6 +105,17 @@ WX 97035: TODAY MOSTLY CLOUDY 52F WIND 3MPH NNE. TONIGHT CLOUDY 44F WIND 5MPH NE
 | budget | allow | 102/256 |
 | part97 | allow |  |
 
+## EMAIL and MSG delivered by the agent (29 Nov 2026)
+
+`QSOLINK_SMTP_HOST=127.0.0.1`, `QSOLINK_SMTP_PORT=1025` (MailHog in Docker), `QSOLINK_MAILBOX` set to a temporary file, callsign `K1ABC`. Each line ran through `src/cli.ts` with the `qsolink` agent. The agent called `@reply/send_email` or `@reply/store_message`, then `send_reply` once.
+
+| Line | Reply | Hook log | Delivered |
+|---|---|---|---|
+| `EMAIL:kiro@example.org:KIRO PATH:SENT BY THE AGENT` | `SENT EMAIL TO kiro@example.org K1ABC` | template parsed, budget allow 36/256, part97 allow | MailHog API listed the message: subject `KIRO PATH`, body `SENT BY THE AGENT` |
+| `MSG:W1AW:WATER AT CHURCH` | `STORED MSG M1 FOR W1AW K1ABC` | template parsed, budget allow 28/256, part97 allow | Mailbox line `{"id":"M1","to":"W1AW","text":"WATER AT CHURCH","via":"K1ABC",...}` |
+
+This run found that the gateway signed the agent's already-signed reply a second time (`... K1ABC K1ABC`). `finalize` in `src/gateway.ts` now drops a trailing callsign before it signs, and a test in `test/gateway.test.ts` covers it.
+
 ## What these runs show
 
 - One headless turn calls `@noaa/get_weather` and then `@reply/send_reply` once.

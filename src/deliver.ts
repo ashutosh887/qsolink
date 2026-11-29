@@ -1,0 +1,117 @@
+// EMAIL delivery over a dependency-free SMTP client (MailHog in the demo) and the per-callsign MSG mailbox.
+import { connect } from "node:net";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { stationCallsign } from "./part97.ts";
+
+type Env = Record<string, string | undefined>;
+
+export interface MailboxEntry {
+  id: string;
+  to: string;
+  text: string;
+  via: string;
+  at: string;
+}
+
+// An agent file passes "${VAR}" through unexpanded when VAR is unset; treat that as unset.
+function setting(env: Env, name: string): string | undefined {
+  const v = env[name];
+  return v && !v.startsWith("${") ? v : undefined;
+}
+
+const oneLine = (s: string) => s.replace(/[\r\n]+/g, " ");
+
+// Speak SMTP to host:port. Rejects on a non-2xx/3xx reply, a socket error or a timeout.
+export function smtpSend(
+  opts: { host: string; port: number; from: string; to: string; subject: string; body: string; timeoutMs?: number },
+): Promise<void> {
+  const { host, port, from, to, subject, body } = opts;
+  const data = [
+    `From: <${from}>`,
+    `To: <${to}>`,
+    `Subject: ${oneLine(subject)}`,
+    `Date: ${new Date().toUTCString()}`,
+    "",
+    oneLine(body),
+  ].join("\r\n").replace(/^\./gm, ".."); // dot-stuffing (RFC 5321 4.5.2)
+  const steps: [string | null, number][] = [
+    [null, 220],
+    ["HELO qsolink", 250],
+    [`MAIL FROM:<${oneLine(from)}>`, 250],
+    [`RCPT TO:<${oneLine(to)}>`, 250],
+    ["DATA", 354],
+    [`${data}\r\n.`, 250],
+    ["QUIT", 221],
+  ];
+  return new Promise((resolve, reject) => {
+    const sock = connect({ host, port });
+    let buf = "";
+    let i = 0;
+    const done = (err?: Error) => {
+      clearTimeout(timer);
+      sock.destroy();
+      err ? reject(err) : resolve();
+    };
+    const timer = setTimeout(() => done(new Error("smtp timeout")), opts.timeoutMs ?? 5000);
+    sock.setEncoding("utf8");
+    sock.on("error", done);
+    sock.on("close", () => i < steps.length && done(new Error("smtp closed early")));
+    sock.on("data", (chunk: string) => {
+      buf += chunk;
+      let nl: number;
+      while ((nl = buf.indexOf("\r\n")) >= 0) {
+        const reply = buf.slice(0, nl);
+        buf = buf.slice(nl + 2);
+        if (/^\d{3}-/.test(reply)) continue; // continuation of a multi-line reply
+        if (Number(reply.slice(0, 3)) !== steps[i][1]) return done(new Error(`smtp: ${reply}`));
+        i += 1;
+        if (i === steps.length) return done();
+        sock.write(steps[i][0] + "\r\n");
+      }
+    });
+  });
+}
+
+// Queue a message in the mailbox file. Returns the entry with its id (M1, M2, ...).
+export function storeMessage(file: string, to: string, text: string, via: string): MailboxEntry {
+  mkdirSync(dirname(file), { recursive: true });
+  const id = `M${readAll(file).length + 1}`;
+  const entry: MailboxEntry = { id, to, text, via, at: new Date().toISOString() };
+  appendFileSync(file, JSON.stringify(entry) + "\n");
+  return entry;
+}
+
+function readAll(file: string): MailboxEntry[] {
+  let text: string;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch {
+    return [];
+  }
+  return text.split("\n").filter(Boolean).flatMap((l) => {
+    try { return [JSON.parse(l) as MailboxEntry]; } catch { return []; }
+  });
+}
+
+// Messages waiting for one callsign, oldest first.
+export function readMailbox(file: string, callsign: string): MailboxEntry[] {
+  return readAll(file).filter((m) => m.to === callsign);
+}
+
+// Send the email when QSOLINK_SMTP_HOST is set; otherwise acknowledge only. Throws if the server refuses.
+export async function deliverEmail(to: string, subject: string, body: string, env: Env = process.env): Promise<string> {
+  const host = setting(env, "QSOLINK_SMTP_HOST");
+  if (!host) return `QUEUED EMAIL TO ${to}`;
+  const port = Number(setting(env, "QSOLINK_SMTP_PORT")) || 1025;
+  await smtpSend({ host, port, from: `${stationCallsign(env).toLowerCase().replace("/", "-")}@qsolink.local`, to, subject, body });
+  return `SENT EMAIL TO ${to}`;
+}
+
+// Store the message when QSOLINK_MAILBOX is set; otherwise acknowledge only.
+export function deliverMessage(callsign: string, text: string, env: Env = process.env): string {
+  const file = setting(env, "QSOLINK_MAILBOX");
+  if (!file) return `QUEUED MSG TO ${callsign}`;
+  const m = storeMessage(file, callsign, text, stationCallsign(env));
+  return `STORED MSG ${m.id} FOR ${callsign}`;
+}

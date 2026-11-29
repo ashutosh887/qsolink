@@ -12,11 +12,13 @@ interface GatewayOptions {
   callsign?: string;
 }
 
-// Make a reply that ends with the callsign and fits the budget. Text is cut with the cut mark if needed.
+// Make a reply that ends with the callsign once and fits the budget. Text is cut with the cut mark if needed.
+// An agent that already signed (the Kiro agent must) is not signed twice.
 export function finalize(text: string, callsign: string, mode: Mode = DEFAULT_MODE): string {
   const tail = ` ${callsign}`;
   const room = budgetFor(mode) - byteLength(tail);
-  const body = text.replace(/\s+/g, " ").trim();
+  let body = text.replace(/\s+/g, " ").trim();
+  if (body.endsWith(tail)) body = body.slice(0, -tail.length).trimEnd();
   return fitToBudget(body, mode, room) + tail;
 }
 

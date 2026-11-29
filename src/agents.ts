@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Agent } from "./gateway.ts";
 import { weatherFor, positionFor } from "./weather.ts";
+import { deliverEmail, deliverMessage } from "./deliver.ts";
 import { hfaskAgent, staticSearch, liveSearch, firstAnswer } from "./hfask.ts";
 
 // Direct agent: answers from the data sources with no model. HFAsk tries the built-in emergency topics, then Wikipedia.
@@ -12,8 +13,8 @@ export const directAgent: Agent = async (req) => {
   switch (req.template) {
     case "WX": return weatherFor(req.zip);
     case "POS": return positionFor(req.callsign, process.env.APRS_FI_KEY);
-    case "EMAIL": return `QUEUED EMAIL TO ${req.to}`;
-    case "MSG": return `QUEUED MSG TO ${req.callsign}`;
+    case "EMAIL": return deliverEmail(req.to, req.subject, req.body);
+    case "MSG": return deliverMessage(req.callsign, req.text);
     case "HFAsk": return hfaskAgent(firstAnswer(staticSearch, liveSearch))(req, "");
   }
 };

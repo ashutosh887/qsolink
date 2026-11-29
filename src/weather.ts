@@ -1,5 +1,6 @@
-// Data sources behind WX and POS: api.weather.gov forecasts and alerts, aprs.fi positions.
-import { readFileSync } from "node:fs";
+// Data sources behind WX and POS: api.weather.gov forecasts (with a last-good replay for outages) and aprs.fi positions.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
 
 const USER_AGENT = "qsolink (github.com/ashutosh887/qsolink)";
 type Fetch = typeof fetch;
@@ -24,10 +25,83 @@ async function getJson(url: string, f: Fetch): Promise<any> {
   return res.json();
 }
 
-// Returns a short plain-text summary: next two forecast periods plus active alert headlines.
-export async function weatherFor(zip: string, f: Fetch = fetch, zctaFile?: string): Promise<string> {
+// Last good forecast per ZIP, kept in memory and, when QSOLINK_WX_CACHE is set, in that JSON file.
+type CacheEntry = { text: string; at: number };
+const memory = new Map<string, CacheEntry>();
+
+function cacheFile(env: Record<string, string | undefined>): string | undefined {
+  return env.QSOLINK_WX_CACHE || undefined;
+}
+
+function readCacheFile(file: string): Record<string, CacheEntry> {
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return {};
+  }
+}
+
+function remember(zip: string, text: string, now: number, file: string | undefined): void {
+  const entry = { text, at: now };
+  memory.set(zip, entry);
+  if (!file) return;
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, JSON.stringify({ ...readCacheFile(file), [zip]: entry }));
+  } catch {
+    // A cache write failure must not cost the operator a live answer.
+  }
+}
+
+function recall(zip: string, file: string | undefined): CacheEntry | undefined {
+  const fromFile = file ? readCacheFile(file)[zip] : undefined;
+  const fromMemory = memory.get(zip);
+  if (!fromFile) return fromMemory;
+  if (!fromMemory) return fromFile;
+  return fromFile.at > fromMemory.at ? fromFile : fromMemory;
+}
+
+// Age of a cached forecast, rounded down: 45M, 3H, 2D.
+export function ageLabel(ms: number): string {
+  const min = Math.max(0, Math.floor(ms / 60_000));
+  if (min < 60) return `${min}M`;
+  const h = Math.floor(min / 60);
+  return h < 48 ? `${h}H` : `${Math.floor(h / 24)}D`;
+}
+
+const WX_TIMEOUT_MS = 8000;
+
+// Live forecast when NOAA answers. When it fails or times out, the last good forecast for the ZIP,
+// prefixed CACHED <age>:. With no cached forecast, the NOAA error propagates as before.
+export async function weatherFor(
+  zip: string,
+  f: Fetch = fetch,
+  zctaFile?: string,
+  opts: { env?: Record<string, string | undefined>; now?: () => number; timeoutMs?: number } = {},
+): Promise<string> {
   const loc = zipToLatLon(zip, zctaFile);
   if (!loc) return "NO SOURCE: ZIP not found";
+  const env = opts.env ?? process.env;
+  const now = opts.now ?? Date.now;
+  const file = cacheFile(env);
+  try {
+    const text = await withTimeout(liveWeather(loc, f), opts.timeoutMs ?? WX_TIMEOUT_MS);
+    remember(zip, text, now(), file);
+    return text;
+  } catch (err) {
+    const hit = recall(zip, file);
+    if (!hit) throw err;
+    return `CACHED ${ageLabel(now() - hit.at)}: ${hit.text}`;
+  }
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const t = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("NOAA timeout")), ms); });
+  return Promise.race([p, t]).finally(() => clearTimeout(timer));
+}
+
+async function liveWeather(loc: { lat: number; lon: number }, f: Fetch): Promise<string> {
   const point = await getJson(`https://api.weather.gov/points/${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`, f);
   const [forecast, alerts] = await Promise.all([
     getJson(point.properties.forecast, f),
