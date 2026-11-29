@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type Keyboard
 import { CornerDownLeft, Volume2, VolumeX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { GhostMark } from "@/components/ghost-mark";
 import { useMedia } from "@/hooks/use-media";
 import { cn } from "@/lib/utils";
@@ -352,6 +352,7 @@ export function Console() {
   const ready = value.trim().length > 0 && !busy;
 
   return (
+    <TooltipProvider delayDuration={300}>
     <div ref={rootRef} className="mx-auto w-full max-w-[880px]">
       <div className="overflow-hidden rounded-2xl bg-term text-term-ink shadow-[0_0_0_1px_oklch(0.2_0.01_160/0.9),0_40px_80px_-32px_oklch(0.2_0.02_160/0.55),0_16px_32px_-16px_oklch(0.2_0.02_160/0.35)]">
         <div className="flex items-center justify-between gap-3 border-b border-term-line px-4 py-3 text-[13px]">
@@ -515,5 +516,6 @@ export function Console() {
         </DialogContent>
       </Dialog>
     </div>
+    </TooltipProvider>
   );
 }

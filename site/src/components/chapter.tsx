@@ -1,6 +1,5 @@
 // Page structure for a content section: an optional small label, the section body and its heading.
 import type { ReactNode } from "react";
-import { useReveal } from "@/hooks/use-reveal";
 import { cn } from "@/lib/utils";
 
 type Tone = "plain" | "tint" | "dark";
@@ -27,9 +26,8 @@ export function Chapter({ id, anchor, label, tone = "plain", compact, children }
 }
 
 export function Head({ id, title, dark, children, className }: { id: string; title: string; dark?: boolean; children?: ReactNode; className?: string }) {
-  const { ref, className: rc } = useReveal<HTMLDivElement>();
   return (
-    <div ref={ref} className={cn("max-w-2xl", rc, className)}>
+    <div className={cn("max-w-2xl", className)}>
       <h2 id={id} className="text-[clamp(1.6rem,3.4vw,2.5rem)] leading-[1.1] font-semibold tracking-[-0.025em] text-balance">{title}</h2>
       {children && <p className={cn("mt-3 text-[16px] leading-relaxed text-pretty sm:text-[17px]", dark ? "text-term-dim" : "text-muted-foreground")}>{children}</p>}
     </div>

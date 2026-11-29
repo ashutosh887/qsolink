@@ -1,5 +1,4 @@
 // The squeeze band: one recorded live run of a cut reply against the squeezed rewrite, with its byte counts.
-import { Reveal } from "@/components/reveal";
 import { Ext } from "@/components/ext";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +19,7 @@ function Pane({ title, bytes, good, children }: { title: string; bytes: number; 
 export function Squeeze() {
   return (
     <>
-      <Reveal className="mt-8 grid items-stretch gap-3 sm:mt-10 md:grid-cols-2 md:gap-5">
+      <div className="mt-8 grid items-stretch gap-3 sm:mt-10 md:grid-cols-2 md:gap-5">
         <Pane title="Cut at the budget" bytes={256}>
           {CUT_HEAD}
           <mark className="rounded bg-red-100 px-0.5 text-red-950">…TX CUT</mark> N0CALL
@@ -28,7 +27,7 @@ export function Squeeze() {
         <Pane title="Squeezed to fit" bytes={245} good>
           {SQUEEZED}
         </Pane>
-      </Reveal>
+      </div>
       <div className="mt-6 grid max-w-3xl gap-3 text-[15px] leading-relaxed text-muted-foreground">
         <p>
           The source answer is 409 bytes and the budget is 256. A code check keeps the rewrite only if it fits and every number in the source survives. Otherwise the cut reply goes out. The check cannot tell that &ldquo;3 days&rdquo; became &ldquo;3d&rdquo;. It compares digit runs only.

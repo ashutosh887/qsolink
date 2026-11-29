@@ -2,7 +2,6 @@
 import { ChevronRight } from "lucide-react";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Reveal } from "@/components/reveal";
 import { Ext } from "@/components/ext";
 import { Chapter, Head } from "@/components/chapter";
 import { Squeeze } from "@/components/squeeze";
@@ -30,7 +29,7 @@ function Steps() {
       <Head id="h-how" title="Three steps" />
       <ol className="mt-8 grid gap-3 sm:gap-4 lg:grid-cols-3 lg:gap-5">
         {STEPS.map((s, i) => (
-          <Reveal as="li" delay={i * 90} key={s.title} className="relative">
+          <li key={s.title} className="relative">
             <div className="h-full rounded-2xl border bg-card p-4 shadow-xs sm:p-6">
               <span className="font-mono text-xs font-semibold text-muted-foreground tabular-nums">STEP {i + 1}</span>
               <h3 className="mt-1.5 text-[19px] font-semibold tracking-tight sm:mt-2.5">{s.title}</h3>
@@ -44,10 +43,10 @@ function Steps() {
             {i < STEPS.length - 1 && (
               <ChevronRight aria-hidden="true" className="absolute top-[1.6rem] -right-[18px] z-10 hidden size-4 rounded-full bg-background text-muted-foreground lg:block" />
             )}
-          </Reveal>
+          </li>
         ))}
       </ol>
-      <Reveal className="mt-6 overflow-hidden rounded-2xl border bg-card shadow-xs">
+      <div className="mt-6 overflow-hidden rounded-2xl border bg-card shadow-xs">
         <p className="border-b bg-muted/60 px-5 py-2.5 font-mono text-[12px] tracking-[0.14em] text-muted-foreground uppercase">The five line templates</p>
         <Table>
           <TableBody>
@@ -59,7 +58,7 @@ function Steps() {
             ))}
           </TableBody>
         </Table>
-      </Reveal>
+      </div>
     </Chapter>
   );
 }
@@ -77,7 +76,7 @@ function Ghost() {
       <Head id="h-ghost" title="A typo costs minutes. The reply fixes it.">
         A round trip takes minutes, so a failed line returns a ghost line: the exact line to key next. In the proof set, all 30 ghost lines from 30 malformed requests parsed when keyed back.
       </Head>
-      <Reveal delay={90} className="mt-8 overflow-hidden rounded-2xl border border-term-line bg-term text-term-ink shadow-md sm:mt-10">
+      <div className="mt-8 overflow-hidden rounded-2xl border border-term-line bg-term text-term-ink shadow-md sm:mt-10">
         <Tabs defaultValue="separator" className="gap-0">
           <div className="flex items-center justify-between gap-3 border-b border-term-line bg-term-2 px-4 py-3">
             <TabsList aria-label="Example slips" className="bg-term">
@@ -113,7 +112,7 @@ function Ghost() {
             </TabsContent>
           ))}
         </Tabs>
-      </Reveal>
+      </div>
     </Chapter>
   );
 }
@@ -126,7 +125,7 @@ function Hooks() {
       </Head>
       <div className="mt-8 grid items-start gap-6 sm:mt-10 sm:gap-8 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
         <HookLog />
-        <Reveal delay={90} className="grid gap-4">
+        <div className="grid gap-4">
           <div className="rounded-xl border border-term-line bg-term-2 p-4 sm:p-5">
             <p className="font-mono text-[12px] tracking-[0.14em] text-term-warn uppercase">Run 1: over budget</p>
             <p className="mt-1.5 text-[15px] leading-snug text-term-ink sm:mt-2 sm:leading-relaxed">The first reply was 1547 bytes against a budget of 256. The budget hook blocked it. The resend was 187 bytes.</p>
@@ -138,7 +137,7 @@ function Hooks() {
           <p className="text-[13px] leading-relaxed text-term-dim">
             Recorded from live kiro-cli runs on 28 Nov 2026. This site does not run the Kiro agent. <Ext href={`${BLOB}/docs/live-runs.md`} className="text-term-ink decoration-term-dim hover:decoration-term-ink">Run log</Ext>
           </p>
-        </Reveal>
+        </div>
       </div>
     </Chapter>
   );
@@ -166,11 +165,11 @@ function Part97() {
     <Chapter id="h-97">
       <Head id="h-97" title="Written for FCC Part 97" />
       <dl className="mt-8 divide-y border-y sm:mt-10">
-        {RULES.map((r, i) => (
-          <Reveal delay={i * 80} key={r.s} className="grid gap-0.5 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-8 sm:py-5">
+        {RULES.map((r) => (
+          <div key={r.s} className="grid gap-0.5 py-3 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-8 sm:py-5">
             <dt className="font-mono text-[15px] font-semibold">{r.s}</dt>
             <dd className="text-[16px] leading-relaxed text-muted-foreground">{r.d}</dd>
-          </Reveal>
+          </div>
         ))}
       </dl>
       <p className="mt-6 max-w-3xl rounded-xl border bg-muted/50 p-4 text-[13.5px] sm:p-5 leading-relaxed text-muted-foreground">
