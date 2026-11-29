@@ -24,7 +24,8 @@ This app runs that gateway unattended inside [Kiro Crew](https://kiro.dev/docs/c
 - Replies go to `data/outbox/`. Each exchange adds one row to `data/traffic.jsonl`.
 - A dashboard page in Crew lists the traffic, the ghost lines and whether the last poll reached the gateway.
 - When the gateway is down, every failed poll sends a Crew notification, so you get one per minute until it recovers. The lines stay in the inbox and the next run retries them.
-- A keeper agent owns the goal "keep the gateway answering". It reads `data/status.json` once an hour and reports what blocks the gateway.
+- A second cron script, `net-log`, runs once an hour. It counts the traffic since its last entry and appends one entry to `data/net-log.jsonl`. It also writes a plain-text after-action summary to `data/net-log.txt`. The entry has messages per template, ghost lines and the ghost-line rate, reply bytes against the byte budget, cached weather replies and the top failure. Code computes every number, with no model call. The dashboard shows the latest entry.
+- A keeper agent owns the goal "keep the gateway answering". It reads `data/status.json` and `data/net-log.txt` once an hour, reports what blocks the gateway and quotes the net-log numbers as written.
 
 The gateway simulates the radio link. Nothing transmits on air. The inbox folder stands in for a TNC or radio mailbox.
 
@@ -34,6 +35,7 @@ The gateway simulates the radio link. Nothing transmits on air. The inbox folder
 flowchart LR
   subgraph Crew["Kiro Crew gateway"]
     C1["cron poll-mailbox<br/>script, every 60 s"]
+    C3["cron net-log<br/>script, hourly"]
     C2["cron keeper-check<br/>agent, hourly"]
     P["dashboard page<br/>ui/dist/index.mjs"]
     B["backend<br/>src/dashboard-server.mjs"]
@@ -47,6 +49,10 @@ flowchart LR
   Q -->|"reply or ghost line"| O
   Q --> T
   T --> B --> P
+  T --> C3
+  C3 --> L[("data/net-log.jsonl<br/>data/net-log.txt")]
+  L --> B
+  L --> C2
   T --> C2
   C1 -. "gateway down: notify" .-> N["Crew notification"]
 ```
@@ -71,6 +77,23 @@ Each exchange appends one row to `data/traffic.jsonl`:
 | `ghost` | next line to key when the reply is a failure, else `null` |
 | `status` | `ok`, `ghost` (gateway sent `ERR:`) or `rejected` (poller refused the line) |
 | `file` | inbox file name |
+
+### Net log
+
+Each entry in `data/net-log.jsonl` covers the window from the previous entry's `to` to now (the first covers the last hour), so no row is counted twice and none is skipped. An hour with no traffic writes nothing.
+
+| Field | Meaning |
+| --- | --- |
+| `from`, `to` | window, rows with `from <= time < to` |
+| `total`, `byTemplate` | messages, and the count per template |
+| `ok`, `ghosts`, `rejected` | answered, `ERR:` replies from the gateway, lines the poller refused. They add up to `total` |
+| `ghostRatePct` | (`ghosts` + `rejected`) / `total`, percent, one decimal |
+| `avgBytes`, `maxBytes`, `overBudget` | reply sizes, and replies over `budget` |
+| `budget`, `budgetUsePct` | per-reply byte budget (`QSOLINK_BUDGET_BYTES`), and total bytes / (`total` x `budget`) |
+| `cached` | ok replies that start with `CACHED <age>:`, the NOAA outage replay |
+| `failures`, `topFailure` | count per `ERR:` reason read from the outbox file, and the most frequent one |
+
+The tests include a property test that the totals equal the sum of their parts for any mix of rows.
 
 ### Design choices
 
@@ -132,6 +155,7 @@ Set these in `.env` in the app folder (`src/poll.mjs` and the npm scripts read i
 | `QSOLINK_MAX_PER_RUN` | `10` | Files handled per run. The gateway allows 20 requests a minute. |
 | `QSOLINK_TIMEOUT_MS` | `150000` | Per-request timeout. The gateway's agent can take up to 120 s. |
 | `QSOLINK_POLL_BUDGET_MS` | `160000` | Time one poll may run. The poller starts a request only if `QSOLINK_TIMEOUT_MS` still fits before this deadline, and leaves the other lines in the inbox for the next run. The cron script kills a poll at 170 s, so keep this below that. With the defaults, the first request of a poll always starts and a second starts only if the first took 10 s or less. |
+| `QSOLINK_BUDGET_BYTES` | `256` | Byte budget the net log measures replies against. Set it to the gateway's value for your mode (`hf300` is 256). |
 | `INBOX_DIR`, `OUTBOX_DIR`, `DATA_DIR` | `data/inbox`, `data/outbox`, `data` | Mailbox and data folders. |
 | `PORT` | `8790` | Port for `npm run dashboard`. Crew sets its own. |
 
@@ -145,8 +169,8 @@ The app needs no secrets. `KIRO_API_KEY` and `APRS_FI_KEY` belong to the gateway
 | --- | --- |
 | `name`, `version`, `displayName`, `description`, `author`, `license`, `tags`, `repo`, `highlights`, `minKiroCrewVersion` | Listing metadata. |
 | `iconPath`, `screenshots`, `ui.pages[].iconUrl` | App icon and two dashboard screenshots. Installed apps show the `iconUrl` image. `icon` also names the Lucide icon `Radio`. |
-| `agents`, `skills` | `agents/gateway-keeper.json` and `skills/poll-mailbox`. |
-| `crons` | `poll-mailbox`: script `scripts/poll.py:run` every 60 s. `keeper-check`: agent `gateway-keeper` every hour. |
+| `agents`, `skills` | `agents/gateway-keeper.json`, `skills/poll-mailbox` and `skills/net-log`. |
+| `crons` | `poll-mailbox`: script `scripts/poll.py:run` every 60 s. `net-log`: script `scripts/net-log.py:run` every hour. `keeper-check`: agent `gateway-keeper` every hour. |
 | `backend` | `src/dashboard-server.mjs`, type `node`, health check `/health`. |
 | `ui` | One page at `/apps/qsolink-crew`, entry `dist/index.mjs` (relative to `ui/`). |
 | `permissions` | `api` for the app's own backend route, `storage`, `cron`, `network`. |
@@ -159,10 +183,14 @@ The app needs no secrets. `KIRO_API_KEY` and `APRS_FI_KEY` belong to the gateway
 app.json                    Crew manifest
 agents/gateway-keeper.json  goal-owner agent
 skills/poll-mailbox/        skill describing the mailbox
+skills/net-log/             skill describing the hourly net log
 scripts/poll.py             cron script: runs the poll, notifies when the gateway is down
+scripts/net-log.py          cron script: writes the hourly net log
 src/poll.mjs                poll entry point
 src/poller.mjs              poll logic and gateway call
 src/traffic.mjs             traffic row format, parsing and summary
+src/netlog.mjs              net-log counts, summary text and window logic
+src/net-log-run.mjs         net-log entry point
 src/dashboard-server.mjs    dashboard backend
 src/proxy-auth.mjs          Crew proxy signature check
 ui/dist/index.mjs           dashboard page for Crew
@@ -175,7 +203,7 @@ data/                       runtime mailbox, traffic log, status (created at run
 
 On 28 and 29 November 2026 I checked the app against a Kiro Crew 0.13.1 gateway (installed from the signed release into a throwaway data home) and a local QSOLink gateway:
 
-- 31 tests pass. The poller tests use a fake gateway and a fake clock.
+- 40 tests pass. The poller tests use a fake gateway and a fake clock.
 - The app installed, enabled and registered both crons, the `gateway-keeper` agent and the backend. `kirocrew cron list` shows `qsolink-crew/poll-mailbox` every 1m and `qsolink-crew/keeper-check` every 1h. The page mounted in the Crew sidebar with the app icon.
 - A triggered `poll-mailbox` run answered `WX`, `POS`, `HFAsk` and `EMAIL` lines. Bad lines produced ghost lines (`ERR:BAD ZIP KEY:WX:97035 N0CALL`). The run wrote rows, outbox files and `status.json`.
 - With `QSOLINK_POLL_BUDGET_MS` set below one request timeout, a poll against the live gateway started no request, left the line in the inbox and reported `1 pending: no time left for another request`.
@@ -194,6 +222,8 @@ On 29 November 2026 I also ran one full pass on a throwaway Crew home (port 5499
 - `keeper-check` triggered. The first run failed to do its job: the agent starts in an empty working folder, so it looked for `data/status.json` there and reported the status as unknown. That was a bug in the cron message and agent prompt, which said only "the qsolink-crew app folder". Both now name `~/.kiro/crew/apps/qsolink-crew/data/status.json`, with `$KIROCREW_HOME/apps/qsolink-crew` for a custom data home, and `test/manifest.test.mjs` checks it.
 - The second run read the file and replied: "Gateway is up (http://localhost:8791), the status is 1 minute old, and 0 lines are pending." It took 211 s.
 - Not run: the manifest's default path on a default Crew home. The test home was outside `~/.kiro/crew`, so I put the test path in the cron message with `kirocrew cron update`. The keeper-down branch was not triggered.
+
+On 29 November 2026 I ran the net log locally, without Crew, against a gateway on a spare port with its NOAA access cut off (an unreachable proxy), so weather lines came back from the forecast cache as `CACHED`. The poller answered seven lines. `node src/net-log-run.mjs` wrote one entry: 7 messages (WX 6, HFAsk 1), 5 answered and 2 ghost lines, ghost-line rate 28.6%, average reply 99 bytes, 38.8% of the 256-byte budget, 5 cached weather replies and top failure NO SOURCE. An earlier batch of five ghost lines made the first entry's window; the second run's window started at the first one's `to` and counted only the new seven. `/api/net-log` returned the entry. Not run: the `net-log` cron inside a Crew gateway, and the `keeper-check` turn that quotes `net-log.txt`. Only the manifest test covers those.
 
 ## Related
 

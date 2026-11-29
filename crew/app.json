@@ -16,7 +16,8 @@
     "agents/gateway-keeper.json"
   ],
   "skills": [
-    "skills/poll-mailbox"
+    "skills/poll-mailbox",
+    "skills/net-log"
   ],
   "crons": [
     {
@@ -27,10 +28,17 @@
       "script": "scripts/poll.py:run"
     },
     {
+      "name": "net-log",
+      "every": 3600,
+      "timeout": 50,
+      "timeout_secs": 60,
+      "script": "scripts/net-log.py:run"
+    },
+    {
       "name": "keeper-check",
       "every": 3600,
       "agent": "gateway-keeper",
-      "message": "Read ~/.kiro/crew/apps/qsolink-crew/data/status.json (under $KIROCREW_HOME/apps/qsolink-crew/data/ if the gateway uses a custom data home). Your working folder is empty, so use that full path. If ok is true and the file is under 10 minutes old, reply with one line. Otherwise say which URL failed and why, and name the one command the owner should run.",
+      "message": "Read ~/.kiro/crew/apps/qsolink-crew/data/status.json and data/net-log.txt (under $KIROCREW_HOME/apps/qsolink-crew/data/ if the gateway uses a custom data home). Your working folder is empty, so use those full paths. If status.json has ok true and is under 10 minutes old, reply with one line, and add one line quoting the top failure and ghost-line rate from net-log.txt if the file exists. Otherwise say which URL failed and why, and name the one command the owner should run.",
       "persistent_session": false
     }
   ],
@@ -77,7 +85,8 @@
     "Ghost lines name the exact next line to key",
     "Dashboard page lists every message with callsign, template, reply bytes and ghost line",
     "Notifies once per failed poll when the gateway is down; lines wait and are retried",
-    "A keeper agent owns the goal and checks it hourly, read-only on data/"
+    "Hourly net-log script counts templates, ghost-line rate, byte-budget use, cached weather and the top failure into data/net-log.jsonl, with no model math",
+    "A keeper agent owns the goal and checks it hourly, read-only on data/, and quotes the net log"
   ],
   "minKiroCrewVersion": "0.13.0",
   "iconPath": "ui/icon.png",

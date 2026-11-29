@@ -16,17 +16,41 @@ function Health({ status }) {
   return h(Badge, { variant: "err" }, `gateway down: ${status.error}, ${status.pending} pending`);
 }
 
+function NetLog({ netLog }) {
+  const e = netLog?.latest;
+  if (!e) return h(Card, null, h(CardTitle, null, "Net log, hourly"), h(EmptyState, { icon: "🗒", title: "No net log yet. The first entry is written after an hour with traffic." }));
+  const templates = Object.entries(e.byTemplate).filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n}`).join(", ");
+  return h(
+    Card,
+    null,
+    h(CardTitle, null, "Net log, latest hour"),
+    h("div", { className: "text-sm text-muted mb-3 font-mono" }, `${e.from.slice(11, 16)}Z to ${e.to.slice(11, 16)}Z`),
+    h(
+      "div",
+      { className: "grid gap-3.5 grid-cols-[repeat(auto-fit,minmax(150px,1fr))] mb-4" },
+      h(StatCard, { label: "Messages", value: e.total }),
+      h(StatCard, { label: "Ghost-line rate", value: `${e.ghostRatePct}%` }),
+      h(StatCard, { label: `Byte budget use (of ${e.budget})`, value: `${e.budgetUsePct}%` }),
+      h(StatCard, { label: "Cached weather", value: e.cached }),
+    ),
+    h("p", { className: "text-sm mb-1" }, `By template: ${templates}`),
+    h("p", { className: "text-sm mb-1" }, e.topFailure ? `Top failure: ${e.topFailure.reason} (${e.topFailure.count})` : "Top failure: none"),
+    h("pre", { className: "text-xs text-muted font-mono whitespace-pre-wrap mt-3" }, netLog.text),
+  );
+}
+
 export default function QsolinkTraffic() {
   const api = useAppApi();
   const [traffic, setTraffic] = useState(null);
+  const [netLog, setNetLog] = useState(null);
   const [status, setStatus] = useState(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let alive = true;
     const load = () =>
-      Promise.all([api.get(`${API}/traffic`), api.get(`${API}/status`)])
-        .then(([t, s]) => alive && (setTraffic(t), setStatus(s), setFailed(false)))
+      Promise.all([api.get(`${API}/traffic`), api.get(`${API}/status`), api.get(`${API}/net-log`)])
+        .then(([t, s, n]) => alive && (setTraffic(t), setStatus(s), setNetLog(n), setFailed(false)))
         .catch(() => alive && setFailed(true));
     load();
     const timer = setInterval(load, REFRESH_MS);
@@ -53,6 +77,7 @@ export default function QsolinkTraffic() {
         h(StatCard, { label: "Ghost lines", value: sum.ghosts }),
         h(StatCard, { label: "Avg reply (bytes)", value: sum.avgBytes }),
       ),
+      h("div", { className: "mb-6" }, h(NetLog, { netLog })),
       h(
         Card,
         null,

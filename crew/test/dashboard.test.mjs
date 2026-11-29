@@ -51,6 +51,28 @@ test("empty data gives no rows and a null status; health and page work", async (
   }
 });
 
+test("net-log endpoint returns the latest entry, history and text", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "qsolink-dash-"));
+  const e = (n) => JSON.stringify({ total: n, to: `2026-11-29T1${n}:00:00.000Z`, from: "x" });
+  await writeFile(join(dir, "net-log.jsonl"), `${e(1)}\n${e(2)}\ntorn{\n`);
+  await writeFile(join(dir, "net-log.txt"), "summary\n");
+  const s = await start(dir);
+  try {
+    const body = await (await fetch(`${s.base}/apps/qsolink-crew/api/net-log`)).json();
+    assert.equal(body.latest.total, 2);
+    assert.deepEqual(body.entries.map((x) => x.total), [2, 1]);
+    assert.equal(body.text, "summary\n");
+  } finally {
+    await s.close();
+  }
+  const empty = await start(await mkdtemp(join(tmpdir(), "qsolink-dash-")));
+  try {
+    assert.deepEqual(await (await fetch(`${empty.base}/api/net-log`)).json(), { latest: null, entries: [], text: "" });
+  } finally {
+    await empty.close();
+  }
+});
+
 test("with a proxy secret, unsigned requests get 401 and signed ones pass once", async () => {
   const dir = await mkdtemp(join(tmpdir(), "qsolink-dash-"));
   const secret = "s3cret";

@@ -3,6 +3,7 @@
 //   GET /health            liveness for Crew's health check (never signed)
 //   GET .../api/traffic    newest rows from data/traffic.jsonl as JSON (?limit=, default 200, max 1000)
 //   GET .../api/status     data/status.json written by the last poll
+//   GET .../api/net-log    latest hourly net-log entry, the last 24 entries and the after-action text
 //   GET /...               static files from ui/
 // The API routes match on their suffix so they also work behind a path prefix such as /apps/qsolink-crew.
 import { createServer as httpServer } from "node:http";
@@ -10,6 +11,7 @@ import { readFile } from "node:fs/promises";
 import { dirname, extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseJsonl, summarize } from "./traffic.mjs";
+import { parseNetLog } from "./netlog.mjs";
 import { createProxyVerifier } from "./proxy-auth.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -42,6 +44,11 @@ export function createDashboard({ dataDir = join(root, "data"), uiDir = join(roo
         const text = await readFile(join(dataDir, "traffic.jsonl"), "utf8").catch(() => "");
         const all = parseJsonl(text);
         return send(200, { rows: all.slice(-limit).reverse(), summary: summarize(all) });
+      }
+      if (path.endsWith("/api/net-log")) {
+        const entries = parseNetLog(await readFile(join(dataDir, "net-log.jsonl"), "utf8").catch(() => ""));
+        const text = await readFile(join(dataDir, "net-log.txt"), "utf8").catch(() => "");
+        return send(200, { latest: entries.at(-1) ?? null, entries: entries.slice(-24).reverse(), text });
       }
       if (path.endsWith("/api/status")) {
         const text = await readFile(join(dataDir, "status.json"), "utf8").catch(() => "null");
