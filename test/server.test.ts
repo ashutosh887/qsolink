@@ -33,6 +33,19 @@ test("serves web/index.html", async () => {
   assert.match(await r.text(), /Nothing transmits on air/);
 });
 
+test("serves the favicon, a font and a font licence with the right types", async () => {
+  for (const [path, type] of [
+    ["/favicon.svg", "image/svg+xml"],
+    ["/fonts/Newsreader.woff2", "font/woff2"],
+    ["/fonts/OFL-Newsreader.txt", "text/plain; charset=utf-8"],
+    ["/og.png", "image/png"],
+  ]) {
+    const r = await fetch(base + path);
+    assert.equal(r.status, 200, path);
+    assert.equal(r.headers.get("content-type"), type, path);
+  }
+});
+
 test("blocks path traversal", async () => {
   const r = await fetch(base + "/..%2fpackage.json");
   assert.equal(r.status, 404);
