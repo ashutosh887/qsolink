@@ -20,7 +20,7 @@ const CRONS = `"crons": [
     "name": "keeper-check",
     "every": 3600,
     "agent": "gateway-keeper",
-    "message": "Read data/status.json in the qsolink-crew app folder. If ok is true and the file is under 10 minutes old, reply with one line. Otherwise say which URL failed and why, and name the one command the owner should run.",
+    "message": "Read ~/.kiro/crew/apps/qsolink-crew/data/status.json (under $KIROCREW_HOME/apps/qsolink-crew/data/ if the gateway uses a custom data home). Your working folder is empty, so use that full path. If ok is true and the file is under 10 minutes old, reply with one line. Otherwise say which URL failed and why, and name the one command the owner should run.",
     "persistent_session": false
   }
 ]`;
@@ -41,7 +41,8 @@ const CHECKED = [
   "A triggered poll answered WX, POS, HFAsk and EMAIL lines, and gave each bad line a ghost line.",
   "With the gateway stopped, the run failed with ECONNREFUSED, the line stayed in the inbox and Crew raised a notification. After a restart the next run answered it.",
   "The backend returned 401 to an unsigned request and 200 through the Crew proxy.",
-  "29 tests pass in crew/test/. The poller tests use a fake gateway and a fake clock.",
+  "A keeper-check turn ran on 29 November 2026. The first run could not find the app folder, because the agent starts in an empty folder. After the cron message and agent prompt named the full path, the second run read status.json and replied: \"Gateway is up (http://localhost:8791), the status is 1 minute old, and 0 lines are pending.\"",
+  "31 tests pass in crew/test/. The poller tests use a fake gateway and a fake clock.",
 ];
 
 function Shot({ src, alt, caption, className }: { src: string; alt: string; caption: string; className?: string }) {
@@ -119,7 +120,7 @@ export function CrewPage() {
           {CHECKED.map((c) => <li key={c} className="py-4 text-[16px] leading-relaxed">{c}</li>)}
         </ul>
         <p className="mt-6 max-w-3xl text-[16px] leading-relaxed text-muted-foreground">
-          We have not run a keeper-check turn yet. It needs a signed-in kiro-cli in the Crew gateway's environment. The spec for this app is <Ext href={`${BLOB}/.kiro/specs/keep-gateway-answering/requirements.md`}>keep-gateway-answering</Ext>.
+          The keeper-check turn used a throwaway Crew home with a signed-in kiro-cli, and the gateway on a spare port. That test home keeps the app outside ~/.kiro/crew, so its cron message was edited to the test path. The default path in the manifest was not run on a default home. The spec for this app is <Ext href={`${BLOB}/.kiro/specs/keep-gateway-answering/requirements.md`}>keep-gateway-answering</Ext>.
         </p>
       </Section>
     </>

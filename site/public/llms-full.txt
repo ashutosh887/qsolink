@@ -20,6 +20,8 @@ The FCC status report of 2 October 2024 on Hurricane Helene (https://docs.fcc.go
 
 Licensed amateur radio operators with HF privileges. 366,243 US hams hold HF privileges (FCC data via ARRL, 26 Nov 2026).
 
+The home page shows a disaster-day walkthrough from a recorded run: the cell and home internet networks are out, the operator keys WX:97035, the gateway reads NOAA and checks the reply, and a 102-byte signed reply returns (budget 256). It lists who the gateway is for: operators on emergency nets such as ARES and RACES (WX), shelters (MSG and EMAIL), served agencies (HFAsk) and gateway stations that run the open-source code. It also shows the hook log from the red-team run in which the budget hook blocked a 1547-byte reply.
+
 ## The five templates
 
 - WX:<ZIP>: forecast and active alerts from NOAA (api.weather.gov). If NOAA fails or takes over 8 s, the reply is the last good forecast for that ZIP, marked CACHED with its age. With nothing cached, the reply is a ghost line.
@@ -80,7 +82,7 @@ The baseline sends the raw source text with no budget, no callsign and no ghost 
 
 ## Optional model steps
 
-With ADAPTION_API_KEY set and QSOLINK_ADAPTION=1, the gateway can call models served by Adaption Labs at four points. With either one missing, no model is called. The public site runs with both unset.
+With ADAPTION_API_KEY set and QSOLINK_ADAPTION=1, the gateway can call models served by Adaption Labs at four points. With either one missing, no model is called. The public site sets both and runs under the caps below.
 
 - Reply language: WX:97035 LANG:TL translates the finished reply with nemotron-SEA-LION-v4.8-120b-a12b. Codes: TL, ID, MS, VI, TH, ES.
 - Squeeze: rewrites an answer that would end in TX CUT to fit the budget, using glm-5.3-flash with up to three passes. 12 of 12 live attempts fit on 29 Nov 2026.
@@ -89,7 +91,7 @@ With ADAPTION_API_KEY set and QSOLINK_ADAPTION=1, the gateway can call models se
 
 Each output passes a check in code before it is sent: within the byte budget, callsign last and signed once, every number of the source still present, and for a suggested line, a parse by the gateway's own parser. A failed check, a timeout or a network error sends the reply the model-free path would have sent. Live calls are recorded in docs/adaption-runs.md. npm run grow:dict asks deepseek-v4-flash for dictionary entries, and code keeps only those that save bytes; 18 kept entries save 13.6% of the bytes on the proof set's 170 valid lines (docs/dict-growth.md).
 
-Public mode caps: a server can limit model steps so visitors can try them without an open bill. A request that reaches a model step takes one unit from QSOLINK_ADAPTION_PER_IP_HOUR (default 5) and QSOLINK_ADAPTION_GLOBAL_HOUR (default 60). When either is spent, the gateway sends the model-free reply. The /api/key response carries adaption: "used" or adaption: "capped" when a model step was asked for. The public site keeps model steps off.
+Public mode caps: a server can limit model steps so visitors can try them without an open bill. A request that reaches a model step takes one unit from QSOLINK_ADAPTION_PER_IP_HOUR (default 3), QSOLINK_ADAPTION_GLOBAL_HOUR (default 30) and QSOLINK_ADAPTION_DAILY (default 100). When any is spent, the gateway sends the model-free reply. The /api/key response carries adaption: "used" or adaption: "capped" when a model step was asked for. The counters are in memory per server instance, so on Vercel the caps bound one instance, not the whole site.
 
 Gemma adapter (not finished): scripts/gemma-dataset.mjs builds 10,500 squeeze rows from 105,966 candidates, each passing the gateway's own checks. A LoRA run on google/gemma-4-31B-it was started through Adaption's AutoScientist and had not finished when this was written. There is no trained adapter and the gateway uses none. QSOLINK_SQUEEZE_MODEL swaps the squeeze model: unset keeps glm-5.3-flash, gemma selects the hosted base gemma-4-31b-it. Details: docs/gemma-adapter.md.
 
@@ -145,7 +147,7 @@ Needs Node 22.18 or newer. Node runs the gateway's TypeScript with type strippin
     npm test
     npm run proof
 
-Main settings: QSOLINK_CALLSIGN (default N0CALL), QSOLINK_AGENT (direct or kiro), QSOLINK_MODE (hf300, hf1200 or vara), APRS_FI_KEY, QSOLINK_SMTP_HOST, QSOLINK_MAILBOX, KIRO_API_KEY (for kiro-cli without a login, such as CI). QSOLINK_ADAPTION_PER_IP_HOUR, QSOLINK_ADAPTION_GLOBAL_HOUR and QSOLINK_SQUEEZE_MODEL control the model steps. The gateway allows 20 requests per minute per IP.
+Main settings: QSOLINK_CALLSIGN (default N0CALL), QSOLINK_AGENT (direct or kiro), QSOLINK_MODE (hf300, hf1200 or vara), APRS_FI_KEY, QSOLINK_SMTP_HOST, QSOLINK_MAILBOX, KIRO_API_KEY (for kiro-cli without a login, such as CI). QSOLINK_ADAPTION_PER_IP_HOUR, QSOLINK_ADAPTION_GLOBAL_HOUR, QSOLINK_ADAPTION_DAILY and QSOLINK_SQUEEZE_MODEL control the model steps. The gateway allows 20 requests per minute per IP.
 
 ## Credits
 

@@ -6,7 +6,7 @@ The radio link is simulated, and nothing transmits on air. The public demo answe
 
 ## Pages
 
-- [Home](https://qsolink.vercel.app/): what QSOLink is, who it is for and why a reply must fit the radio
+- [Home](https://qsolink.vercel.app/): what QSOLink is, the Hurricane Helene outage numbers, a disaster-day walkthrough from outage to signed reply, who it is for, and how Kiro hooks check each reply
 - [Demo](https://qsolink.vercel.app/demo): key a line in the browser and watch the reply come back at 300 baud over a simulated link
 - [How it works](https://qsolink.vercel.app/how): the five templates, ghost lines, a replay of the hooks blocking a red-team reply, the squeeze step and the Part 97 rules
 - [Results](https://qsolink.vercel.app/results): 200 requests, 30 malformed on purpose, 5 runs, with each measure against the raw-answer baseline
@@ -46,7 +46,7 @@ A bad line returns a ghost line that names the exact line to key next.
 
 ## Optional model steps
 
-Off on the public site. The squeeze step uses glm-5.3-flash with up to three passes (12 of 12 live attempts fit on 29 Nov 2026). A public server can cap model steps per IP and per hour (QSOLINK_ADAPTION_PER_IP_HOUR, default 5; QSOLINK_ADAPTION_GLOBAL_HOUR, default 60). A Gemma 4 31B LoRA for the squeeze step has a 10,500-row dataset and a started training run. There is no trained adapter yet.
+On under caps on the public site. The squeeze step uses glm-5.3-flash with up to three passes (12 of 12 live attempts fit on 29 Nov 2026). A public server can cap model steps per IP and per hour (QSOLINK_ADAPTION_PER_IP_HOUR, default 3; QSOLINK_ADAPTION_GLOBAL_HOUR, default 30; QSOLINK_ADAPTION_DAILY, default 100; counted per server instance). A Gemma 4 31B LoRA for the squeeze step has a 10,500-row dataset and a started training run. There is no trained adapter yet.
 
 ## Facts
 

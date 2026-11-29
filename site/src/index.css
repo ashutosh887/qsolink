@@ -117,6 +117,9 @@
   /* The sticky header is 3.5rem tall: anything scrolled or focused to the top edge stops below it. */
   html { scroll-behavior: smooth; scroll-padding-top: 3.5rem; -webkit-text-size-adjust: 100%; }
   #demo { scroll-margin-top: 0; }
+  /* Tailwind v4 resets buttons to the default cursor. */
+  button:not(:disabled), [role="button"]:not([aria-disabled="true"]), summary, select { cursor: pointer; }
+  button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
   body { @apply bg-background text-foreground font-sans antialiased; font-feature-settings: "cv11", "ss01"; }
   ::selection { background: oklch(0.88 0.07 295); color: oklch(0.2 0.02 295); }
   @media (prefers-reduced-motion: reduce) {

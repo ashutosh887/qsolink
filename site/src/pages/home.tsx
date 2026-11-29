@@ -1,10 +1,13 @@
-// Home: the hero, the console, the size of the problem, what the gateway does, the FAQ and a closing link to the demo.
+// Home: the hero, the console, the size of the problem, a disaster-day walkthrough, who it is for, how Kiro is used, what the gateway does, the FAQ and a closing link to the demo.
 import type { CSSProperties } from "react";
 import { Console } from "@/components/console";
 import { REPO } from "@/components/layout";
 import { FAQ } from "@/components/faq";
 import { HomeFeatures } from "@/components/home-features";
 import { HomeProblem } from "@/components/home-problem";
+import { HomeWalkthrough } from "@/components/home-walkthrough";
+import { HomeUsers } from "@/components/home-users";
+import { HomeKiro } from "@/components/home-kiro";
 
 const PRIMARY = "inline-flex h-11 items-center rounded-md bg-foreground px-6 text-[15px] font-medium text-background transition-opacity hover:opacity-90";
 const SECONDARY = "inline-flex h-11 items-center rounded-md border bg-background px-6 text-[15px] font-medium transition-colors hover:bg-muted";
@@ -26,6 +29,9 @@ export function HomePage() {
       <div className="mx-auto max-w-6xl px-4 pb-20 sm:px-6 sm:pb-28"><Console /></div>
 
       <HomeProblem />
+      <HomeWalkthrough />
+      <HomeUsers />
+      <HomeKiro />
       <HomeFeatures />
 
       <section aria-labelledby="h-faq" className="border-t">
