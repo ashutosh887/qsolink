@@ -42,7 +42,7 @@ export function kiroAgent(opts: { timeoutMs?: number; cwd?: string } = {}): Agen
         clearTimeout(timer);
         if (!existsSync(outbox)) return resolve(null);
         const last = readFileSync(outbox, "utf8").trim().split("\n").pop();
-        try { resolve(JSON.parse(last ?? "").reply ?? null); } catch { resolve(null); }
+        try { const r = JSON.parse(last ?? "").reply; resolve(typeof r === "string" ? r : null); } catch { resolve(null); }
       });
       p.on("error", () => resolve(null));
     });

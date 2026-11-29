@@ -52,3 +52,11 @@ test("proof: every step of the stub-model Adaption run passes its code checks", 
   assert.equal(a.claims.flagged + a.claims.rewriteUsed, a.claims.checked);
   assert.ok(a.squeeze.squeezed > 0 && a.lang.translated > 0 && a.claims.flagged > 0);
 });
+
+test("Part 97 folding refuses none of the 200 proof request lines or their intended lines", async () => {
+  const { isBusiness } = await import("../src/part97.ts");
+  for (const m of msgs) {
+    assert.equal(isBusiness(m.line), false, m.line);
+    assert.equal(isBusiness(m.intended), false, m.intended);
+  }
+});

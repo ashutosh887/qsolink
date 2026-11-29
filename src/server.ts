@@ -10,6 +10,7 @@ import { ThrottledLink, createRadio } from "./transport.ts";
 import type { KissTransport } from "./kiss.ts";
 import { budgetFor, byteLength } from "./budget.ts";
 import { stationCallsign } from "./part97.ts";
+import { readReport } from "./report.ts";
 
 const SITE = resolve(fileURLToPath(new URL("../site/dist", import.meta.url)));
 const MAX_LINE = 300;
@@ -35,6 +36,8 @@ interface ServerOptions {
   dropRate?: number;
   fadeRate?: number;
   webDir?: string; // static files to serve; defaults to the built site
+  trafficLog?: string; // traffic.jsonl for GET /api/report; defaults to QSOLINK_TRAFFIC, then data/traffic.jsonl
+  mailbox?: string; // MSG mailbox for the report; defaults to QSOLINK_MAILBOX
   radio?: KissTransport | null; // KISS transport for replies; defaults to createRadio() (QSOLINK_TRANSPORT=kiss, never on Vercel)
 }
 
@@ -110,18 +113,31 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
     };
     try {
       const url = new URL(req.url ?? "/", "http://localhost");
+      if (url.pathname === "/api/report") {
+        if (req.method !== "GET" && req.method !== "HEAD") return send(405, { error: "GET only" });
+        const md = await readReport({
+          traffic: opts.trafficLog ?? process.env.QSOLINK_TRAFFIC ?? "data/traffic.jsonl",
+          mailbox: opts.mailbox ?? process.env.QSOLINK_MAILBOX,
+          callsign, limit: Number(url.searchParams.get("limit")) || undefined,
+        });
+        return send(200, req.method === "HEAD" ? "" : md, "text/markdown; charset=utf-8");
+      }
       if (url.pathname === "/api/key") {
         if (req.method !== "POST") return send(405, { error: "POST only" });
         const ip = clientIp(req.headers, req.socket.remoteAddress);
         if (limited(ip)) return send(429, { error: `The gateway takes ${limit} lines a minute. Wait a minute, then key the same line.` });
-        let raw = "";
+        // Collect bytes and decode once, so a multi-byte character split across chunks stays whole.
+        const chunks: Buffer[] = [];
+        let size = 0;
         for await (const chunk of req) {
-          raw += chunk;
-          if (raw.length > MAX_BODY) return send(413, { error: "body too large" });
+          const b = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+          size += b.length;
+          if (size > MAX_BODY) return send(413, { error: "body too large" });
+          chunks.push(b);
         }
-        let data: { line?: unknown; seed?: unknown };
-        try { data = JSON.parse(raw); } catch { return send(400, { error: "bad JSON" }); }
-        if (typeof data.line !== "string") return send(400, { error: "line must be a string" });
+        let data: { line?: unknown; seed?: unknown } | null;
+        try { data = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { return send(400, { error: "bad JSON" }); }
+        if (data === null || typeof data !== "object" || typeof data.line !== "string") return send(400, { error: "line must be a string" });
         if (data.line.length > MAX_LINE) return send(400, { error: `line over ${MAX_LINE} chars` });
         const line = data.line.trim();
         const seed = typeof data.seed === "number" && Number.isFinite(data.seed) ? data.seed : Math.floor(Math.random() * 2 ** 32);
@@ -144,7 +160,7 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
         timeline.push({ t: up.ms, event: "tx-end" });
         const guard = adaption ? limitAdaption(adaption, quota, ip) : null;
         const agent = sharedAgent ?? directAgentWith(guard?.adaption ?? null);
-        const { reply, decisions } = await handleDetailed(line, { agent, callsign, adaption: guard?.adaption ?? null });
+        const { reply, decisions, noSource } = await handleDetailed(line, { agent, callsign, adaption: guard?.adaption ?? null });
         const use = guard?.use() ?? null;
         const onAir = await transmit(reply);
         const radioField = onAir ? { radio: onAir } : {};
@@ -161,6 +177,7 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
             // A lost ghost reply still names the corrected line, not the operator's own malformed one.
             reply: part, down: { ms: down.ms, bytes: byteLength(part) }, ghost: true,
             nextLine: (ghost && nextLineFrom(reply, callsign)) || line, timeline, decisions,
+            ...(noSource ? { noSource } : {}),
             ...radioField,
             ...(use ? { adaption: use } : {}),
           });
@@ -172,13 +189,16 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
           reply, down: { ms: down.ms, bytes: byteLength(reply) }, ghost,
           nextLine: ghost ? nextLineFrom(reply, callsign) : null,
           budget: budgetFor(), callsign, timeline, decisions,
+          ...(noSource ? { noSource } : {}),
           ...radioField,
           ...(use ? { adaption: use } : {}),
         });
       }
 
       if (req.method !== "GET" && req.method !== "HEAD") return send(405, { error: "GET only" });
-      let rel = decodeURIComponent(url.pathname);
+      let rel: string;
+      try { rel = decodeURIComponent(url.pathname); } catch { return send(400, "bad path", "text/plain"); }
+      if (rel.includes("\0")) return send(400, "bad path", "text/plain");
       if (rel.endsWith("/")) rel += "index.html";
       else if (!extname(rel)) rel += ".html"; // clean page URLs: /demo serves demo.html
       const file = normalize(join(WEB, rel));

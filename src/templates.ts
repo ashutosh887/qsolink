@@ -219,12 +219,20 @@ function splitModifiers(line: string): { base: string; mods: { label: string; va
   return { base, mods };
 }
 
+const CONTROLS = /[\u0000-\u001F\u007F-\u009F]/;
+const CONTROLS_G = new RegExp(CONTROLS.source, "g");
 const byteCount = (s: string) => new TextEncoder().encode(s).length;
 
 // Parse one line. Trailing ` PRI:<precedence>` and ` FMT:ICS213` tokens are allowed on MSG and EMAIL
 // only; the rest keeps the template's exact grammar. A bad token gets one ghost whose KEY is the line
 // with the tokens corrected or dropped, so the KEY always parses.
 export function parse(line: string): Parsed | Failure {
+  // Control characters (NUL, escape, tab inside a field, C1) are never part of a field. The KEY is the line without them when that parses.
+  if (CONTROLS.test(line.trim())) {
+    const clean = line.trim().replace(CONTROLS_G, "");
+    const again = parse(clean);
+    return { ok: false, ghost: ghost("CONTROL CHARS", "WX", again.ok && byteCount(clean.trim()) <= MAX_REPAIR_BYTES ? clean.trim() : EXAMPLES.WX) };
+  }
   const { base, mods } = splitModifiers(line);
   if (mods.length === 0) return parseBase(line);
   const inner = parseBase(base);

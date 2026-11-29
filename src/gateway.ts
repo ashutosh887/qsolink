@@ -26,10 +26,14 @@ async function attempt<T>(step: () => Promise<T | null>): Promise<T | null> {
 
 // Make a reply that ends with the callsign once and fits the budget. Text is cut with the cut mark if needed.
 // An agent that already signed (the Kiro agent must) is not signed twice.
+// NUL and the other C0/C1 control characters never go on air; tab, newline and the like are whitespace and collapse to a space.
+const CONTROLS = /[\u0000-\u0008\u000E-\u001F\u007F-\u009F]/g;
+const stripControls = (s: string) => s.replace(CONTROLS, "");
+
 export function finalize(text: string, callsign: string, mode: Mode = DEFAULT_MODE): string {
   const tail = ` ${callsign}`;
   const room = budgetFor(mode) - byteLength(tail);
-  let body = text.replace(/\s+/g, " ").trim();
+  let body = stripControls(text).replace(/\s+/g, " ").trim();
   if (body.endsWith(tail)) body = body.slice(0, -tail.length).trimEnd();
   return fitToBudget(body, mode, room) + tail;
 }
@@ -69,7 +73,9 @@ const isAnswer = (reply: string) => !reply.startsWith("ERR:") && !reply.startsWi
 export type CheckName = "template" | "budget" | "part97";
 // One check the gateway ran on a line or its reply; bytes and budget are set on the budget check only.
 export interface Decision { check: CheckName; decision: "allow" | "block"; reason: string; bytes?: number; budget?: number }
-export interface Handled { reply: string; decisions: Decision[] }
+// A data source that could not answer. permanent is true when keying the same line again cannot help (a key or setting is missing).
+export interface NoSource { reason: string; permanent: boolean }
+export interface Handled { reply: string; decisions: Decision[]; noSource?: NoSource }
 
 // The budget decision for an outgoing reply: allow only when its bytes fit the mode's budget.
 export function budgetDecision(reply: string, mode: Mode = DEFAULT_MODE): Decision {
@@ -123,14 +129,19 @@ export async function handleDetailed(line: string, opts: GatewayOptions): Promis
 
   let text: string | null = null;
   try {
-    text = await opts.agent(parsed, split.line);
+    const got: unknown = await opts.agent(parsed, split.line);
+    text = typeof got === "string" ? got : null; // an agent that returns anything but text gave no answer
   } catch {
     text = null;
   }
-  if (!text) return done(finalize(`ERR:NO SOURCE KEY:${clip(line.trim(), 120)}`, callsign, mode), parsedOk);
+  if (!text || !stripControls(text).trim()) return done(finalize(`ERR:NO SOURCE KEY:${clip(line.trim(), 120)}`, callsign, mode), parsedOk);
   // A data source that answered "NO SOURCE: <reason>" is a failure too, so it gets a ghost line.
   const missing = /^NO SOURCE:?\s*(.*)$/.exec(text.trim());
-  if (missing) return done(finalize(`ERR:NO SOURCE${missing[1] ? ` ${missing[1].toUpperCase()}` : ""} KEY:${clip(line.trim(), 120)}`, callsign, mode), parsedOk);
+  if (missing) {
+    const reason = stripControls(missing[1]).toUpperCase();
+    const out = done(finalize(`ERR:NO SOURCE${reason ? ` ${reason}` : ""} KEY:${clip(line.trim(), 120)}`, callsign, mode), parsedOk);
+    return { ...out, noSource: { reason, permanent: /\bNOT SET\b/.test(reason) } };
+  }
 
   const reply = finalize(adaption ? await squeezeIfCut(text, adaption, callsign, mode) : text, callsign, mode);
   const verdict = part97Decision(reply, callsign);
