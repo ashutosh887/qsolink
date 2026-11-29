@@ -2,6 +2,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @font-face { font-family: "Inter Variable"; src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2-variations"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Plex Mono"; src: url("./fonts/IBMPlexMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Plex Mono"; src: url("./fonts/IBMPlexMono-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
@@ -25,8 +27,8 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.915 0.004 120);
   --input: oklch(0.915 0.004 120);
-  --ring: oklch(0.6 0.01 150);
-  --signal: oklch(0.55 0.13 175);
+  --ring: oklch(0.6 0.12 295);
+  --signal: oklch(0.48 0.2 295);
   --term: oklch(0.17 0.006 160);
   --term-2: oklch(0.21 0.007 160);
   --term-line: oklch(0.29 0.008 160);
@@ -36,6 +38,31 @@
   --term-warn: oklch(0.84 0.14 80);
   --term-bad: oklch(0.72 0.16 25);
   --term-ghost: oklch(0.84 0.1 180);
+}
+
+.dark {
+  --background: oklch(0.145 0.005 285);
+  --foreground: oklch(0.975 0.003 285);
+  --card: oklch(0.18 0.007 285);
+  --card-foreground: oklch(0.975 0.003 285);
+  --popover: oklch(0.18 0.007 285);
+  --popover-foreground: oklch(0.975 0.003 285);
+  --primary: oklch(0.975 0.003 285);
+  --primary-foreground: oklch(0.18 0.007 285);
+  --secondary: oklch(0.22 0.01 285);
+  --secondary-foreground: oklch(0.975 0.003 285);
+  --muted: oklch(0.21 0.01 285);
+  --muted-foreground: oklch(0.72 0.012 285);
+  --accent: oklch(0.25 0.03 295);
+  --accent-foreground: oklch(0.975 0.003 285);
+  --destructive: oklch(0.7 0.19 22);
+  --border: oklch(0.29 0.012 285);
+  --input: oklch(0.29 0.012 285);
+  --ring: oklch(0.62 0.17 295);
+  --signal: oklch(0.74 0.15 295);
+  --term: oklch(0.12 0.006 160);
+  --term-2: oklch(0.17 0.007 160);
+  --term-line: oklch(0.27 0.008 160);
 }
 
 @theme inline {
@@ -91,7 +118,7 @@
   html { scroll-behavior: smooth; scroll-padding-top: 3.5rem; -webkit-text-size-adjust: 100%; }
   #demo { scroll-margin-top: 0; }
   body { @apply bg-background text-foreground font-sans antialiased; font-feature-settings: "cv11", "ss01"; }
-  ::selection { background: oklch(0.88 0.06 175); }
+  ::selection { background: oklch(0.88 0.07 295); color: oklch(0.2 0.02 295); }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }

@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Menu, X } from "lucide-react";
 import { GhostMark } from "@/components/ghost-mark";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { PAGES, type PageMeta } from "@/pages";
 import { cn } from "@/lib/utils";
 
@@ -52,6 +53,7 @@ function Nav({ page }: { page: PageMeta }) {
         <a href={REPO} rel="noopener" aria-label="Source on GitHub" className="ml-auto inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:ml-0">
           <GitHubMark className="size-[18px]" />
         </a>
+        <ThemeToggle className="-ml-4" />
         <a href="/demo" className="hidden h-9 items-center rounded-md bg-foreground px-4 text-[14px] font-medium text-background transition-opacity hover:opacity-90 sm:inline-flex">Try it</a>
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="mobile-nav" aria-label={open ? "Close menu" : "Open menu"}
           className="-mr-2 inline-flex size-9 items-center justify-center rounded-md hover:bg-muted md:hidden">
@@ -118,7 +120,7 @@ function Footer() {
         </FootCol>
       </div>
       <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 border-t px-5 py-5 text-[13px] text-muted-foreground sm:px-6">
-        <p>MIT licence. Written for FCC Part 97.</p>
+        <p>MIT license. Written for FCC Part 97.</p>
         <p>Made with Kiro.</p>
       </div>
     </footer>

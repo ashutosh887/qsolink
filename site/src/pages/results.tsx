@@ -43,7 +43,7 @@ function Bar({ name, value, strong }: { name: string; value: number; strong?: bo
   return (
     <div className="grid grid-cols-[5.5rem_minmax(0,1fr)_3.75rem] items-center gap-3 text-[14px] tabular-nums">
       <span className={strong ? "font-medium" : "text-muted-foreground"}>{name}</span>
-      <div aria-hidden="true" className="h-3 rounded-sm bg-muted"><div className={`bar h-full rounded-sm ${strong ? "bg-signal" : "bg-zinc-400"}`} style={{ width: `${value}%` }} /></div>
+      <div aria-hidden="true" className="h-3 rounded-sm bg-muted"><div className={`bar h-full rounded-sm ${strong ? "bg-signal" : "bg-muted-foreground/50"}`} style={{ width: `${value}%` }} /></div>
       <span className={`text-right ${strong ? "font-semibold" : "text-muted-foreground"}`}>{pct(value)}</span>
     </div>
   );
