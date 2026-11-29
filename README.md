@@ -15,7 +15,7 @@
 
 <br>
 
-[![QSOLink: a typo keyed on the gateway console, the ghost line that corrects it, then a live forecast](docs/demo.gif)](https://qsolink.vercel.app)
+[![QSOLink: the page hero, then a recorded exchange where a slip gets a ghost line and the corrected line is queued](docs/demo.gif)](https://qsolink.vercel.app)
 
 </div>
 
