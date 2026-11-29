@@ -1,6 +1,6 @@
 # Gemma squeeze adapter
 
-Status: the training run was started and had not finished when this was written. No adapter exists yet, and nothing in the gateway uses one.
+Status at the last check (29 Nov 2026): the run is `running` at 1 of 2 iterations with a platform-reported best win rate of 0.6684 and no download available. No adapter exists, and nothing in the gateway uses one.
 
 The idea is a LoRA on `google/gemma-4-31B-it`, trained through Adaption's AutoScientist, that turns long source text into a reply that fits the byte budget, keeps every number and ends with the callsign. It would replace the prompted `squeeze` step.
 
@@ -47,9 +47,9 @@ Limits of the data: the completions are dictionary-token telegraph text such as 
 
 - Dataset id `b8b05884-759e-4cd3-8594-d44c7eeefc12`, 10,500 rows, status `succeeded`.
 - Run id `77fc5196-b7e1-4f2f-a2d5-2728ec3eff4e`, model `google/gemma-4-31B-it`, instruction (SFT), `max_iterations` 2, target win rate 0.8 (platform default).
-- State at last check (about 25 minutes after launch): `running`, 0 of 2 iterations complete, no error.
+- State at last check (29 Nov 2026, later the same day): `running`, 1 of 2 iterations complete, `best_win_rate` 0.6684, `download_available` false, no error. The win rate is the platform's own figure. How it is computed is not documented here, so it is not a QSOLink measurement.
 
-Not recorded: final state, win rate, download. Update this section after `node --env-file=.env scripts/gemma-train.mjs status`.
+Not recorded: final state, final win rate, download. Update this section after `node --env-file=.env scripts/gemma-train.mjs status`.
 
 ## Squeeze model option
 
@@ -69,3 +69,7 @@ These texts carry 8 to 15 numbers each in 250 bytes, so they are harder than the
 ## README
 
 Do not list the adapter in the README as working. Only the dataset script, the training script and the model option run today.
+
+## If the run finishes
+
+When `download_available` is true, `node --env-file=.env scripts/gemma-train.mjs download` fetches the tar archive. Serving it needs, in order: a host that can load `google/gemma-4-31B-it` plus the LoRA (about 31B parameters, so a large GPU or a runtime that supports adapters), an OpenAI-compatible endpoint in front of it, and a `QSOLINK_SQUEEZE_MODEL` value plus base URL that point at that endpoint. Then `scripts/gemma-compare.mjs` must run against it and the pass count be recorded here before any claim goes in the README or on the site.

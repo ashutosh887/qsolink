@@ -40,8 +40,17 @@ const STEERING: [string, string][] = [
 
 const DEV: { name: string; href: string; body: ReactNode }[] = [
   { name: ".kiro/hooks/dev-tests.json", href: `${BLOB}/.kiro/hooks/dev-tests.json`, body: "Three PostFileSave hooks. Saving the dictionary, the parser or the budget table runs the matching property tests." },
+  { name: ".kiro/hooks/proof-on-save.json", href: `${BLOB}/.kiro/hooks/proof-on-save.json`, body: "A PostFileSave hook. Saving src/templates.ts or dict/dictionary.json replays the offline 200-request proof set, prints the share answered within 3 round trips and fails if it drops below the committed result. It writes no files." },
+  { name: ".kiro/agents/part97-reviewer.json", href: `${BLOB}/.kiro/agents/part97-reviewer.json`, body: "A second custom agent for development only. It has read-only tools, loads part97.md, and a UserPromptSubmit hook gives it the uncommitted diff. It answers PASS, FAIL or NOT TOUCHED for each Part 97 rule and ends with a verdict. It never handles operator traffic." },
   { name: ".kiro/skills/add-template", href: `${TREE}/.kiro/skills/add-template`, body: "A skill that adds a sixth template step by step: parser, ghost lines, budget, Part 97 checks, spec, tests, proof set and README, with a check after each step." },
   { name: "powers/qsolink", href: `${TREE}/powers/qsolink`, body: "A power that packages the three MCP servers and the on-air-rules skill, so another Kiro workspace can install them." },
+];
+
+const SURFACES: [string, string, string][] = [
+  ["CLI (kiro-cli 3.7.0)", "The runtime: one headless turn per operator line, with the agent-scoped hooks. Also the development agents, including the read-only reviewer.", ".kiro/agents/, docs/live-runs.md"],
+  ["Crew (0.13.1)", "Runs the gateway unattended: a script cron polls the mailbox every minute, and a keeper agent reads the status file once an hour.", "crew/, .kiro/specs/keep-gateway-answering"],
+  ["Spec files", "EARS requirements, design with properties and tasks for the gateway, the Crew app and the model steps.", ".kiro/specs/"],
+  ["CI", "Runs the tests, the proof run and the site build; a live-agent job runs when KIRO_API_KEY is set.", ".github/workflows/ci.yml"],
 ];
 
 const C = ({ children }: { children: ReactNode }) => <code className="font-mono text-[0.9em] text-foreground">{children}</code>;
@@ -86,6 +95,7 @@ export function KiroPage() {
         <div className="mt-6 max-w-3xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
           <p>The Property 8 test failed on three dictionary entries that made text longer: <C>compress("food")</C> returned <C>MEALS</C>, one byte more. Task 17 removed one entry and shortened two, and Property 8 now covers every entry.</p>
           <p><Ext href={`${TREE}/.kiro/specs/keep-gateway-answering`}>keep-gateway-answering</Ext> covers the Crew app, in 24 EARS requirements.</p>
+          <p><Ext href={`${TREE}/.kiro/specs/model-steps`}>model-steps</Ext> covers the optional model steps: output checks, squeeze passes, model choice and the request caps. It adds seven properties, 22 to 28. Property 28 failed on the input <C>toString</C>: the alias table was a plain object, so <C>QSOLINK_SQUEEZE_MODEL=toString</C> returned a function instead of a model name. The lookup now uses <C>Object.hasOwn</C>. Its design also records why the squeeze moved from <C>deepseek-v4-flash</C> (at most 2 of 9 live replies fit) to <C>glm-5.3-flash</C> with a number list and three passes (12 of 12).</p>
         </div>
       </Section>
 
@@ -124,6 +134,22 @@ export function KiroPage() {
             </div>
           ))}
         </dl>
+      </Section>
+
+      <Section id="h-surfaces" title="CLI, Crew and the rest" lead="What each Kiro surface did in this build.">
+        <div className="max-w-3xl overflow-x-auto">
+          <table className="w-full text-left text-[15px]">
+            <thead className="border-y text-[13px] text-muted-foreground">
+              <tr><th className="py-2 pr-4 font-medium">Surface</th><th className="py-2 pr-4 font-medium">Used for</th><th className="py-2 font-medium">Where to see it</th></tr>
+            </thead>
+            <tbody className="divide-y border-b align-top">
+              {SURFACES.map(([a, b, c]) => (
+                <tr key={a}><th scope="row" className="py-3 pr-4 font-medium">{a}</th><td className="py-3 pr-4 text-muted-foreground">{b}</td><td className="py-3 font-mono text-[13px] text-muted-foreground">{c}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="mt-4 max-w-3xl text-[16px] leading-relaxed text-muted-foreground">Not used: Kiro Web, and the IDE's own property-test runner. The properties run with fast-check under node:test, and no IDE session is recorded in this repository.</p>
       </Section>
 
       <Section id="h-crew" title="Kiro Crew">

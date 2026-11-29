@@ -9,7 +9,7 @@
 [![ci](https://github.com/ashutosh887/qsolink/actions/workflows/ci.yml/badge.svg)](https://github.com/ashutosh887/qsolink/actions/workflows/ci.yml)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-green.svg)](LICENSE)
 ![node](https://img.shields.io/badge/node-%E2%89%A522.18-blue.svg)
-![tests](https://img.shields.io/badge/tests-180%20pass-brightgreen.svg)
+![tests](https://img.shields.io/badge/tests-192%20pass-brightgreen.svg)
 ![built with Kiro](https://img.shields.io/badge/built%20with-Kiro-7c3aed.svg)
 
 [Site](https://qsolink.vercel.app) · [Demo](https://qsolink.vercel.app/demo) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Results](#results) · [Gemma adapter](#model-steps-optional) · [Built with Kiro](#built-with-kiro) · [Crew app](#kiro-crew-app) · [Part 97](#fcc-part-97)
@@ -201,11 +201,11 @@ To let visitors try model steps on a public server without an open bill, the ser
 
 Each output passes a check in code before it is sent: within the byte budget, callsign last and signed once, every number of the source still present, and for a suggested line, a parse by the same parser the gateway uses. A failed check, a timeout, a rate limit or a network error sends the reply the model-free path would have sent.
 
-The squeeze step first used `deepseek-v4-flash` and fit at most 2 of 9 attempts. `glm-5.3-flash` with the source's digit runs listed in the prompt fit 12 of 12. Without that list it fit 5 of 12, then 6 of 12. [`docs/adaption-runs.md`](docs/adaption-runs.md) records live calls with their inputs, outputs, times and the failures seen.
+The squeeze step first used `deepseek-v4-flash` and fit at most 2 of 9 attempts. `glm-5.3-flash` with the source's digit runs listed in the prompt fit 12 of 12. Without that list it fit 5 of 12, then 6 of 12. On 12 harder held-out texts with 8 to 15 numbers each, one pass fit 2 of 12, so the 12 of 12 holds for proof-style answers only. [`docs/adaption-runs.md`](docs/adaption-runs.md) records live calls with their inputs, outputs, times and the failures seen.
 
 ### Gemma adapter (not finished)
 
-A LoRA for the squeeze step on `google/gemma-4-31B-it` is in progress. `scripts/gemma-dataset.mjs` builds 10,500 rows from 105,966 generated candidates. Each row passes the same `checkSqueeze` and `checkTranslation` checks the gateway applies, so every kept completion fits its byte limit, keeps every number and ends with the callsign. The training run was started through Adaption's AutoScientist and had not finished when this was written. There is no trained adapter, and nothing in the gateway uses one. `QSOLINK_SQUEEZE_MODEL` swaps the squeeze model: unset keeps `glm-5.3-flash`, `gemma` selects the hosted base `gemma-4-31b-it` and any other value is passed as a model id. In a one-pass trial of 9 attempts, the base `gemma-4-31b-it` fit 3 in 19 to 60 s, and `glm-5.3-flash` fit 3 in 1 to 2 s. [`docs/gemma-adapter.md`](docs/gemma-adapter.md) records the dataset, the run and its limits.
+A LoRA for the squeeze step on `google/gemma-4-31B-it` is in progress. `scripts/gemma-dataset.mjs` builds 10,500 rows from 105,966 generated candidates. Each row passes the same `checkSqueeze` and `checkTranslation` checks the gateway applies, so every kept completion fits its byte limit, keeps every number and ends with the callsign. The training run was started through Adaption's AutoScientist and had completed 1 of 2 iterations when last checked on 29 Nov 2026 (the platform reports a best win rate of 0.6684, not a QSOLink measurement) and no download was available. There is no trained adapter, and nothing in the gateway uses one. `QSOLINK_SQUEEZE_MODEL` swaps the squeeze model: unset keeps `glm-5.3-flash`, `gemma` selects the hosted base `gemma-4-31b-it` and any other value is passed as a model id. In a one-pass trial of 9 attempts, the base `gemma-4-31b-it` fit 3 in 19 to 60 s, and `glm-5.3-flash` fit 3 in 1 to 2 s. [`docs/gemma-adapter.md`](docs/gemma-adapter.md) records the dataset, the run and its limits.
 
 `npm run grow:dict` asks `deepseek-v4-flash` for new dictionary entries at build time. Code keeps an entry only if its token is shorter than its phrase, collides with no token or word in the corpus, and saves bytes. The 18 kept entries save 13.6% of the bytes on the proof set's 170 valid lines. See [`docs/dict-growth.md`](docs/dict-growth.md).
 
@@ -233,16 +233,18 @@ Kiro built QSOLink and runs it. The specs, steering and agents live in `.kiro/`,
 
 | Feature | Where it is used |
 |---|---|
-| Specs | [`.kiro/specs/qsolink-templates/`](.kiro/specs/qsolink-templates/): EARS requirements, design and tasks, with 21 correctness properties, each checked by a fast-check test. One property found three dictionary tokens longer than the words they replace. I fixed the tokens and made the property strict. [`.kiro/specs/keep-gateway-answering/`](.kiro/specs/keep-gateway-answering/) is the spec for the Crew app. |
+| Specs | [`.kiro/specs/qsolink-templates/`](.kiro/specs/qsolink-templates/): EARS requirements, design and tasks, with 21 correctness properties, each checked by a fast-check test. One property found three dictionary tokens longer than the words they replace. I fixed the tokens and made the property strict. [`.kiro/specs/keep-gateway-answering/`](.kiro/specs/keep-gateway-answering/) is the spec for the Crew app. [`.kiro/specs/model-steps/`](.kiro/specs/model-steps/) covers the optional model steps and adds properties 22 to 28; the first run of property 28 found that `QSOLINK_SQUEEZE_MODEL=toString` returned a function from the alias table, now fixed. |
 | Hooks | In [`.kiro/agents/qsolink.json`](.kiro/agents/qsolink.json), so they run only for the runtime agent: a template check on the prompt, and byte-budget and Part 97 checks before `send_reply`. Scripts in [`.kiro/hooks/scripts/`](.kiro/hooks/scripts/). |
-| Development hooks | [`.kiro/hooks/dev-tests.json`](.kiro/hooks/dev-tests.json): after the agent saves `dict/dictionary.json`, `dict/README.md`, `src/templates.ts` or `src/budget.ts`, a `PostFileSave` hook runs the matching test file through [`dev-test.mjs`](.kiro/hooks/scripts/dev-test.mjs) and reports a failure back to the agent. These hooks run tests and change no files. |
+| Development hooks | [`.kiro/hooks/dev-tests.json`](.kiro/hooks/dev-tests.json): after the agent saves `dict/dictionary.json`, `dict/README.md`, `src/templates.ts` or `src/budget.ts`, a `PostFileSave` hook runs the matching test file through [`dev-test.mjs`](.kiro/hooks/scripts/dev-test.mjs) and reports a failure back to the agent. These hooks run tests and change no files. [`.kiro/hooks/proof-on-save.json`](.kiro/hooks/proof-on-save.json) replays the offline proof set when `src/templates.ts` or `dict/dictionary.json` is saved and prints the share answered within 3 round trips. |
 | Steering | [`.kiro/steering/`](.kiro/steering/): product, tech, structure and Part 97 rules. The runtime agent loads `part97.md` and `product.md`, plus `dict/README.md`. |
 | Skills | [`.kiro/skills/add-template/`](.kiro/skills/add-template/SKILL.md): the steps, taken from the code, for adding a sixth template without breaking the parser, ghost lines, byte budget, Part 97 check, spec, tests, proof set or dictionary. |
 | Powers | [`powers/qsolink/`](powers/qsolink/): a power with a `plugin.json` manifest, an `on-air-rules` skill (reply rules and Part 97) and an `mcp.json` that starts the servers in `mcp/`. Install with `kiro-cli powers install ./powers/qsolink` from a checkout. |
-| Custom agents | `qsolink` has three MCP servers and nothing else. Shell, file writes and web access are denied. `qsolink-redteam` is told to break the rules, as described above. |
+| Custom agents | `qsolink` has three MCP servers and nothing else. Shell, file writes and web access are denied. `qsolink-redteam` is told to break the rules, as described above. [`part97-reviewer`](.kiro/agents/part97-reviewer.json) is a read-only development agent that checks the uncommitted diff against `part97.md`, with a hook that supplies the diff. |
 | MCP | [`mcp/`](mcp/): small stdio servers for NOAA, aprs.fi and the reply. The reply server also has `send_email` and `store_message`, so the Kiro agent delivers EMAIL and MSG through the same code as the direct agent. |
 | Headless CLI | [`src/agents.ts`](src/agents.ts) runs one `kiro-cli` turn per line. A CI job runs a live line and the red-team line when `KIRO_API_KEY` is set. |
 | Kiro Crew | [`crew/`](crew/) polls the gateway mailbox every minute on a cron, notifies the owner when the gateway goes down and shows traffic on a dashboard. |
+
+| Surfaces | CLI (kiro-cli 3.7.0) runs the agent headless and hosts the development agents. Crew 0.13.1 runs the gateway poller and the keeper agent. Kiro Web and the IDE's own property-test runner were not used; the properties run with fast-check under `node:test`. |
 
 The live runtime caught three problems the unit tests could not: an agent config the CLI rejected, tool calls headless mode could not approve, and a callsign the agent could not see. See [`docs/live-runs.md`](docs/live-runs.md).
 
@@ -257,7 +259,7 @@ kirocrew app install ./crew
 kirocrew app enable qsolink-crew
 ```
 
-`kirocrew app install https://github.com/ashutosh887/qsolink.git --subdirectory crew` installs it from the repository. The [Crew page](https://qsolink.vercel.app/crew) shows the dashboard, and [`crew/README.md`](crew/README.md) covers configuration and what was verified. The app has 29 of the 180 tests.
+`kirocrew app install https://github.com/ashutosh887/qsolink.git --subdirectory crew` installs it from the repository. The [Crew page](https://qsolink.vercel.app/crew) shows the dashboard, and [`crew/README.md`](crew/README.md) covers configuration and what was verified. The app has 31 of the 192 tests.
 
 ## Project layout
 
@@ -280,7 +282,7 @@ api/        the Vercel function for the demo
 ## Testing
 
 ```sh
-npm test         # 180 tests: test/*.test.ts and crew/test/*.test.mjs
+npm test         # 192 tests: test/*.test.ts and crew/test/*.test.mjs
 npm run proof    # the 200-request proof run, writes proof/results.md
 ```
 

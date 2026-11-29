@@ -32,7 +32,7 @@ export function ThemeToggle({ className }: { className?: string }) {
   };
   return (
     <button type="button" onClick={toggle} aria-label={dark ? "Switch to light theme" : "Switch to dark theme"} title="Toggle theme"
-      className={cn("inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground", className)}>
+      className={cn("inline-flex size-9 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground", className)}>
       {dark === null ? <Sun className="size-[18px] opacity-0" aria-hidden="true" /> : dark ? <Sun className="size-[18px]" aria-hidden="true" /> : <Moon className="size-[18px]" aria-hidden="true" />}
     </button>
   );

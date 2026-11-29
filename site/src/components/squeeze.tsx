@@ -32,10 +32,10 @@ export function Squeeze() {
           The source answer is 409 bytes and the budget is 256. A code check keeps the rewrite only if it fits and every number in the source survives. Otherwise the cut reply goes out. The check cannot tell that &ldquo;3 days&rdquo; became &ldquo;3d&rdquo;. It compares digit runs only.
         </p>
         <p>
-          The first model, deepseek-v4-flash, fit at most 2 of 9 tries. The gateway now uses glm-5.3-flash in up to three passes, and 12 of 12 live tries fit. <code className="font-mono text-[0.9em] text-foreground">LANG:&lt;code&gt;</code> at the end of a line asks for another language: <code className="font-mono text-[0.9em] text-foreground">WX:97035 LANG:TL</code> returned Tagalog in 119 bytes with every number and the callsign kept.
+          The first model, deepseek-v4-flash, fit at most 2 of 9 tries. The gateway now uses glm-5.3-flash in up to three passes, and 12 of 12 live tries fit. Ending a line with <code className="font-mono text-[0.9em] text-foreground">LANG:</code> and a language code asks for another language: <code className="font-mono text-[0.9em] text-foreground">WX:97035 LANG:TL</code> returned Tagalog in 119 bytes with every number and the callsign kept.
         </p>
         <p>
-          The example above is the first run, on 29 Nov 2026 with deepseek-v4-flash. The glm-5.3-flash runs are in the log. Model steps run only where a key is set and <code className="font-mono text-[0.9em] text-foreground">QSOLINK_ADAPTION=1</code>. This site calls none. <Ext href="https://github.com/ashutosh887/qsolink/blob/main/docs/adaption-runs.md">Run log</Ext>
+          The example above is the first run, on 29 Nov 2026 with deepseek-v4-flash. The glm-5.3-flash runs are in the log. Model steps run only where a key is set and <code className="font-mono text-[0.9em] text-foreground">QSOLINK_ADAPTION=1</code>. On this site they are capped per visitor, hour and day. <Ext href="https://github.com/ashutosh887/qsolink/blob/main/docs/adaption-runs.md">Run log</Ext>
         </p>
       </div>
     </>

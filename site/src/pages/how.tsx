@@ -142,6 +142,50 @@ function Squeezing() {
   );
 }
 
+const DICT_ROWS = [
+  { m: "Corpus of 302 strings (proof request lines and replies), script count", b: "39,840", a: "34,784", d: "5,056 bytes, 12.7%" },
+  { m: "170 valid proof lines through the shipped compress()", b: "37,038", a: "32,006", d: "5,032 bytes, 13.6%" },
+];
+
+function Dictionary() {
+  return (
+    <Chapter id="h-dict">
+      <Head id="h-dict" title="The dictionary is public, and that is what makes it legal on air.">
+        Replies use short tokens for common phrases. Part 97 bans encoding that obscures meaning (§97.113(a)(4)) and allows any technique whose technical characteristics are publicly documented (§97.309(a)(4)).
+      </Head>
+      <div className="mt-8 grid gap-8 sm:mt-10 lg:grid-cols-2 lg:gap-12">
+        <div className="max-w-xl text-[16px] leading-relaxed text-muted-foreground">
+          <p>
+            Every token is a plain swap for an English phrase, for example <code className="font-mono text-[0.9em] text-foreground">WND</code> for wind. Nothing is keyed or encrypted. The full table is <Ext href={`${BLOB}/dict/dictionary.json`}>dict/dictionary.json</Ext> in the repository, and anyone can expand a reply with that file and <Ext href={`${BLOB}/src/compress.ts`}>src/compress.ts</Ext>.
+          </p>
+          <p className="mt-4">
+            A change to the dictionary needs a commit, so the published file always matches what goes on air. A model may propose entries, but a filter in <Ext href={`${BLOB}/src/dict-grow.ts`}>src/dict-grow.ts</Ext> decides: at most 4 words, seen at least 3 times, shorter than the phrase, and a net byte saving.
+          </p>
+        </div>
+        <div>
+          <p className="text-[13px] font-medium text-muted-foreground">Dictionary growth run, 29 Nov 2026: 18 entries kept, 7 rejected</p>
+          <dl className="mt-3 divide-y border-y">
+            {DICT_ROWS.map((r) => (
+              <div key={r.m} className="py-4">
+                <dt className="text-[14px] leading-snug text-muted-foreground">{r.m}</dt>
+                <dd className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono tabular-nums">
+                  <span className="text-[16px] text-muted-foreground">{r.b}</span>
+                  <span aria-hidden="true" className="text-muted-foreground">to</span>
+                  <span className="text-[20px] font-semibold text-foreground">{r.a}</span>
+                  <span className="font-sans text-[14px] text-muted-foreground">bytes, {r.d} saved</span>
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-4 text-[14px] leading-relaxed text-muted-foreground">
+            The proof results did not change: 98.8% answered and 288.1 bytes on air per request before and after. The corpus is mostly stub text, so the saving shows the filter works and does not predict savings on real traffic. <Ext href={`${BLOB}/docs/dict-growth.md`}>Entries and rejected proposals</Ext>
+          </p>
+        </div>
+      </div>
+    </Chapter>
+  );
+}
+
 const RULES = [
   { s: "§97.119(a)", d: "Every reply ends with the station callsign." },
   { s: "§97.113(a)(4)", d: "No encoding that obscures meaning." },
@@ -150,7 +194,7 @@ const RULES = [
 
 function Part97() {
   return (
-    <Chapter id="h-97">
+    <Chapter id="h-97" tone="tint">
       <Head id="h-97" title="Written for FCC Part 97, the US amateur radio rules" />
       <dl className="mt-8 divide-y border-y sm:mt-10">
         {RULES.map((r) => (
@@ -161,6 +205,9 @@ function Part97() {
         ))}
       </dl>
       <p className="mt-8 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">
+        <b className="font-semibold text-foreground">Not finished:</b> a LoRA for the squeeze step on Gemma 4 31B is training on Adaption. At the last check on 29 Nov 2026 the run was at 1 of 2 iterations, the platform reported a best win rate of 0.6684, and no download was available. There is no trained adapter, and the gateway uses none. <Ext href={`${BLOB}/docs/gemma-adapter.md`}>Status and dataset</Ext>
+      </p>
+      <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">
         <b className="font-semibold text-foreground">Simulated:</b> the radio link. The public demo uses the direct agent, with no model, and live NOAA and Wikipedia data. It acknowledges MSG and EMAIL only. Run locally, EMAIL goes through SMTP to MailHog and MSG is stored. The Kiro agent runs locally with <code className="font-mono text-[0.9em] text-foreground">QSOLINK_AGENT=kiro</code>.
       </p>
     </Chapter>
@@ -175,6 +222,7 @@ export function HowPage() {
       <Ghost />
       <Hooks />
       <Squeezing />
+      <Dictionary />
       <Part97 />
     </>
   );

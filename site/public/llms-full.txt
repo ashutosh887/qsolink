@@ -85,7 +85,7 @@ The baseline sends the raw source text with no budget, no callsign and no ghost 
 With ADAPTION_API_KEY set and QSOLINK_ADAPTION=1, the gateway can call models served by Adaption Labs at four points. With either one missing, no model is called. The public site sets both and runs under the caps below.
 
 - Reply language: WX:97035 LANG:TL translates the finished reply with nemotron-SEA-LION-v4.8-120b-a12b. Codes: TL, ID, MS, VI, TH, ES.
-- Squeeze: rewrites an answer that would end in TX CUT to fit the budget, using glm-5.3-flash with up to three passes. 12 of 12 live attempts fit on 29 Nov 2026.
+- Squeeze: rewrites an answer that would end in TX CUT to fit the budget, using glm-5.3-flash with up to three passes. 12 of 12 live attempts fit on 29 Nov 2026 (proof-style answers; 2 of 12 on harder texts with 8 to 15 numbers).
 - Free text: for a line that matches no template, glm-5.3-flash offers a template line in the ghost reply. The operator keys it.
 - Claim check: deepseek-v4-flash names claims in a rewritten HFAsk answer that the source does not state. A flagged rewrite is replaced by the source's first sentence.
 
@@ -97,14 +97,16 @@ Gemma adapter (not finished): scripts/gemma-dataset.mjs builds 10,500 squeeze ro
 
 ## Built with Kiro
 
-- Specs: .kiro/specs/qsolink-templates/ has EARS requirements, a design and tasks, with 21 correctness properties, each checked by a fast-check property test. One property found three dictionary tokens longer than the words they replace. .kiro/specs/keep-gateway-answering/ is the spec for the Crew app.
-- Hooks: runtime hooks in .kiro/agents/qsolink.json (template, byte budget, Part 97). Development hooks in .kiro/hooks/dev-tests.json run the matching test file after the agent saves dict/dictionary.json, dict/README.md, src/templates.ts or src/budget.ts.
+- Specs: .kiro/specs/qsolink-templates/ has EARS requirements, a design and tasks, with 21 correctness properties, each checked by a fast-check property test. One property found three dictionary tokens longer than the words they replace. .kiro/specs/keep-gateway-answering/ is the spec for the Crew app. .kiro/specs/model-steps/ covers the optional model steps (output checks, squeeze passes, model choice, request caps) with properties 22 to 28; property 28 found that QSOLINK_SQUEEZE_MODEL=toString returned a function from the alias table, fixed with Object.hasOwn.
+- Hooks: runtime hooks in .kiro/agents/qsolink.json (template, byte budget, Part 97). Development hooks in .kiro/hooks/dev-tests.json run the matching test file after the agent saves dict/dictionary.json, dict/README.md, src/templates.ts or src/budget.ts. .kiro/hooks/proof-on-save.json replays the offline proof set when src/templates.ts or dict/dictionary.json is saved and prints the share answered within 3 round trips.
+- Agents: qsolink (runtime), qsolink-redteam (breaks the rules on purpose to test the hooks) and part97-reviewer (development only, read-only, checks the uncommitted diff against part97.md).
 - Steering: .kiro/steering/ holds product, tech, structure and Part 97 rules. The runtime agent loads only part97.md and product.md.
 - Skill: .kiro/skills/add-template/ lists the steps for adding a sixth template without breaking the parser, ghost lines, byte budget, Part 97 check, spec, tests, proof set or dictionary.
 - Power: powers/qsolink/ has a plugin.json manifest, an on-air-rules skill and an mcp.json that starts the servers in mcp/.
 - MCP: mcp/ holds small stdio servers for NOAA, aprs.fi and the reply. The reply server also has send_email and store_message.
 - Headless CLI: src/agents.ts runs one kiro-cli turn per line.
 - Kiro Crew: the crew/ folder.
+- Surfaces: CLI (kiro-cli 3.7.0) runs the agent headless and the development agents; Crew 0.13.1 runs the gateway poller and the keeper agent. Kiro Web and the IDE's own property-test runner were not used; the properties run with fast-check under node:test.
 
 ## The site and the demo console
 
