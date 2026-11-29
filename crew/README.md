@@ -87,7 +87,7 @@ You need Kiro Crew 0.13.0 or later and Node 22.18 or later. The app lives in the
 npm start        # QSOLink gateway on http://localhost:8787
 ```
 
-Install the app from the `crew/` folder, then enable it. A local path works, and so does the git URL with `--subdirectory`:
+Install the app from the `crew/` folder, then enable it. A local path works, and so does the git URL with `--subdirectory` (`kirocrew app install --help` lists the flag):
 
 ```sh
 kirocrew app install ./crew
@@ -175,7 +175,7 @@ data/                       runtime mailbox, traffic log, status (created at run
 
 On 28 and 29 November 2026 I checked the app against a Kiro Crew 0.13.1 gateway (installed from the signed release into a throwaway data home) and a local QSOLink gateway:
 
-- 29 tests pass. The poller tests use a fake gateway and a fake clock.
+- 29 tests pass (29 of the 169 that `npm test` runs at the repo root). The poller tests use a fake gateway and a fake clock.
 - The app installed, enabled and registered both crons, the `gateway-keeper` agent and the backend. `kirocrew cron list` shows `qsolink-crew/poll-mailbox` every 1m and `qsolink-crew/keeper-check` every 1h. The page mounted in the Crew sidebar with the app icon.
 - A triggered `poll-mailbox` run answered `WX`, `POS`, `HFAsk` and `EMAIL` lines. Bad lines produced ghost lines (`ERR:BAD ZIP KEY:WX:97035 N0CALL`). The run wrote rows, outbox files and `status.json`.
 - With `QSOLINK_POLL_BUDGET_MS` set below one request timeout, a poll against the live gateway started no request, left the line in the inbox and reported `1 pending: no time left for another request`.
