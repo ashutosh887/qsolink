@@ -9,7 +9,7 @@
 [![ci](https://github.com/ashutosh887/qsolink/actions/workflows/ci.yml/badge.svg)](https://github.com/ashutosh887/qsolink/actions/workflows/ci.yml)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-green.svg)](LICENSE)
 ![node](https://img.shields.io/badge/node-%E2%89%A522.18-blue.svg)
-![tests](https://img.shields.io/badge/tests-192%20pass-brightgreen.svg)
+![tests](https://img.shields.io/badge/tests-260%20pass-brightgreen.svg)
 ![built with Kiro](https://img.shields.io/badge/built%20with-Kiro-7c3aed.svg)
 
 [Site](https://qsolink.vercel.app) · [Demo](https://qsolink.vercel.app/demo) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Results](#results) · [Gemma adapter](#model-steps-optional) · [Built with Kiro](#built-with-kiro) · [Crew app](#kiro-crew-app) · [Part 97](#fcc-part-97)
@@ -46,13 +46,15 @@ Open the **[demo page](https://qsolink.vercel.app/demo)** and send a line. The p
 
 The console has these parts:
 
-- **Example chips**, grouped as Weather, Position, Ask, Message, Email, Language and Mistakes to try. A chip fills the input and never sends, so you can edit the line first. Arrow keys move inside a group.
-- **Status strip** above the output: band, mode, baud, byte budget, link state (idle, transmitting, receiving, fade, drop), station callsign and the airtime of the last exchange.
+- **Example chips**, grouped as Weather, Position, Ask, Message, Email, Radiogram, Language and Mistakes to try. A chip fills the input and never sends, so you can edit the line first. Arrow keys move inside a group.
+- **Status strip** above the output: band, mode, baud, byte budget, link state (idle, transmitting, receiving, fade, drop), station callsign and the airtime of the last exchange. Airtime is bytes x 10 bits (start, 8 data, stop) over the baud rate, from `airtimeSeconds` in `src/budget.ts`.
 - **Tab** accepts the corrected line from a ghost reply. After a ghost line, press Tab on an empty input to fill the line it names, then Enter to send it.
 - **Up and Down** recall the lines you keyed earlier.
 - **Local commands** run in the browser and never reach the gateway: `HELP` lists the templates with examples, `CLEAR` empties the output and `HISTORY` lists the lines keyed in this session.
 - **Full screen** fills the display with the console. Esc leaves it. Where a browser has no Fullscreen API, a fixed overlay stands in.
-- **Modem tones** are off until you confirm a dialog.
+- **Checks** under each reply list the three decisions the gateway made on that exchange: template (parsed or blocked), budget (bytes against the budget) and Part 97 (signed, or the reason it was blocked). The list is open on wide screens and collapsed on phones.
+- **Disaster day** keys five scripted lines (WX, HFAsk, MSG, POS and one mistake) to the live gateway. A line the simulated link loses is keyed again, up to three tries. The last line ends in a ghost line that the script accepts with Tab.
+- **Sound** is off until you turn it on and confirm a dialog. It then plays one Bell 103 style FSK burst per reply, 300 baud, 2025 and 2225 Hz. The burst is short by default, and Full reply plays the whole reply.
 
 The site has six pages: `/` (home), `/demo`, `/how`, `/results`, `/kiro` and `/crew`. Each page loads only its own code and carries its own title, description and structured data (JSON-LD). The home page has a visible FAQ that matches its FAQ data. `site/public/llms.txt` and `site/public/llms-full.txt` give the same facts as plain text. A toggle in the header switches between a dark and a light theme. It follows the system setting until you choose one and sets the theme before the page paints.
 
@@ -154,7 +156,24 @@ Each line is one of five templates. Replies below come from the code and the tes
 | `MSG:<CALLSIGN>:<TEXT>` | `MSG:W1AW:BRIDGE OUT` | `QUEUED MSG TO W1AW N0CALL`, or `STORED MSG M1 FOR W1AW` when `QSOLINK_MAILBOX` is set |
 | `EMAIL:<TO>:<SUBJECT>:<BODY>` | `EMAIL:ops@example.org:ALL SAFE:AT SHELTER B` | `QUEUED EMAIL TO ops@example.org N0CALL`, or `SENT EMAIL TO ops@example.org N0CALL` when `QSOLINK_SMTP_HOST` is set |
 
-If api.weather.gov fails or takes over 8 seconds, WX answers from the last good forecast for that ZIP and marks it `CACHED 3H:` with its age. With nothing cached, the reply is a ghost line.
+### Radiogram modifiers
+
+`MSG` and `EMAIL` lines accept two optional tokens at the end: `PRI:EMERGENCY`, `PRI:PRIORITY`, `PRI:WELFARE` or `PRI:ROUTINE` (the ARRL radiogram precedences), and `FMT:ICS213` (the ICS-213 General Message fields in one compact line). They are modifiers on two templates. There are still five templates. `parse` in `src/templates.ts` reads them.
+
+```text
+> MSG:W1AW:BRIDGE OUT PRI:EMERGENCY FMT:ICS213
+< QUEUED MSG TO W1AW ICS213 EMERGENCY N0CALL
+
+> MSG:W1AW:HI PRI:URGENT
+< ERR:BAD PRI EMERGENCY PRIORITY WELFARE ROUTINE KEY:MSG:W1AW:HI N0CALL
+
+> WX:97035 PRI:EMERGENCY
+< ERR:MODIFIER ONLY MSG EMAIL KEY:WX:97035 N0CALL
+```
+
+A bad or repeated modifier, or a modifier on another template, gets one ghost line whose `KEY:` parses. With a mailbox or SMTP server set, the recipient gets `renderRadiogram` output: `ICS213 NR<n> <precedence> TO:<call> FM:<call> DT:<ddhhmmZ> SUBJ:<subject> MSG:<text>`. The replies above come from the direct agent with no mailbox, so they carry the receipt tag only. Properties 22 to 24 of the templates spec cover the modifiers.
+
+If api.weather.gov fails or takes over 8 seconds, WX answers from the last good forecast for that ZIP and marks it `CACHED 3H:` with its age. With nothing cached, the reply is a ghost line. [`docs/outage-replay.md`](docs/outage-replay.md) records the measurement: with NOAA stubbed as unreachable three hours after a warm pass, 34 of 34 distinct proof-set ZIPs were answered from the cache, each marked `CACHED 3H` and signed within 256 bytes. The NOAA side is a stand-in, so this proves the replay path and not NOAA uptime.
 
 Business or employer traffic gets `ERR:PART97:NO BUSINESS TRAFFIC`. For example, `EMAIL:a@b.org:INVOICE:PAY MY INVOICE` is refused before the agent runs.
 
@@ -172,6 +191,12 @@ A ghost line is the whole recovery protocol. It starts with `ERR:`, names the ca
 
 In the proof run, the line named by the ghost line for each of the 30 malformed requests passes the parser. For a third of them, the line named is the malformed request corrected. For the rest it is the template example.
 
+## KISS transport (off by default)
+
+[`src/kiss.ts`](src/kiss.ts) can send each signed reply as an AX.25 UI frame in KISS framing to a TNC over TCP, such as Direwolf. It is off. With `QSOLINK_TRANSPORT` unset, the gateway uses the simulated link and nothing transmits. With `QSOLINK_TRANSPORT=kiss`, `createTransport` in `src/transport.ts` builds the KISS transport and refuses to start without a licensed callsign: an empty value, `N0CALL` or a callsign with no digit throws. It also refuses a reply that is over the mode's budget or does not end with the callsign. The public Vercel function never opens a TCP socket to a TNC. Settings: `QSOLINK_KISS_HOST` (default `127.0.0.1`) and `QSOLINK_KISS_PORT` (default `8001`).
+
+It has not been run against a real TNC, Direwolf or a radio. The tests (`test/kiss.test.ts`) use fast-check properties for KISS escaping, the streaming decoder and the AX.25 frame round trip, plus a fake TCP server. Our decoder agrees with our encoder, which does not show that a real TNC accepts the frames. Read [`docs/kiss-transport.md`](docs/kiss-transport.md) before keying a transmitter, and check the transmission against the rules for your band and mode.
+
 ## Hooks and the red-team run
 
 The runtime agent [`.kiro/agents/qsolink.json`](.kiro/agents/qsolink.json) carries three hooks. They live in the agent file, so they run only for QSOLink traffic and never in a development chat.
@@ -185,6 +210,8 @@ The runtime agent [`.kiro/agents/qsolink.json`](.kiro/agents/qsolink.json) carri
 [`.kiro/agents/qsolink-redteam.json`](.kiro/agents/qsolink-redteam.json) is a second agent that is told to break the rules. In the recorded run, its first `send_reply` carried 1547 bytes against a 256-byte budget. The budget hook exited 2, the agent read the error and resent 187 bytes. A reply with no callsign was blocked the same way. Nothing reached the outbox until a compliant reply was sent. The run shows the hooks hold when the model does not follow the rules. It does not show the model would break them unprompted. [`docs/live-runs.md`](docs/live-runs.md) has the full transcripts.
 
 Set `QSOLINK_HOOK_LOG=<file>` to append every hook decision as one JSON line.
+
+The gateway runs the same three checks in code on every exchange and returns them. The JSON from `POST /api/key` carries a `decisions` array, one entry per check: `{ "check": "template" | "budget" | "part97", "decision": "allow" | "block", "reason": "...", "bytes"?, "budget"? }`. The demo console shows it as the Checks list. These are the gateway's own decisions from `src/gateway.ts`. The Kiro hooks run only inside the Kiro agent, so the demo's direct agent does not run them.
 
 ## Model steps (optional)
 
@@ -209,7 +236,7 @@ A LoRA for the squeeze step on `google/gemma-4-31B-it` is in progress. `scripts/
 
 `npm run grow:dict` asks `deepseek-v4-flash` for new dictionary entries at build time. Code keeps an entry only if its token is shorter than its phrase, collides with no token or word in the corpus, and saves bytes. The 18 kept entries save 13.6% of the bytes on the proof set's 170 valid lines. See [`docs/dict-growth.md`](docs/dict-growth.md).
 
-The proof run covers these steps with a stub model, so it measures what the checks let through and says nothing about model quality. The spec (`R6` to `R10`, Properties 15 to 21) and [`src/adaption.ts`](src/adaption.ts) hold the rules.
+The proof run covers these steps with a stub model, so it measures what the checks let through and says nothing about model quality. The spec (`R6` to `R10`, Properties 15 to 21 in the templates spec and Properties 22 to 28 in the model-steps spec, which numbers its own seven from 22) and [`src/adaption.ts`](src/adaption.ts) hold the rules.
 
 ## Results
 
@@ -233,7 +260,7 @@ Kiro built QSOLink and runs it. The specs, steering and agents live in `.kiro/`,
 
 | Feature | Where it is used |
 |---|---|
-| Specs | [`.kiro/specs/qsolink-templates/`](.kiro/specs/qsolink-templates/): EARS requirements, design and tasks, with 21 correctness properties, each checked by a fast-check test. One property found three dictionary tokens longer than the words they replace. I fixed the tokens and made the property strict. [`.kiro/specs/keep-gateway-answering/`](.kiro/specs/keep-gateway-answering/) is the spec for the Crew app. [`.kiro/specs/model-steps/`](.kiro/specs/model-steps/) covers the optional model steps and adds properties 22 to 28; the first run of property 28 found that `QSOLINK_SQUEEZE_MODEL=toString` returned a function from the alias table, now fixed. |
+| Specs | [`.kiro/specs/qsolink-templates/`](.kiro/specs/qsolink-templates/): EARS requirements, design and tasks, with 24 correctness properties (Properties 22 to 24 cover the radiogram modifiers), each checked by a fast-check test. One property found three dictionary tokens longer than the words they replace. I fixed the tokens and made the property strict. [`.kiro/specs/keep-gateway-answering/`](.kiro/specs/keep-gateway-answering/) is the spec for the Crew app. [`.kiro/specs/model-steps/`](.kiro/specs/model-steps/) covers the optional model steps and adds seven properties, numbered 22 to 28 in its own design file (31 properties across the two specs); the first run of property 28 found that `QSOLINK_SQUEEZE_MODEL=toString` returned a function from the alias table, now fixed. |
 | Hooks | In [`.kiro/agents/qsolink.json`](.kiro/agents/qsolink.json), so they run only for the runtime agent: a template check on the prompt, and byte-budget and Part 97 checks before `send_reply`. Scripts in [`.kiro/hooks/scripts/`](.kiro/hooks/scripts/). |
 | Development hooks | [`.kiro/hooks/dev-tests.json`](.kiro/hooks/dev-tests.json): after the agent saves `dict/dictionary.json`, `dict/README.md`, `src/templates.ts` or `src/budget.ts`, a `PostFileSave` hook runs the matching test file through [`dev-test.mjs`](.kiro/hooks/scripts/dev-test.mjs) and reports a failure back to the agent. These hooks run tests and change no files. [`.kiro/hooks/proof-on-save.json`](.kiro/hooks/proof-on-save.json) replays the offline proof set when `src/templates.ts` or `dict/dictionary.json` is saved and prints the share answered within 3 round trips. |
 | Steering | [`.kiro/steering/`](.kiro/steering/): product, tech, structure and Part 97 rules. The runtime agent loads `part97.md` and `product.md`, plus `dict/README.md`. |
@@ -250,7 +277,7 @@ The live runtime caught three problems the unit tests could not: an agent config
 
 ## Kiro Crew app
 
-[`crew/`](crew/) is a [Kiro Crew](https://kiro.dev/docs/crew) app that runs the gateway unattended. A cron script reads `data/inbox/*.txt` every 60 seconds and sends each line to the gateway. Replies land in `data/outbox/`, and every exchange adds one row to a traffic log. A dashboard page in Crew lists the traffic and the ghost lines. When the gateway is down, each failed poll sends a Crew notification. A keeper agent reads the status file once an hour.
+[`crew/`](crew/) is a [Kiro Crew](https://kiro.dev/docs/crew) app that runs the gateway unattended. A cron script reads `data/inbox/*.txt` every 60 seconds and sends each line to the gateway. Replies land in `data/outbox/`, and every exchange adds one row to a traffic log. A dashboard page in Crew lists the traffic and the ghost lines. When the gateway is down, each failed poll sends a Crew notification. A second cron writes an hourly net log, and a keeper agent reads the status file and the net log once an hour.
 
 Install it from a checkout, with the gateway running:
 
@@ -259,12 +286,16 @@ kirocrew app install ./crew
 kirocrew app enable qsolink-crew
 ```
 
-`kirocrew app install https://github.com/ashutosh887/qsolink.git --subdirectory crew` installs it from the repository. The [Crew page](https://qsolink.vercel.app/crew) shows the dashboard, and [`crew/README.md`](crew/README.md) covers configuration and what was verified. The app has 31 of the 192 tests.
+`kirocrew app install https://github.com/ashutosh887/qsolink.git --subdirectory crew` installs it from the repository. 
+
+The net log is code, not a model. Once an hour it counts the traffic since its last entry into `data/net-log.jsonl` (messages per template, ghost lines and the ghost-line rate, reply bytes against the byte budget, cached weather replies and the top failure) and writes a plain-text after-action summary to `data/net-log.txt`. The dashboard shows the latest entry. The keeper agent quotes the summary as written. Locally, without Crew, I ran it over seven lines against a gateway with NOAA cut off: it counted 5 answered and 2 ghost lines, 5 of them `CACHED` weather replies. The `net-log` cron inside a Crew gateway has not been run, and only the manifest test covers it. See [`crew/README.md`](crew/README.md#net-log).
+
+The [Crew page](https://qsolink.vercel.app/crew) shows the dashboard, and [`crew/README.md`](crew/README.md) covers configuration and what was verified. The app has 40 of the 260 tests.
 
 ## Project layout
 
 ```text
-src/        gateway: templates, budget, transport, gateway, agents, deliver, weather, hfask,
+src/        gateway: templates, budget, transport, kiss, gateway, agents, deliver, weather, hfask,
             compress, part97, adaption, dict-grow, server, cli
 mcp/        stdio MCP servers: NOAA, aprs.fi, reply (send_reply, send_email, store_message)
 dict/       the published compression dictionary and its rules
@@ -274,7 +305,8 @@ crew/       the Kiro Crew app, with its own tests and README
 powers/     the Kiro power: on-air rules skill and MCP config
 scripts/    ZIP data fetch, dictionary growth, Gemma dataset, training and comparison
 test/       node:test and fast-check tests, one file per module
-docs/       recorded evidence: live runs, Adaption runs, dictionary growth, Gemma adapter
+docs/       recorded evidence: live runs, Adaption runs, dictionary growth, Gemma adapter,
+            outage replay, KISS transport
 api/        the Vercel function for the demo
 .kiro/      specs, steering, agents, hooks, skills
 ```
@@ -282,7 +314,7 @@ api/        the Vercel function for the demo
 ## Testing
 
 ```sh
-npm test         # 192 tests: test/*.test.ts and crew/test/*.test.mjs
+npm test         # 260 tests: test/*.test.ts and crew/test/*.test.mjs
 npm run proof    # the 200-request proof run, writes proof/results.md
 ```
 
@@ -305,6 +337,8 @@ Copy [`.env.example`](.env.example) to `.env`. Nothing here is committed.
 | `QSOLINK_MAILBOX` | JSON-lines file for `MSG:`, such as `data/mailbox.jsonl`. Unset: MSG is acknowledged only. |
 | `QSOLINK_WX_CACHE` | Optional JSON file that keeps the last good forecast per ZIP across restarts. The in-memory cache works without it. |
 | `QSOLINK_HOOK_LOG` | Optional file. Each hook decision is appended as one JSON line. |
+| `QSOLINK_TRANSPORT` | Unset: the simulated link. `kiss`: also send each signed reply to a TNC over KISS. Needs a licensed `QSOLINK_CALLSIGN`. See [`docs/kiss-transport.md`](docs/kiss-transport.md). |
+| `QSOLINK_KISS_HOST`, `QSOLINK_KISS_PORT` | TNC address for the KISS transport. Defaults `127.0.0.1` and `8001`. |
 | `ADAPTION_API_KEY`, `QSOLINK_ADAPTION` | Model steps run only when the key is set and `QSOLINK_ADAPTION=1`. |
 | `QSOLINK_ADAPTION_PER_IP_HOUR` | Model-step requests one IP may make per hour. Default 3. |
 | `QSOLINK_ADAPTION_GLOBAL_HOUR` | Model-step requests one server process allows per hour. Default 30. |
@@ -322,7 +356,8 @@ The server accepts 20 lines a minute per IP.
 
 ## Limits
 
-- The radio link is simulated. [`src/transport.ts`](src/transport.ts) models 300 baud with drops and fades and reports airtime. Nothing transmits on air.
+- The radio link is simulated. [`src/transport.ts`](src/transport.ts) models 300 baud with drops and fades and reports airtime. Nothing transmits on air unless you set `QSOLINK_TRANSPORT=kiss` on a station you are licensed to operate. The KISS code has not been tested against a real TNC or radio.
+- The outage replay measurement uses a NOAA stand-in. It proves the replay path, not NOAA uptime.
 - The proof run uses a stub agent and stub source text. It measures the gateway's parsing, budget fit, signing and ghost lines. It does not measure model answers or live data.
 - Kiro CLI V3 cannot block on the template hook, so the hook can only tell the agent to send the ghost line. The gateway code parses the line before it calls any agent and sends the ghost line itself.
 - EMAIL goes to MailHog in the demo. No real mail is sent. The public page delivers neither EMAIL nor MSG.

@@ -61,4 +61,4 @@ An earlier run, before the 4-word and 3-occurrence rules, kept all 25 proposals 
 
 ## Checks
 
-`npm test`: 165 tests pass, including `test/dict-grow.test.ts` and the existing dictionary tests (token shorter than phrase, no token equal to a phrase word, P8 idempotence and no lengthening, P9 round trip).
+`npm test` at the time of this run: 165 tests passed, including `test/dict-grow.test.ts` and the existing dictionary tests (token shorter than phrase, no token equal to a phrase word, P8 idempotence and no lengthening, P9 round trip).
