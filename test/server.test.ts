@@ -36,8 +36,8 @@ test("serves web/index.html", async () => {
 test("serves the favicon, a font and a font licence with the right types", async () => {
   for (const [path, type] of [
     ["/favicon.svg", "image/svg+xml"],
-    ["/fonts/Newsreader.woff2", "font/woff2"],
-    ["/fonts/OFL-Newsreader.txt", "text/plain; charset=utf-8"],
+    ["/fonts/IBMPlexMono-Regular.woff2", "font/woff2"],
+    ["/fonts/OFL-IBMPlexMono.txt", "text/plain; charset=utf-8"],
     ["/og.png", "image/png"],
   ]) {
     const r = await fetch(base + path);

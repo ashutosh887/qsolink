@@ -1,9 +1,8 @@
-// Types the cover exchange once at 30 characters a second and re-types the recorded hook log on request; the page reads complete without it.
+// Re-types the recorded red-team hook log on request and draws the nav border once the page scrolls; the page reads complete without it.
 "use strict";
 (() => {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const CPS = 30;
 
   // Wraps each character under `root` in a span so it can be revealed in order without moving the layout.
   function prime(root) {
@@ -32,25 +31,6 @@
       await sleep(1000 / cps);
     }
     prev?.classList.remove("cur");
-  }
-
-  async function playSlip() {
-    const slip = document.getElementById("slip");
-    const tx = slip.querySelector(".tx"), rx = slip.querySelector(".rx");
-    prime(tx);
-    prime(rx);
-    const wait = document.createElement("span");
-    wait.className = "wait";
-    wait.setAttribute("aria-hidden", "true");
-    wait.textContent = "the band is quiet";
-    rx.append(wait);
-    slip.classList.add("typing");
-    await sleep(500);
-    await type(tx.querySelectorAll(".c"), CPS);
-    wait.classList.add("on");
-    await sleep(1400);
-    wait.remove();
-    await type(rx.querySelectorAll(".c"), CPS);
   }
 
   let replaying = false;
@@ -85,7 +65,10 @@
     replaying = false;
   }
 
-  if (document.documentElement.classList.contains("anim")) playSlip();
+  const nav = document.querySelector(".nav");
+  const onScroll = () => nav.classList.toggle("scrolled", scrollY > 8);
+  addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
   const button = document.getElementById("replay");
   button.addEventListener("click", () => replay(button));
 })();
