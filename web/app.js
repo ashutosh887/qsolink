@@ -345,7 +345,7 @@
   function done() {
     busy = false; input.disabled = false; keyBtn.disabled = false;
     keyBtn.classList.toggle("ready", !!input.value.trim());
-    if (canHover) input.focus();
+    if (canHover) input.focus({ preventScroll: true });
   }
 
   function fill(text, fromGhost) {
@@ -366,10 +366,14 @@
     if (e.key === "Tab" && !e.shiftKey && nextLine && !input.value && input.dataset.filled !== nextLine) { input.dataset.filled = nextLine; e.preventDefault(); fill(nextLine, true); }
     if (!input.value && /^[1-5]$/.test(e.key)) { e.preventDefault(); fill(EXAMPLES[Number(e.key) - 1][0]); }
   });
-  document.addEventListener("click", (e) => {
+  document.querySelector(".set").addEventListener("click", (e) => {
     if (e.target.closest("button,a")) return;
     input.focus();
   });
+  // The page's "Key a line" link scrolls to the rig by its anchor; this puts the cursor in the field once it is there.
+  document.querySelectorAll("[data-key-link]").forEach((a) => a.addEventListener("click", () => {
+    if (canHover) setTimeout(() => input.focus({ preventScroll: true }), 400);
+  }));
 
   const list = $("examples");
   EXAMPLES.forEach(([ex, what], i) => {
@@ -416,6 +420,8 @@
   setNeedle(0);
   nextLine = EXAMPLES[0][0];
   showGuide(GREETING, nextLine, false);
-  if (canHover) input.focus();
-  selfTest();
+  // The rig sits below the fold on the landing page, so the self-test runs when it scrolls into view.
+  new IntersectionObserver((entries, obs) => {
+    if (entries.some((en) => en.isIntersecting)) { obs.disconnect(); selfTest(); }
+  }, { threshold: 0.35 }).observe(document.querySelector(".set"));
 })();

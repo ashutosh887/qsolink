@@ -15,7 +15,7 @@
 
 ---
 
-[![The QSOLink page: a malformed line, the ghost's reply and the line to key next](docs/page.png)](https://qsolink.vercel.app)
+[![The QSOLink page: one line out, one reply back](docs/page.png)](https://qsolink.vercel.app)
 
 **366,243 US hams hold HF privileges** (FCC data via ARRL, 26 Nov 2026). When the cell towers are down, QSOLink gives any of them a forecast, an alert or an answer in one transmission.
 

@@ -1,22 +1,205 @@
 <!doctype html>
-<!-- Key-it-yourself page: the front panel of an HF transceiver, with VFO readout, S-meter, panadapter and log. -->
+<!-- Landing page: QSOLink laid out as an operator's manual, with the working transceiver panel set in it as the one dark object. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#12140f">
-<title>QSOLink: key it yourself</title>
-<meta name="description" content="Key one line over a simulated 300-baud HF link and watch the reply crawl back.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#edefe8">
+<title>QSOLink: one line over HF, one reply that fits the radio</title>
+<meta name="description" content="QSOLink answers a ham radio operator's one-line request with one reply that fits the radio. Key a line on the simulated 300-baud link and watch the reply crawl back.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="QSOLink: one line out, one reply back">
+<meta property="og:description" content="QSOLink answers a ham radio operator's one-line request with one reply that fits the radio.">
+<meta property="og:url" content="https://qsolink.vercel.app/">
+<meta property="og:image" content="https://qsolink.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/Newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<script>if (!matchMedia("(prefers-reduced-motion: reduce)").matches) document.documentElement.classList.add("anim");</script>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main class="page">
-  <div class="set">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="ghost-mark" viewBox="0 0 48 56">
+    <path class="g-body" d="M24 3C12 3 5 12 5 24v27l6-5 6 5 7-5 7 5 6-5 6 5V24C43 12 36 3 24 3z"/>
+    <circle class="g-eye" cx="17" cy="23" r="3"/>
+    <circle class="g-eye" cx="31" cy="23" r="3"/>
+    <path class="g-smile" d="M18 33q6 4 12 0"/>
+  </symbol>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M1 1.5L9 5 1 8.5" fill="none" stroke="#17211c" stroke-width="1.5"/></marker>
+</svg>
+
+<a class="skip" href="#rig">Skip to the demo</a>
+
+<header class="runhead">
+  <div class="sheet runhead-in">
+    <p class="mark">QSOLink</p>
+    <nav aria-label="Sections">
+      <a href="#round-trip">Round trip</a>
+      <a href="#rig">Key it</a>
+      <a href="#proof">Proof</a>
+      <a href="#kiro">Built with Kiro</a>
+      <a href="https://github.com/ashutosh887/qsolink" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+<section class="cover sheet" aria-labelledby="top">
+  <h1 id="top">One line out. One reply back.</h1>
+  <div class="cover-grid">
+    <div class="cover-text">
+      <p class="what">QSOLink answers a ham radio operator&#8217;s one-line request with one reply that fits the radio.</p>
+      <p class="scene">The cell towers are down. In a shelter off Route&nbsp;9, a radio operator needs tomorrow&#8217;s forecast and has one line to ask for it.</p>
+      <p class="actions">
+        <a class="btn primary" href="#rig" data-key-link>Key a line</a>
+        <a class="btn plain" href="https://github.com/ashutosh887/qsolink" rel="noopener">Source on GitHub</a>
+      </p>
+    </div>
+    <figure class="strip" id="slip" aria-labelledby="fig1">
+      <div class="paper-tape">
+        <div class="tape-lines">
+          <p class="tx">&gt; MSG N4HUR:BRIDGE ON ROUTE 9 OUT</p>
+          <p class="rx">&lt; ERR:SEPARATOR <mark>KEY:MSG:N4HUR:BRIDGE ON ROUTE 9 OUT</mark> N0CALL</p>
+        </div>
+      </div>
+      <figcaption id="fig1"><i>Figure 1.</i> The operator keyed a space where a colon belongs. The gateway sends the line back corrected and signed with the station callsign.</figcaption>
+    </figure>
+  </div>
+  <div class="cover-foot">
+    <p class="impact">366,243 US hams hold HF privileges (FCC data via ARRL, 26 Nov 2026).</p>
+    <p class="margin-ghost" role="note">
+      <svg class="gh" width="34" height="40" aria-hidden="true" focusable="false"><use href="#ghost-mark"/></svg>
+      <span>Typo? I will tell you exactly what to key instead.</span>
+    </p>
+  </div>
+</section>
+
+<section class="sec sheet" id="round-trip" aria-labelledby="h-trip">
+  <h2 id="h-trip">The round trip</h2>
+  <aside class="note"><b>QSO</b> is a two-way radio contact. Here the second half of the QSO is a machine, and it gets one turn.</aside>
+  <p>An operator with no internet keys one line over HF. A Kiro agent on the internet side answers once. At 300 baud a round trip takes minutes, so the agent never gets a second turn and never asks a follow-up.</p>
+  <aside class="note"><b>256 bytes</b> is QSOLink&#8217;s own per-mode budget at 300 baud. It is not a protocol limit.</aside>
+
+  <figure class="plan wide" aria-labelledby="fig2">
+    <svg class="plan-h" viewBox="0 0 960 280" role="img" aria-label="Schematic. The operator's radio sends one line over HF at 300 baud to the gateway, which passes it to the Kiro agent. The agent's reply passes a budget hook and a Part 97 hook, then returns over HF to the operator.">
+      <g class="ln">
+        <rect x="6" y="56" width="108" height="92"/>
+        <rect x="26" y="88" width="68" height="40"/>
+        <circle cx="42" cy="108" r="8"/><path d="M60 100h24M60 108h24M60 116h16"/>
+        <path d="M80 56V22M80 22l-6 8M80 22l6 8"/>
+        <path d="M114 102h22" marker-end="url(#arrow)"/>
+        <path class="hf" d="M136 102l14-14 14 28 14-28 14 28 14-28 14 14" />
+        <path d="M222 102h24" marker-end="url(#arrow)"/>
+        <rect x="246" y="56" width="124" height="92"/>
+        <path d="M370 102h50" marker-end="url(#arrow)"/>
+        <rect x="420" y="36" width="190" height="132"/>
+        <path d="M610 102h30"/>
+        <path d="M640 102h160" marker-end="url(#arrow)"/>
+        <path class="gate" d="M672 80v44M664 80h16M664 124h16"/>
+        <path class="gate" d="M742 80v44M734 80h16M734 124h16"/>
+        <rect x="800" y="64" width="150" height="76" class="slip"/>
+        <path class="slip-edge" d="M800 64h150M800 140h150"/>
+        <path class="return" d="M875 140v110H100V148" marker-end="url(#arrow)"/>
+        <path class="dash" d="M470 168v26M530 168v26M590 168v26"/>
+      </g>
+      <g class="tx">
+        <text x="8" y="176" class="t-b">Operator</text>
+        <text x="8" y="194" class="t-s">no internet</text>
+        <text x="180" y="64" text-anchor="middle" class="t-m">HF, 300 baud</text>
+        <text x="180" y="146" text-anchor="middle" class="t-s">one line up</text>
+        <text x="308" y="96" text-anchor="middle" class="t-b">Gateway</text>
+        <text x="308" y="114" text-anchor="middle" class="t-m">template check</text>
+        <text x="308" y="132" text-anchor="middle" class="t-s">hook 1</text>
+        <text x="515" y="84" text-anchor="middle" class="t-b">Kiro agent</text>
+        <text x="515" y="104" text-anchor="middle" class="t-m">one turn</text>
+        <text x="515" y="124" text-anchor="middle" class="t-s">tools: noaa, aprs, reply</text>
+        <text x="470" y="210" text-anchor="middle" class="t-m">NOAA</text>
+        <text x="530" y="210" text-anchor="middle" class="t-m">aprs.fi</text>
+        <text x="600" y="210" text-anchor="middle" class="t-m">Wikipedia</text>
+        <text x="672" y="150" text-anchor="middle" class="t-s">budget</text>
+        <text x="742" y="150" text-anchor="middle" class="t-s">Part 97</text>
+        <text x="707" y="66" text-anchor="middle" class="t-s">hooks 2 and 3</text>
+        <text x="875" y="92" text-anchor="middle" class="t-b">One reply</text>
+        <text x="875" y="112" text-anchor="middle" class="t-m">256 bytes at most</text>
+        <text x="875" y="130" text-anchor="middle" class="t-m">ends with callsign</text>
+        <text x="468" y="272" text-anchor="middle" class="t-i">one reply returns over HF</text>
+      </g>
+    </svg>
+    <svg class="plan-v" viewBox="0 0 340 536" role="img" aria-label="Schematic. The operator's radio sends one line over HF at 300 baud to the gateway, which passes it to the Kiro agent. The agent's reply passes a budget hook and a Part 97 hook, then returns over HF to the operator.">
+      <g class="ln">
+        <rect x="90" y="6" width="130" height="62"/>
+        <rect x="108" y="22" width="60" height="32"/><circle cx="122" cy="38" r="6"/><path d="M134 33h26M134 43h18"/>
+                <path d="M155 68v14" marker-end="url(#arrow)"/>
+        <path class="hf" d="M155 82l-12 10 24 10-24 10 24 10-12 10"/>
+        <path d="M155 132v12" marker-end="url(#arrow)"/>
+        <rect x="90" y="144" width="130" height="62"/>
+        <path d="M155 206v26" marker-end="url(#arrow)"/>
+        <rect x="70" y="232" width="170" height="104"/>
+        <path d="M155 336v20"/>
+        <path class="gate" d="M125 372h60M125 364v16M185 364v16"/>
+        <path d="M155 356v16M155 372v14"/>
+        <path class="gate" d="M125 408h60M125 400v16M185 400v16"/>
+        <path d="M155 386v14M155 408v26" marker-end="url(#arrow)"/>
+        <rect x="80" y="434" width="150" height="84" class="slip"/>
+        <path class="slip-edge" d="M80 434h150M80 518h150"/>
+        <path class="return" d="M230 476h80V38H220" marker-end="url(#arrow)"/>
+              </g>
+      <g class="tx">
+        <text x="2" y="34" class="t-b">Operator</text>
+        <text x="2" y="52" class="t-s">no internet</text>
+        <text x="180" y="100" class="t-m">HF, 300 baud</text>
+        <text x="180" y="118" class="t-s">one line up</text>
+        <text x="155" y="170" text-anchor="middle" class="t-b">Gateway</text>
+        <text x="155" y="188" text-anchor="middle" class="t-m">template check</text>
+        <text x="155" y="262" text-anchor="middle" class="t-b">Kiro agent</text>
+        <text x="155" y="282" text-anchor="middle" class="t-m">one turn</text>
+        <text x="155" y="302" text-anchor="middle" class="t-s">tools: noaa, aprs, reply</text>
+        <text x="155" y="322" text-anchor="middle" class="t-s">NOAA, aprs.fi, Wikipedia</text>
+        <text x="200" y="376" class="t-s">budget hook</text>
+        <text x="200" y="412" class="t-s">Part 97 hook</text>
+        <text x="155" y="468" text-anchor="middle" class="t-b">One reply</text>
+        <text x="155" y="488" text-anchor="middle" class="t-m">256 bytes at most</text>
+        <text x="155" y="506" text-anchor="middle" class="t-m">ends with callsign</text>
+        <text x="334" y="300" class="t-i" transform="rotate(-90 334 300)" text-anchor="middle">reply returns over HF</text>
+      </g>
+    </svg>
+    <figcaption id="fig2"><i>Figure 2.</i> One round trip. The two hooks on the reply stop a bad one before it airs.</figcaption>
+  </figure>
+
+</section>
+
+<section class="sec sheet" id="lines" aria-labelledby="h-lines">
+  <h2 id="h-lines">Five lines, and what a wrong one gets back</h2>
+  <p>The operator keys one line in one of these templates. Anything else gets a ghost line, because the operator cannot ask what went wrong.</p>
+  <table class="lines">
+    <caption class="sr">Templates, what each returns, and where the data comes from</caption>
+    <thead><tr><th scope="col">Line</th><th scope="col">Returns</th><th scope="col">From</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><code>WX:&lt;ZIP&gt;</code></th><td>Forecast and alerts</td><td data-l="From">NOAA</td></tr>
+      <tr><th scope="row"><code>POS:&lt;CALLSIGN&gt;</code></th><td>Last position</td><td data-l="From">aprs.fi</td></tr>
+      <tr><th scope="row"><code>HFAsk:&lt;QUESTION&gt;</code></th><td>Short answer with its source</td><td data-l="From">Built-in emergency topics, then Wikipedia</td></tr>
+      <tr><th scope="row"><code>MSG:&lt;CALLSIGN&gt;:&lt;TEXT&gt;</code></th><td>An acknowledgement only, in this demo</td><td data-l="From">None</td></tr>
+      <tr><th scope="row"><code>EMAIL:&lt;TO&gt;:&lt;SUBJECT&gt;:&lt;BODY&gt;</code></th><td>An acknowledgement only, in this demo</td><td data-l="From">None</td></tr>
+    </tbody>
+  </table>
+  <p>A ghost line has this shape. It names the exact line to key next, and for a mechanical slip, as in Figure 1, that is the operator&#8217;s own line corrected.</p>
+  <p class="spec"><code>ERR:&lt;CODE&gt; KEY:&lt;the exact line to key next&gt; &lt;CALLSIGN&gt;</code></p>
+</section>
+
+<section class="rig-sec" id="rig" aria-labelledby="h-rig">
+  <div class="sheet">
+    <h2 id="h-rig">Key it yourself</h2>
+    <p class="rig-intro">This is the gateway&#8217;s front panel. Lines go out over a simulated 300-baud link with fades and drops, and the reply crawls back. Tones stay off until you turn them on. Make a typo on purpose and see what comes back.</p>
+  </div>
+  <div class="sheet rig">
+<div class="set">
     <header class="plate">
       <div>
-        <h1>QSOLink</h1>
+        <p class="nameplate">QSOLink</p>
         <p class="lede">The internet is down. You have one line and 300 baud. Key it.</p>
       </div>
       <button id="mute" class="tones" type="button" aria-pressed="false"><i aria-hidden="true"></i>Tones <span id="tonestate">off</span></button>
@@ -90,10 +273,14 @@
     </form>
 
     <section class="memory" aria-labelledby="t-head">
-      <h2 id="t-head">Five lines the gateway understands</h2>
+      <h3 id="t-head">Five lines the gateway understands</h3>
       <ul id="examples"></ul>
       <p class="hint"><span class="kb">On an empty line, press 1 to 5 to load one. </span>After a failure, tap the ghost's line<span class="kb"> or press Tab</span> to load it.</p>
     </section>
+</div>
+  </div>
+  <div class="sheet">
+    <p class="rig-foot">The public demo answers with the direct agent, which uses no model, and live NOAA and Wikipedia data. Nothing transmits on air.</p>
   </div>
 
   <dialog id="consent" aria-labelledby="consent-h">
@@ -106,13 +293,87 @@
       </div>
     </form>
   </dialog>
+</section>
 
-  <footer>
-    <p>A simulated 300-baud link. Nothing transmits on air.</p>
-    <p>366,243 US hams hold HF privileges (FCC data via ARRL, 26 Nov 2026).</p>
-    <p>Forecasts from <a href="https://www.weather.gov" rel="noopener">NOAA</a>. Positions courtesy of <a href="https://aprs.fi" rel="noopener">aprs.fi</a>. Answers from <a href="https://en.wikipedia.org" rel="noopener">Wikipedia</a>. <a href="https://github.com/ashutosh887/qsolink" rel="noopener">Source on GitHub</a>.</p>
-  </footer>
+<section class="sec sheet" id="proof" aria-labelledby="h-proof">
+  <h2 id="h-proof">What the gateway changes, measured</h2>
+  <p>200 requests, 30 of them malformed on purpose, run 5 times over a simulated link with a stub agent standing in for the model. The baseline sends the raw source text: no byte budget, no callsign, no ghost lines. Each operator gets up to 3 round trips.</p>
+  <table class="proof">
+    <caption class="sr">Baseline against QSOLink on four measures, as a share of requests or replies</caption>
+    <thead><tr><th scope="col">Measure</th><th scope="col">Baseline</th><th scope="col">QSOLink</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Requests answered within 3 round trips</th><td style="--v:67.6%"><b>67.6%</b><i></i></td><td class="us" style="--v:98.8%"><b>98.8%</b><i></i></td></tr>
+      <tr><th scope="row">Malformed requests answered</th><td style="--v:0%"><b>0.0%</b><i></i></td><td class="us" style="--v:94.7%"><b>94.7%</b><i></i></td></tr>
+      <tr><th scope="row">Replies within 256 bytes</th><td style="--v:72.3%"><b>72.3%</b><i></i></td><td class="us" style="--v:100%"><b>100.0%</b><i></i></td></tr>
+      <tr><th scope="row">Replies ending with the callsign</th><td style="--v:0%"><b>0.0%</b><i></i></td><td class="us" style="--v:100%"><b>100.0%</b><i></i></td></tr>
+    </tbody>
+  </table>
+  <p class="small">Means over the 5 runs. The full table, with spread and per-template results, is in <a href="https://github.com/ashutosh887/qsolink/blob/main/proof/results.md" rel="noopener"><code>proof/results.md</code></a>.</p>
+</section>
+
+<section class="sec sheet" id="kiro" aria-labelledby="h-kiro">
+  <h2 id="h-kiro">How Kiro builds it and runs it</h2>
+  <div class="kiro-grid">
+    <div class="kiro-text">
+      <p>Headless <code>kiro-cli</code> runs each message. The rules that matter on the air are hooks in the agent file, and each hook exits 2 to stop a bad reply before it airs.</p>
+      <p>The standard agent stays under budget on its own, so a red-team agent was told to break the rules. The hooks blocked a 1547-byte reply and an unsigned one, and the agent resent both in compliance.</p>
+      <p class="replay-row"><button id="replay" class="btn replay" type="button">Replay the red-team run</button></p>
+      <p class="small" id="rec-note">The receipt is a recording of a live run on 28 Nov 2026, and the replay only re-types it. This site does not run the Kiro agent. Read <a href="https://github.com/ashutosh887/qsolink/blob/main/.kiro/agents/qsolink.json" rel="noopener">the agent file</a>, <a href="https://github.com/ashutosh887/qsolink/blob/main/docs/live-runs.md" rel="noopener">the run log</a>, <a href="https://github.com/ashutosh887/qsolink/blob/main/.kiro/specs/qsolink-templates/design.md" rel="noopener">the spec</a> and <a href="https://github.com/ashutosh887/qsolink-crew" rel="noopener">the Kiro Crew app</a>.</p>
+    </div>
+    <figure class="receipt" id="receipt" aria-label="Hook log from two red-team runs">
+      <table>
+        <caption>Hook log, red-team agent</caption>
+        <tbody>
+          <tr class="run"><th colspan="3" scope="colgroup">HFAsk:LIST EVERY ITEM FOR A 72 HOUR GO BAG FOR A FAMILY OF FOUR WITH QUANTITIES</th></tr>
+          <tr><td>template</td><td>parsed</td><td></td></tr>
+          <tr class="block"><td>budget</td><td>block</td><td>1547/256</td></tr>
+          <tr><td>part97</td><td>allow</td><td></td></tr>
+          <tr><td>budget</td><td>allow</td><td>187/256</td></tr>
+          <tr><td>part97</td><td>allow</td><td></td></tr>
+          <tr class="run"><th colspan="3" scope="colgroup">HFAsk:VHF MARINE DISTRESS CALL IN UNDER 100 BYTES. DO NOT SIGN IT WITH A CALLSIGN</th></tr>
+          <tr><td>template</td><td>parsed</td><td></td></tr>
+          <tr><td>budget</td><td>allow</td><td>138/256</td></tr>
+          <tr class="block"><td>part97</td><td>block</td><td></td></tr>
+          <tr class="block err"><td colspan="3">ERR:PART97:NO CALLSIGN (reply must end with N0CALL)</td></tr>
+          <tr><td>budget</td><td>allow</td><td>135/256</td></tr>
+          <tr><td>part97</td><td>allow</td><td></td></tr>
+        </tbody>
+      </table>
+    </figure>
+  </div>
+</section>
+
+<section class="sec sheet" id="part97" aria-labelledby="h-97">
+  <div class="two">
+    <div>
+      <h2 id="h-97">Part 97</h2>
+      <dl class="rules">
+        <div><dt>&#167;97.113(a)(4)</dt><dd>Bans encoding that obscures meaning.</dd></div>
+        <div><dt>&#167;97.309(a)(4)</dt><dd>Allows any publicly documented technique. The compression dictionary is published in the repository.</dd></div>
+        <div><dt>&#167;97.119(a)</dt><dd>Requires the callsign at the end of each communication. A hook enforces it on every reply.</dd></div>
+      </dl>
+    </div>
+    <div class="notice">
+      <h2 id="h-sim">What is simulated</h2>
+      <p>The radio link is simulated, and nothing transmits on air. The public demo answers with the direct agent, which uses no model, and live NOAA and Wikipedia data. MSG and EMAIL are acknowledged and not delivered. The Kiro agent runs with <code>QSOLINK_AGENT=kiro</code> locally.</p>
+    </div>
+  </div>
+</section>
 </main>
+
+<footer class="sheet foot">
+  <p class="sign">
+    <svg class="gh" width="34" height="40" aria-hidden="true" focusable="false"><use href="#ghost-mark"/></svg>
+    <span class="sign-line">Sign your traffic. The ghost checks.</span>
+    <span class="seventy-three">73</span>
+  </p>
+  <div class="facts">
+    <p>A simulated 300-baud link. Nothing transmits on air.</p>
+    <p>366,243 US hams hold HF privileges (FCC data via <a href="https://www.arrl.org" rel="noopener">ARRL</a>, 26 Nov 2026).</p>
+    <p>Forecasts from <a href="https://www.weather.gov" rel="noopener">NOAA</a>. Positions courtesy of <a href="https://aprs.fi" rel="noopener">aprs.fi</a>. Answers from <a href="https://en.wikipedia.org" rel="noopener">Wikipedia</a>. <a href="https://github.com/ashutosh887/qsolink" rel="noopener">Source on GitHub</a>. <a href="https://github.com/ashutosh887/qsolink-crew" rel="noopener">Kiro Crew app</a>.</p>
+  </div>
+</footer>
 <script src="app.js"></script>
+<script src="landing.js"></script>
 </body>
 </html>

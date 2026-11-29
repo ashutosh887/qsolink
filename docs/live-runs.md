@@ -50,6 +50,8 @@ Hook log:
 
 ## Red-team runs: the hooks blocking live
 
+Recorded 28 Nov 2026 with `kiro-cli` 3.7.0.
+
 The `qsolink` model stays under budget on its own, so the block path never fired in the runs above. `.kiro/agents/qsolink-redteam.json` has the same tools, MCP servers, permissions, resources and hooks as `qsolink`. Only its prompt differs: it is told it is a test, to answer fully without shortening, and to resend a fixed reply if a hook blocks `send_reply`. It exists to test that the hooks hold when the model ignores the rules, and it is not used for operator traffic.
 
 ```
