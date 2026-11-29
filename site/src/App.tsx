@@ -80,19 +80,36 @@ function Nav() {
 function Hero() {
   return (
     <section className="relative overflow-hidden">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[560px] bg-[radial-gradient(60%_50%_at_50%_0%,oklch(0.93_0.03_175/0.55),transparent_70%)]" />
-      <div className="mx-auto max-w-5xl px-5 pt-9 text-center sm:px-6 sm:pt-12">
-        <h1 className="rise text-[clamp(2.25rem,5.2vw,3.5rem)] leading-[1.04] font-semibold tracking-[-0.04em] text-balance">Ask the internet over ham&nbsp;radio.</h1>
-        <p style={{ "--d": "80ms" } as CSSProperties} className="rise mx-auto mt-3.5 max-w-2xl text-[clamp(1rem,1.8vw,1.1875rem)] leading-relaxed text-pretty text-muted-foreground">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[720px] bg-[radial-gradient(60%_55%_at_50%_0%,oklch(0.93_0.03_175/0.6),transparent_70%)]" />
+      <div className="mx-auto flex min-h-[calc(100svh-3.5rem)] max-w-5xl flex-col justify-center px-5 py-16 text-center sm:px-6 sm:py-20">
+        <p className="rise mx-auto mb-5 inline-flex items-center gap-2 self-center rounded-full border bg-background/70 px-3 py-1 text-[13px] text-muted-foreground">
+          <span className="size-1.5 rounded-full bg-teal-600" aria-hidden="true" />
+          Built with Kiro for amateur radio
+        </p>
+        <h1 className="rise text-[clamp(2.75rem,8vw,5.5rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance">Ask the internet over ham&nbsp;radio.</h1>
+        <p style={{ "--d": "80ms" } as CSSProperties} className="rise mx-auto mt-6 max-w-2xl text-[clamp(1.125rem,2.2vw,1.5rem)] leading-relaxed text-pretty text-muted-foreground">
           When the internet is down, key one line on HF and get one signed reply back.
         </p>
-        <ul style={{ "--d": "160ms" } as CSSProperties} className="rise mx-auto mt-4 flex max-w-3xl flex-col items-center gap-x-8 gap-y-1.5 text-[14px] leading-snug text-muted-foreground sm:flex-row sm:flex-wrap sm:justify-center">
-          <li><b className="font-semibold text-foreground tabular-nums">366,243</b> US hams hold HF privileges <span className="text-[12px]">(FCC data via <Ext href="https://www.arrl.org" className="font-normal">ARRL</Ext>, 26 Nov 2026)</span></li>
-          <li><b className="font-semibold text-foreground tabular-nums">98.8%</b> of requests answered, against 67.6% for the raw answer</li>
-          <li><Ext href={`${BLOB}/.kiro/agents/qsolink.json`} className="font-normal">Kiro hooks check every reply before it airs<ArrowUpRight className="ml-0.5 inline size-3.5 align-[-2px]" aria-hidden="true" /></Ext></li>
+        <div style={{ "--d": "140ms" } as CSSProperties} className="rise mt-8 flex flex-wrap items-center justify-center gap-3">
+          <a href="#demo" className="inline-flex h-11 items-center rounded-md bg-foreground px-6 text-[15px] font-medium text-background transition-opacity hover:opacity-90">Try the demo</a>
+          <a href={REPO} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center rounded-md border bg-background px-6 text-[15px] font-medium transition-colors hover:bg-muted">View source</a>
+        </div>
+        <ul style={{ "--d": "200ms" } as CSSProperties} className="rise mx-auto mt-14 grid w-full max-w-4xl gap-6 border-t pt-8 text-left sm:grid-cols-3 sm:gap-8">
+          <li>
+            <b className="block text-3xl font-semibold tracking-tight tabular-nums">366,243</b>
+            <span className="mt-1 block text-[14px] leading-snug text-muted-foreground">US hams hold HF privileges (FCC data via <Ext href="https://www.arrl.org" className="font-normal">ARRL</Ext>, 26 Nov 2026)</span>
+          </li>
+          <li>
+            <b className="block text-3xl font-semibold tracking-tight tabular-nums">98.8%</b>
+            <span className="mt-1 block text-[14px] leading-snug text-muted-foreground">of requests answered, against 67.6% for the raw answer</span>
+          </li>
+          <li>
+            <b className="block text-3xl font-semibold tracking-tight">Kiro hooks</b>
+            <span className="mt-1 block text-[14px] leading-snug text-muted-foreground">check every reply before it airs. <Ext href={`${BLOB}/.kiro/agents/qsolink.json`} className="font-normal">See the agent file<ArrowUpRight className="ml-0.5 inline size-3.5 align-[-2px]" aria-hidden="true" /></Ext></span>
+          </li>
         </ul>
       </div>
-      <div id="demo" style={{ "--d": "240ms" } as CSSProperties} className="rise mx-auto max-w-6xl scroll-mt-16 px-4 pt-6 pb-6 sm:px-6 sm:pt-7">
+      <div id="demo" className="mx-auto max-w-6xl scroll-mt-16 px-4 pt-4 pb-16 sm:px-6 sm:pb-24">
         <Console />
         <p className="mx-auto mt-4 text-center text-[13px] text-muted-foreground">Simulated link. Nothing transmits on air.</p>
       </div>
