@@ -23,7 +23,7 @@ const SQUEEZE_ALIASES: Record<string, string> = { gemma: "gemma-4-31b-it" };
 
 export function squeezeModelFrom(env: Record<string, string | undefined>): string {
   const v = env.QSOLINK_SQUEEZE_MODEL?.trim();
-  return v ? (SQUEEZE_ALIASES[v] ?? v) : MODELS.squeeze;
+  return v ? (Object.hasOwn(SQUEEZE_ALIASES, v) ? SQUEEZE_ALIASES[v] : v) : MODELS.squeeze;
 }
 
 export interface Adaption {

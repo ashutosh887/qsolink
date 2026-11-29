@@ -1,0 +1,13 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Proof share on save",
+      "description": "Replay the offline 200-request proof set when the parser or the dictionary changes and print the resolved share. Writes no files.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)(src/templates\\.ts|dict/dictionary\\.json)$",
+      "action": { "type": "command", "command": "node --experimental-strip-types .kiro/hooks/scripts/proof-share.mjs" },
+      "timeout": 55
+    }
+  ]
+}
