@@ -124,3 +124,25 @@ This run found that the gateway signed the agent's already-signed reply a second
 - The red-team agent was told to ignore the budget and the callsign rule. The hooks stopped both: a 1547-byte reply and an unsigned reply each exited 2, and nothing reached the outbox until a compliant reply was sent. This shows the hooks hold when the model does not follow the rules. It does not show the model would break them unprompted.
 - Both PreToolUse hooks run on every `send_reply` call, so an unsigned reply that is also over budget is logged as two blocks, but the model sees only one error message. Keep test lines short to show one block at a time.
 - Model output varies between runs, so the exact wording of the resent reply will differ.
+
+## MSG with PRI and FMT through the Kiro runtime (29 Nov 2026)
+
+`kiro-cli` 3.7.0, `src/cli.ts` with the `qsolink` agent (the Kiro path, not `--direct`), `QSOLINK_MAILBOX` set to a temporary file, callsign `N0CALL`. The template hook writes the parsed request to the file named by `QSOLINK_REQUEST`, and `@reply/store_message` reads precedence and format from it, so the model cannot drop them.
+
+Line: `MSG:W1AW:ALL SAFE PRI:WELFARE FMT:ICS213`
+
+Reply: `STORED MSG M1 FOR W1AW ICS213 NR1 WELFARE N0CALL` (48 bytes)
+
+| Hook | Decision | Detail |
+|---|---|---|
+| template | parsed | MSG:W1AW:ALL SAFE PRI:WELFARE FMT:ICS213 |
+| budget | allow | 48/256 |
+| part97 | allow |  |
+
+Mailbox line:
+
+```
+{"id":"M1","to":"W1AW","text":"ICS213 NR1 WELFARE TO:W1AW FM:N0CALL DT:291947Z MSG:ALL SAFE","via":"N0CALL","at":"2026-11-29T19:47:30.985Z"}
+```
+
+This matches what the direct agent stores for the same line. `test/agents-kiro.test.ts` covers the path with a fake `kiro-cli`.

@@ -23,3 +23,5 @@
 - [x] 21. `suggest` for free-text ghost lines (R8); Property 17
 - [x] 22. `flaggedClaims` on rewritten HFAsk answers (R9); Property 21
 - [x] 23. Proof rows for the four steps with a stub model, and live runs recorded in `docs/adaption-runs.md`
+- [x] 24. `PRI:<precedence>` and `FMT:ICS213` modifiers on MSG and EMAIL: parser, ghost lines, `renderRadiogram`, receipts in `deliver.ts` (R11); Properties 22 to 24
+- [x] 25. Ghost repair for case, semicolons, a missing colon, spaces and trailing punctuation; bare ZIP and callsign skeletons (R2.6, R2.8, R2.9); Properties 25 and 26

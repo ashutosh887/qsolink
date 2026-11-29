@@ -1,8 +1,20 @@
 // The only way the agent answers, plus EMAIL and MSG delivery. Hooks gate send_reply (budget, Part 97).
-import { appendFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
 import { serve } from "./rpc.mjs";
 import { deliverEmail, deliverMessage } from "../src/deliver.ts";
 import { isBusiness } from "../src/part97.ts";
+import { PRECEDENCES, FORMATS } from "../src/templates.ts";
+
+// The parsed request the template hook wrote wins over the model's arguments; the arguments are a fallback.
+function radiogram(args) {
+  let src = args;
+  try { if (process.env.QSOLINK_REQUEST) src = JSON.parse(readFileSync(process.env.QSOLINK_REQUEST, "utf8")); } catch {}
+  const up = (v) => String(v ?? "").toUpperCase();
+  const rg = {};
+  if (PRECEDENCES.includes(up(src.precedence))) rg.precedence = up(src.precedence);
+  if (FORMATS.includes(up(src.format))) rg.format = up(src.format);
+  return rg;
+}
 
 const refuse = (...fields) => isBusiness(fields.join(" ")) ? "ERR:PART97:NO BUSINESS TRAFFIC" : null;
 
@@ -21,18 +33,22 @@ serve({
     description: "Deliver an EMAIL request. Returns the acknowledgement text to put in the reply.",
     inputSchema: {
       type: "object",
-      properties: { to: { type: "string" }, subject: { type: "string" }, body: { type: "string" } },
+      properties: { to: { type: "string" }, subject: { type: "string" }, body: { type: "string" },
+        precedence: { type: "string", enum: [...PRECEDENCES], description: "PRI value from the parsed request, if present." },
+        format: { type: "string", enum: [...FORMATS], description: "FMT value from the parsed request, if present." }, },
       required: ["to", "subject", "body"],
     },
-    run: ({ to, subject, body }) => refuse(subject, body) ?? deliverEmail(String(to), String(subject), String(body)),
+    run: (a) => refuse(a.subject, a.body) ?? deliverEmail(String(a.to), String(a.subject), String(a.body), process.env, radiogram(a)),
   }, {
     name: "store_message",
     description: "Store a MSG request in the callsign's mailbox. Returns the acknowledgement text to put in the reply.",
     inputSchema: {
       type: "object",
-      properties: { callsign: { type: "string" }, text: { type: "string" } },
+      properties: { callsign: { type: "string" }, text: { type: "string" },
+        precedence: { type: "string", enum: [...PRECEDENCES], description: "PRI value from the parsed request, if present." },
+        format: { type: "string", enum: [...FORMATS], description: "FMT value from the parsed request, if present." }, },
       required: ["callsign", "text"],
     },
-    run: ({ callsign, text }) => refuse(text) ?? deliverMessage(String(callsign), String(text)),
+    run: (a) => refuse(a.text) ?? deliverMessage(String(a.callsign), String(a.text), process.env, radiogram(a)),
   }],
 });

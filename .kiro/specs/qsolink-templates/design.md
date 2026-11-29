@@ -5,6 +5,7 @@ Operator line → `Transport` (300 baud, fades, drops) → `kiro-cli chat --v3 -
 
 ## Components
 - `src/templates.ts`: `parse(line)` returns a parsed request or a ghost line (R1, R2). A failed line is retried against mechanical repairs; the first repair that parses becomes the ghost KEY (R2.6).
+- `src/templates.ts` (modifiers): `PRECEDENCES`, `FORMATS`, `parse` strips trailing ` PRI:` and ` FMT:` tokens before the template grammar runs, `renderRadiogram` and `radiogramTag` lay out the stored text and the receipt (R11). `src/deliver.ts` takes the parsed request's `precedence` and `format`.
 - `src/budget.ts`: per-mode budget table, `withinBudget`, `fitToBudget` (R2.5, R3).
 - `src/transport.ts`: `Transport` interface and `ThrottledLink`, a seeded simulator reporting airtime instead of sleeping.
 Hooks are declared in the agent file (`.kiro/agents/qsolink.json`, `hooks` field) so they run only for the runtime agent.
@@ -17,6 +18,12 @@ Hooks are declared in the agent file (`.kiro/agents/qsolink.json`, `hooks` field
 - `src/templates.ts`: `LANGS` table and `splitLang` (R6.1, R6.2).
 - `src/gateway.ts`: `handle()` calls the steps around the agent: suggestion on a free-text ghost, squeeze before the cut, translation after the reply is signed and checked.
 - `src/hfask.ts`: rewrites an answer that would be cut and runs the claim check on the rewrite (R7.3, R9).
+
+## Radiogram modifiers
+- `PRI:` and `FMT:` are suffixes like `LANG:`, not templates, so the five grammars stay unchanged. The precedence names come from the ARRL Operating Manual chapter on precedences and handling instructions: Emergency, Priority, Welfare, Routine. Spelled out in full because the ARRL asks for that on CW and digital modes.
+- The modifiers sit before `LANG:` (`MSG:W1AW:TEXT PRI:EMERGENCY FMT:ICS213 LANG:TL`). `splitLang` strips `LANG:` first.
+- The radiogram number is the mailbox number, so a receipt and the stored line agree. An EMAIL has no mailbox, so it carries no number.
+- A ghost for a bad token drops that token and keeps the valid ones, so the KEY parses and the emergency flag is not lost on a typo in the format.
 
 ## Model steps
 | Step | Model | Called when | Kept only if |
@@ -124,6 +131,26 @@ For any line (including `LANG` lines), agent and model output, `handle` with the
 ### Property 21: A flagged claim never reaches the reply
 For any non-empty list of flagged claims, the rewrite that was checked is not in the HFAsk reply.
 **Validates: R9.2**. Test: `test/adaption.test.ts` "P21".
+
+### Property 22: Valid modifiers parse and every reply fits
+For any valid MSG or EMAIL line with any subset of `PRI:<precedence>` and `FMT:ICS213` in either order, `parse` returns the template's fields plus exactly the keyed precedence and format, and `handle` returns one line within the budget of every mode that ends with the callsign.
+**Validates: R11.1, R11.2, R11.7**. Test: `test/templates-radiogram.test.ts` "P22".
+
+### Property 23: A bad modifier gives one ghost naming a valid line
+For any valid MSG or EMAIL line with a bad precedence or format token (wrong value or wrong letter case), `handle` returns exactly one `ERR:` line ending with the callsign whose KEY parses as a MSG or EMAIL request.
+**Validates: R11.4, R2.1, R2.2**. Test: `test/templates-radiogram.test.ts` "P23".
+
+### Property 24: Modifier tokens never break the one-reply rule
+For any text followed by a `PRI:` or `FMT:` token with any value, `handle` returns one line within the budget that ends with the callsign.
+**Validates: R11.5, R11.6, R11.7, R1.6**. Test: `test/templates-radiogram.test.ts` "P24".
+
+### Property 25: Repair is faithful and the KEY is a fixed point
+For any valid request line with a slip (lowercase template name, a space or semicolon for the colons, words before the template name, spaces around the colon or trailing spaces), the ghost KEY parses, parses to the same request as the original line, and never yields a ghost.
+**Validates: R2.2, R2.6, R2.9**. Test: `test/templates.test.ts` "P25".
+
+### Property 26: Case repair keeps the content
+For any callsign and text, `msg:<lowercase callsign>:<text>` gives `ERR:CASE KEY:MSG:<CALLSIGN>:<text>` with the text unchanged.
+**Validates: R2.6**. Test: `test/templates.test.ts` "P26".
 
 ## Findings from property runs
 - Three dictionary entries lengthened text: `BLAZE` (fire), `SMOKY` (smoke), `MEALS` (food). `compress("food")` was `MEALS`, one byte longer. Shrunk counterexample: `"food"`. Fixed in task 17: `BLAZE` removed, `SMOKY` is now `SMK`, `MEALS` is now `FOD`, and Property 8 covers every entry.

@@ -17,8 +17,8 @@ export function directAgentWith(adaption: Adaption | null): Agent {
     switch (req.template) {
       case "WX": return weatherFor(req.zip);
       case "POS": return positionFor(req.callsign, process.env.APRS_FI_KEY);
-      case "EMAIL": return deliverEmail(req.to, req.subject, req.body);
-      case "MSG": return deliverMessage(req.callsign, req.text);
+      case "EMAIL": return deliverEmail(req.to, req.subject, req.body, process.env, req);
+      case "MSG": return deliverMessage(req.callsign, req.text, process.env, req);
       case "HFAsk": return hfask(req, "");
     }
   };
@@ -30,10 +30,11 @@ export const directAgent: Agent = directAgentWith(null);
 export function kiroAgent(opts: { timeoutMs?: number; cwd?: string } = {}): Agent {
   return (_req, line) =>
     new Promise((resolve) => {
-      const outbox = join(mkdtempSync(join(tmpdir(), "qsolink-")), "outbox.jsonl");
+      const dir = mkdtempSync(join(tmpdir(), "qsolink-"));
+      const outbox = join(dir, "outbox.jsonl");
       const p = spawn("kiro-cli", ["chat", "--v3", "--no-interactive", "--agent", "qsolink", "--trust-tools=@noaa,@aprs,@reply", line], {
         cwd: opts.cwd ?? process.cwd(),
-        env: { ...process.env, QSOLINK_OUTBOX: outbox },
+        env: { ...process.env, QSOLINK_OUTBOX: outbox, QSOLINK_REQUEST: join(dir, "request.json") },
         stdio: ["ignore", "ignore", "ignore"],
       });
       const timer = setTimeout(() => p.kill("SIGKILL"), opts.timeoutMs ?? 120_000);

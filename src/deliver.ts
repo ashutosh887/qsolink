@@ -3,6 +3,7 @@ import { connect } from "node:net";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { stationCallsign } from "./part97.ts";
+import { radiogramTag, renderRadiogram, type Radiogram } from "./templates.ts";
 
 type Env = Record<string, string | undefined>;
 
@@ -100,18 +101,27 @@ export function readMailbox(file: string, callsign: string): MailboxEntry[] {
 }
 
 // Send the email when QSOLINK_SMTP_HOST is set; otherwise acknowledge only. Throws if the server refuses.
-export async function deliverEmail(to: string, subject: string, body: string, env: Env = process.env): Promise<string> {
+// A precedence goes into the subject and an ICS213 format lays the body out as the General Message line.
+export async function deliverEmail(to: string, subject: string, body: string, env: Env = process.env, rg: Radiogram = {}): Promise<string> {
   const host = setting(env, "QSOLINK_SMTP_HOST");
-  if (!host) return `QUEUED EMAIL TO ${to}`;
+  const tag = radiogramTag(rg);
+  if (!host) return `QUEUED EMAIL TO ${to}${tag}`;
   const port = Number(setting(env, "QSOLINK_SMTP_PORT")) || 1025;
-  await smtpSend({ host, port, from: `${stationCallsign(env).toLowerCase().replace("/", "-")}@qsolink.local`, to, subject, body });
-  return `SENT EMAIL TO ${to}`;
+  const from = stationCallsign(env);
+  await smtpSend({
+    host, port, from: `${from.toLowerCase().replace("/", "-")}@qsolink.local`, to,
+    subject: rg.precedence ? `[${rg.precedence}] ${subject}` : subject,
+    body: renderRadiogram({ ...rg, to, from, subject, text: body, at: new Date() }),
+  });
+  return `SENT EMAIL TO ${to}${tag}`;
 }
 
-// Store the message when QSOLINK_MAILBOX is set; otherwise acknowledge only.
-export function deliverMessage(callsign: string, text: string, env: Env = process.env): string {
+// Store the message when QSOLINK_MAILBOX is set; otherwise acknowledge only. The radiogram number is the mailbox number.
+export function deliverMessage(callsign: string, text: string, env: Env = process.env, rg: Radiogram = {}): string {
   const file = setting(env, "QSOLINK_MAILBOX");
-  if (!file) return `QUEUED MSG TO ${callsign}`;
-  const m = storeMessage(file, callsign, text, stationCallsign(env));
-  return `STORED MSG ${m.id} FOR ${callsign}`;
+  if (!file) return `QUEUED MSG TO ${callsign}${radiogramTag(rg)}`;
+  const from = stationCallsign(env);
+  const nr = readAll(file).length + 1;
+  const m = storeMessage(file, callsign, renderRadiogram({ ...rg, to: callsign, from, text, nr, at: new Date() }), from);
+  return `STORED MSG ${m.id} FOR ${callsign}${radiogramTag({ ...rg, nr })}`;
 }

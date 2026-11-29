@@ -118,6 +118,7 @@ test("P4: a mechanical slip yields a KEY that parses to the original request, an
   ];
   fc.assert(
     fc.property(request, fc.constantFrom(...slips), ({ line, want }, slip) => {
+      fc.pre(/[A-Za-z0-9]/.test(line.slice(line.indexOf(":") + 1)) && !line.includes(";")); // a leading ";" or text made only of punctuation is ambiguous with a separator slip, as in P25
       const r = parse(slip(line));
       fc.pre(!r.ok);
       if (r.ok) return;
@@ -128,5 +129,81 @@ test("P4: a mechanical slip yields a KEY that parses to the original request, an
       assert.deepEqual(parse(key), again);
     }),
     { numRuns: 1000 },
+  );
+});
+
+// Ghost repair of the slips found in the proof review: callsign/ZIP case, semicolons, missing colon, spaces, trailing punctuation.
+test("repair examples: case, separators, spaces and trailing punctuation", () => {
+  const cases: [string, string][] = [
+    ["POS:w1aw", "ERR:CASE KEY:POS:W1AW"],
+    ["pos:w1aw", "ERR:CASE KEY:POS:W1AW"],
+    ["MSG:w1aw:hello there", "ERR:CASE KEY:MSG:W1AW:hello there"],
+    ["WX;97035", "ERR:SEPARATOR KEY:WX:97035"],
+    ["MSG;W1AW;ALL SAFE", "ERR:SEPARATOR KEY:MSG:W1AW:ALL SAFE"],
+    ["EMAIL;a@b.org;SAFE;AT SHELTER", "ERR:SEPARATOR KEY:EMAIL:a@b.org:SAFE:AT SHELTER"],
+    ["WX 97035", "ERR:SEPARATOR KEY:WX:97035"],
+    ["POS W1AW", "ERR:SEPARATOR KEY:POS:W1AW"],
+    ["MSG:W1AW ALL SAFE", "ERR:SEPARATOR KEY:MSG:W1AW:ALL SAFE"],
+    ["WX : 97035", "ERR:SPACES KEY:WX:97035"],
+    ["WX:  97035", "ERR:SPACES KEY:WX:97035"],
+    ["WX:97 035", "ERR:SPACES KEY:WX:97035"],
+    ["WX:97035.", "ERR:PUNCTUATION KEY:WX:97035"],
+    ["POS:W1AW;", "ERR:PUNCTUATION KEY:POS:W1AW"],
+    ["97035", "ERR:NO TEMPLATE KEY:WX:97035"],
+  ];
+  for (const [line, want] of cases) {
+    const r = parse(line);
+    assert.ok(!r.ok && r.ghost === want, `${line} -> ${!r.ok && r.ghost}`);
+  }
+});
+
+test("unrepairable content still gets the template example", () => {
+  for (const [line, want] of [["WX:9703", EXAMPLES.WX], ["POS:123", EXAMPLES.POS], ["MSG:W1AW", EXAMPLES.MSG], ["HFAsk:", EXAMPLES.HFAsk]] as const) {
+    const r = parse(line);
+    assert.ok(!r.ok && keyOf(r.ghost) === want, line);
+  }
+});
+
+const slip: Record<string, (l: string) => string> = {
+  lower: (l) => l.replace(/^[^:]*/, (h) => h.toLowerCase()),
+  space: (l) => l.replace(":", " "),
+  semi: (l) => l.replace(/:/g, ";"),
+  words: (l) => `PLEASE ${l}`,
+  padded: (l) => l.replace(":", " : ") + "  ",
+};
+
+// Property 25: repair is faithful, and the KEY is a fixed point of parse.
+test("P25: any slip on a request with no ';' or ':' in free text repairs to the original request, and the KEY never yields a ghost", () => {
+  const plain = fc.oneof(
+    zip.map((z) => `WX:${z}`),
+    callsign.map((c) => `POS:${c}`),
+    fc.tuple(callsign, upper).map(([c, t]) => `MSG:${c}:${t}`),
+    fc.tuple(noColon.filter((s) => !s.includes(";")), upper).map(([u, b]) => `EMAIL:${u}@x.org:SUBJ:${b}`),
+    upper.map((q) => `HFAsk:${q}`),
+  );
+  fc.assert(
+    fc.property(plain, fc.constantFrom(...Object.keys(slip)), (line, name) => {
+      const want = parse(line);
+      assert.ok(want.ok, line);
+      const r = parse(slip[name](line));
+      assert.ok(!r.ok, slip[name](line));
+      if (r.ok) return;
+      const key = keyOf(r.ghost);
+      const again = parse(key);
+      assert.ok(again.ok, `${slip[name](line)} -> ${r.ghost}`);
+      assert.deepEqual(again, want);
+    }),
+    { numRuns: 1500 },
+  );
+});
+
+// Property 26: lowercase callsign or ZIP-line case never changes the content, only the case of the callsign.
+test("P26: a lowercased callsign or template name repairs to the uppercase callsign with the text kept", () => {
+  fc.assert(
+    fc.property(callsign, upper, (c, t) => {
+      const r = parse(`msg:${c.toLowerCase()}:${t}`);
+      assert.ok(!r.ok && r.ghost === `ERR:CASE KEY:MSG:${c}:${t}`, !r.ok ? r.ghost : "parsed");
+    }),
+    { numRuns: 500 },
   );
 });

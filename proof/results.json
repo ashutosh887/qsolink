@@ -30,7 +30,7 @@
   "ghostQuality": {
     "malformed": 30,
     "keyParsesShare": 1,
-    "keyIsOwnLineShare": 0.3333333333333333
+    "keyIsOwnLineShare": 0.4666666666666667
   },
   "modes": {
     "baseline": {
@@ -211,12 +211,12 @@
           "sd": 0.03280834676675311
         },
         "airtimeSecPerRequest": {
-          "mean": 9.346026,
-          "sd": 0.15088211960832165
+          "mean": 9.371592,
+          "sd": 0.15473950201063677
         },
         "bytesPerRequest": {
-          "mean": 288.06800000000004,
-          "sd": 3.3987674236405336
+          "mean": 288.84900000000005,
+          "sd": 3.4089576852756585
         },
         "repliesWithinBudgetShare": {
           "mean": 1,
@@ -260,8 +260,8 @@
           "validResolvedShare": 1,
           "malformedResolvedShare": 0.9666666666666667,
           "tripsPerResolved": 1.3718592964824121,
-          "airtimeSecPerRequest": 9.322215,
-          "bytesPerRequest": 286.635,
+          "airtimeSecPerRequest": 9.343385,
+          "bytesPerRequest": 287.34,
           "repliesWithinBudgetShare": 1,
           "repliesEndWithCallsignShare": 1,
           "maxReplyBytes": 256,
@@ -279,8 +279,8 @@
           "validResolvedShare": 0.9941176470588236,
           "malformedResolvedShare": 0.9333333333333333,
           "tripsPerResolved": 1.3401015228426396,
-          "airtimeSecPerRequest": 9.42506,
-          "bytesPerRequest": 288.125,
+          "airtimeSecPerRequest": 9.47172,
+          "bytesPerRequest": 289.525,
           "repliesWithinBudgetShare": 1,
           "repliesEndWithCallsignShare": 1,
           "maxReplyBytes": 256,
@@ -298,8 +298,8 @@
           "validResolvedShare": 0.9941176470588236,
           "malformedResolvedShare": 0.9,
           "tripsPerResolved": 1.2959183673469388,
-          "airtimeSecPerRequest": 9.269395000000001,
-          "bytesPerRequest": 287.895,
+          "airtimeSecPerRequest": 9.289395,
+          "bytesPerRequest": 288.495,
           "repliesWithinBudgetShare": 1,
           "repliesEndWithCallsignShare": 1,
           "maxReplyBytes": 256,
@@ -317,8 +317,8 @@
           "validResolvedShare": 0.9941176470588236,
           "malformedResolvedShare": 0.9666666666666667,
           "tripsPerResolved": 1.292929292929293,
-          "airtimeSecPerRequest": 9.15906,
-          "bytesPerRequest": 284.21,
+          "airtimeSecPerRequest": 9.17906,
+          "bytesPerRequest": 284.81,
           "repliesWithinBudgetShare": 1,
           "repliesEndWithCallsignShare": 1,
           "maxReplyBytes": 256,
@@ -336,8 +336,8 @@
           "validResolvedShare": 0.9941176470588236,
           "malformedResolvedShare": 0.9666666666666667,
           "tripsPerResolved": 1.3282828282828283,
-          "airtimeSecPerRequest": 9.5544,
-          "bytesPerRequest": 293.475,
+          "airtimeSecPerRequest": 9.574399999999999,
+          "bytesPerRequest": 294.075,
           "repliesWithinBudgetShare": 1,
           "repliesEndWithCallsignShare": 1,
           "maxReplyBytes": 256,
@@ -357,7 +357,7 @@
       "model": "Stub. An offline deterministic model behind a stub fetch stands in for Adaption Labs; no network is called. About 20% of its rewrites are sloppy (a number dropped, over the limit, or no callsign) and 10% of its claim checks flag a claim. These counts show what the code checks pass, not how good a real model is.",
       "models": {
         "translate": "nemotron-SEA-LION-v4.8-120b-a12b",
-        "squeeze": "deepseek-v4-flash",
+        "squeeze": "glm-5.3-flash",
         "suggest": "glm-5.3-flash",
         "claims": "deepseek-v4-flash"
       }
@@ -381,10 +381,10 @@
     },
     "suggest": {
       "malformed": 30,
-      "freeText": 3,
-      "suggested": 2,
-      "parses": 2,
-      "equalsIntended": 2
+      "freeText": 0,
+      "suggested": 0,
+      "parses": 0,
+      "equalsIntended": 0
     },
     "claims": {
       "checked": 30,
@@ -393,6 +393,6 @@
       "firstSentenceInstead": 5,
       "cutKept": 4
     },
-    "modelCalls": 237
+    "modelCalls": 308
   }
 }

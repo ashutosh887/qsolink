@@ -21,8 +21,10 @@ QSOLink is a gateway between licensed amateur radio operators on HF (no internet
 ### R2 Ghost lines
 1. IF a line is malformed, THEN THE gateway SHALL reply with exactly one ghost line.
 2. THE ghost line SHALL carry `KEY:` followed by a line that parses as a valid template.
-6. IF the only fault is mechanical (letter case of the template name, a space instead of the first colon, or words keyed before the template name), THEN THE ghost KEY SHALL be the operator's own line with that fault corrected, and the reason SHALL be `CASE`, `SEPARATOR` or `EXTRA WORDS`.
+6. IF the only fault is mechanical, THEN THE ghost KEY SHALL be the operator's own line corrected to the exact template form (uppercase template name, uppercase callsign, colon-separated, no extra spaces, no trailing punctuation, free text kept as keyed), and the reason SHALL be one of `EXTRA WORDS` (words before the template name), `SEPARATOR` (a space or semicolon where a colon belongs, including a missing colon after the template name), `CASE` (letter case of the template name or callsign), `SPACES` (extra spaces around or inside a field) or `PUNCTUATION` (trailing `. ; , ! :`). WHEN several apply, THE reason SHALL be the first in that order.
 7. IF the fault is in the content (a bad ZIP, a bad callsign, a missing field), THEN THE ghost KEY SHALL be the template's example line.
+8. IF the line has no template name and is only a 5-digit ZIP or only a callsign, THEN THE reason SHALL be `NO TEMPLATE` and THE ghost KEY SHALL be `WX:<ZIP>` or `POS:<CALLSIGN>` respectively.
+9. THE ghost KEY SHALL be a fixed point: WHEN the operator keys the KEY, THE gateway SHALL parse it as a request and SHALL NOT reply with a ghost line.
 3. IF the template name differs only by letter case, THEN THE ghost line SHALL name that template.
 4. IF no data source answers, THEN THE reply SHALL be `ERR:NO SOURCE KEY:<the same template line to retry later>`.
 5. IF a reply exceeds the budget, THEN THE gateway SHALL cut it to fit and end it with `…TX CUT`, and the hook SHALL report `ERR:BUDGET:<n>/<budget> BYTES`.
@@ -65,5 +67,15 @@ QSOLink is a gateway between licensed amateur radio operators on HF (no internet
 3. THE API key SHALL appear only in the request's `Authorization` header: not in logs, replies, files or the repository.
 4. THE steps SHALL use these models: LANG `nemotron-SEA-LION-v4.8-120b-a12b`, squeeze and claim check `deepseek-v4-flash`, suggestion `glm-5.3-flash`. The Kiro agent stays the runtime that answers; the model steps run around it.
 
+### R11 Radiogram precedence and ICS-213 layout (`PRI:`, `FMT:`)
+1. WHEN a MSG or EMAIL line ends with ` PRI:<precedence>` and the precedence is `EMERGENCY`, `PRIORITY`, `WELFARE` or `ROUTINE` (the ARRL radiogram precedences, in order of handling), THE gateway SHALL parse the rest of the line with the template's own grammar and carry the precedence on the request.
+2. WHEN a MSG or EMAIL line ends with ` FMT:ICS213`, THE gateway SHALL carry that format on the request. THE two tokens MAY come in either order, each at most once.
+3. WHEN a MSG is stored with `FMT:ICS213`, THE stored text SHALL be one line with the radiogram number (the mailbox number), the precedence (`ROUTINE` when none was keyed), the recipient, the sending station, the UTC date and time, and the message, and THE receipt SHALL name the format, number and precedence. WHEN an EMAIL is sent, THE subject SHALL start with `[<precedence>]` and THE body SHALL use the same layout, without a number.
+4. IF a modifier value is not in its table, THEN THE ghost line SHALL be `ERR:BAD PRI <precedences> KEY:<line>` or `ERR:BAD FMT ICS213 KEY:<line>`, and the KEY SHALL be the operator's line with the bad token dropped and the valid tokens kept. IF only letter case is wrong, THEN THE reason SHALL be `CASE` and the KEY SHALL carry the token corrected. IF a token repeats, THEN THE reason SHALL be `DUPLICATE <label>` and the KEY SHALL keep the first.
+5. IF a modifier follows a WX, POS or HFAsk line, THEN THE ghost line SHALL be `ERR:MODIFIER ONLY MSG EMAIL KEY:<the line without it>`.
+6. IF the line before the modifiers does not parse, THEN THE ghost line SHALL be that line's own ghost, keeping the valid modifiers when the fix is mechanical.
+7. THE reply SHALL stay within the budget and end with the callsign (R3, R4), whatever modifiers are keyed.
+8. THE modifiers SHALL NOT encrypt or obscure meaning (R4.3). Precedences are spelled out in full.
+
 ## Correctness properties
-The properties derived from these requirements, with the tests that check them, are in `design.md` (Properties 1 to 21).
+The properties derived from these requirements, with the tests that check them, are in `design.md` (Properties 1 to 26).
