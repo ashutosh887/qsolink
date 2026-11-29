@@ -1,0 +1,3 @@
+# Build output and installed packages for the site.
+node_modules/
+dist/

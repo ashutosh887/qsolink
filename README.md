@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="web/favicon.svg" width="56" height="56" alt="">
+<img src="site/public/favicon.svg" width="56" height="56" alt="">
 
 # QSOLink
 
@@ -39,19 +39,20 @@ Open **[qsolink.vercel.app](https://qsolink.vercel.app)** and send one of these 
 
 | Template | What comes back |
 |---|---|
-| `WX:<ZIP>` | Forecast and active alerts, from NOAA |
+| `WX:<ZIP>` | Forecast and active alerts, from NOAA. If NOAA is down, the last good forecast, marked `CACHED 3H:` with its age |
 | `POS:<CALLSIGN>` | Last known position, from aprs.fi (needs an aprs.fi key) |
 | `HFAsk:<QUESTION>` | A short answer with its source: six built-in emergency topics, then Wikipedia |
-| `MSG:<CALLSIGN>:<TEXT>` | Acknowledged only in this build |
-| `EMAIL:<TO>:<SUBJECT>:<BODY>` | Acknowledged only in this build |
+| `MSG:<CALLSIGN>:<TEXT>` | `STORED MSG M1 FOR W1AW` when a mailbox is set, otherwise `QUEUED MSG TO W1AW` (the public page) |
+| `EMAIL:<TO>:<SUBJECT>:<BODY>` | `SENT EMAIL TO <TO>` when an SMTP server is set (MailHog in the demo), otherwise `QUEUED EMAIL TO <TO>` (the public page) |
 
 ## Quick start
 
-Requires Node 22.18 or newer. TypeScript runs directly with type stripping, so there is no build step.
+Requires Node 22.18 or newer. The gateway is TypeScript run directly with type stripping, so it has no build step. The page in `site/` is React, Vite, Tailwind and shadcn/ui.
 
 ```sh
 npm install
 npm run setup:data     # Census ZIP-to-coordinates file, into data/
+npm run build:site     # builds the page into site/dist
 cp .env.example .env   # set QSOLINK_CALLSIGN to your callsign
 npm start              # http://localhost:8787
 ```
@@ -62,6 +63,15 @@ One line from the command line, and the tests:
 node --experimental-strip-types src/cli.ts "WX:97035" --direct
 npm test               # unit and property-based tests
 npm run proof          # the 200-request proof run, writes proof/results.md
+```
+
+To deliver EMAIL to a local MailHog and keep MSG in a mailbox file:
+
+```sh
+docker run -d -p 1025:1025 -p 8025:8025 mailhog/mailhog
+QSOLINK_SMTP_HOST=127.0.0.1 QSOLINK_MAILBOX=data/mailbox.jsonl \
+  node --experimental-strip-types src/cli.ts "EMAIL:ops@example.org:ALL SAFE:AT SHELTER B" --direct
+# SENT EMAIL TO ops@example.org N0CALL; the message is at http://localhost:8025
 ```
 
 To answer with the Kiro agent instead of the direct agent, set `QSOLINK_AGENT=kiro`. Each line then runs:
@@ -83,6 +93,9 @@ kiro-cli chat --v3 --no-interactive --agent qsolink --trust-tools=@noaa,@aprs,@r
 | `QSOLINK_DROP_RATE`, `QSOLINK_FADE_RATE` | Simulated link losses, 0 to 1. Defaults 0.05 and 0.08. |
 | `QSOLINK_MODE` | Byte-budget mode: `hf300` (256 bytes, default), `hf1200` (1024) or `vara` (4096). |
 | `QSOLINK_HOOK_LOG` | Optional file. Each hook decision is appended as one JSON line. |
+| `QSOLINK_SMTP_HOST`, `QSOLINK_SMTP_PORT` | SMTP server for `EMAIL:`, such as MailHog on `127.0.0.1` port `1025` (the default port). Unset: EMAIL is acknowledged only. |
+| `QSOLINK_MAILBOX` | JSON-lines file for `MSG:`, such as `data/mailbox.jsonl`. Each message is stored with an id and the destination callsign. Unset: MSG is acknowledged only. |
+| `QSOLINK_WX_CACHE` | Optional JSON file, such as `data/wx-cache.json`, that keeps the last good forecast per ZIP across restarts. The in-memory cache works without it. |
 
 </details>
 
@@ -111,7 +124,8 @@ flowchart LR
 | Radio link | Simulated. [`src/transport.ts`](src/transport.ts) models 300 baud with drops and fades and reports airtime. Nothing transmits on air. |
 | Kiro agent, hooks, MCP servers | Real, in headless `kiro-cli`. Recorded runs are in [`docs/live-runs.md`](docs/live-runs.md). |
 | NOAA, aprs.fi, Wikipedia | Real. aprs.fi needs `APRS_FI_KEY`. |
-| EMAIL and MSG delivery | Not built. The reply acknowledges the request. |
+| EMAIL and MSG delivery | Real when configured. EMAIL goes over SMTP from [`src/deliver.ts`](src/deliver.ts) (no dependencies) to MailHog in the demo, so no real mail is sent. MSG is stored in the `QSOLINK_MAILBOX` file for the destination station. The public page sets neither, so it only acknowledges. |
+| NOAA outage replay | Real. When api.weather.gov fails or takes over 8 s, WX answers from the last good forecast for that ZIP, marked `CACHED <age>:`. With nothing cached, the reply is the usual ghost line. |
 
 ## Results
 
@@ -136,7 +150,7 @@ Kiro is used both to build QSOLink and to run it: the spec, steering and agents 
 | Specs | [`.kiro/specs/qsolink-templates/`](.kiro/specs/qsolink-templates/): EARS requirements, design and tasks, with 14 correctness properties, each checked by a fast-check test. One property found three dictionary tokens longer than the words they replace. |
 | Hooks | In [`.kiro/agents/qsolink.json`](.kiro/agents/qsolink.json), so they run only for the runtime agent: a template check on the prompt, and byte-budget and Part 97 checks before `send_reply`. Scripts in [`.kiro/hooks/scripts/`](.kiro/hooks/scripts/). |
 | Custom agents | `qsolink` has three MCP servers and nothing else; shell, file writes and web access are denied. `qsolink-redteam` is told to break the rules: live, the hooks blocked its 1547-byte reply and its unsigned reply, and it resent both in compliance. |
-| MCP | [`mcp/`](mcp/): small stdio servers for NOAA, aprs.fi and the reply. |
+| MCP | [`mcp/`](mcp/): small stdio servers for NOAA, aprs.fi and the reply. The reply server also has `send_email` and `store_message`, so the Kiro agent delivers EMAIL and MSG through the same code as the direct agent. |
 | Steering | [`.kiro/steering/`](.kiro/steering/): product, tech, structure and Part 97 rules. The runtime agent loads `part97.md` and `product.md`. |
 | Headless CLI | [`src/agents.ts`](src/agents.ts) runs one `kiro-cli` turn per line. A CI job runs a live line and the red-team line when `KIRO_API_KEY` is set. |
 | Kiro Crew | [qsolink-crew](https://github.com/ashutosh887/qsolink-crew) runs the gateway on a cron, raises a notification when it goes down and shows traffic on a dashboard. |

@@ -1,4 +1,4 @@
-// HTTP server for the key-it-yourself page: serves web/ and runs one line over the simulated link at /api/key.
+// HTTP server for the site: serves the built page from site/dist and runs one line over the simulated link at /api/key.
 import { createServer as httpServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve, sep } from "node:path";
@@ -9,7 +9,7 @@ import { ThrottledLink } from "./transport.ts";
 import { budgetFor, byteLength } from "./budget.ts";
 import { stationCallsign } from "./part97.ts";
 
-const WEB = resolve(fileURLToPath(new URL("../web", import.meta.url)));
+const SITE = resolve(fileURLToPath(new URL("../site/dist", import.meta.url)));
 const MAX_LINE = 300;
 const MAX_BODY = 2048;
 const TYPES: Record<string, string> = {
@@ -29,6 +29,7 @@ interface ServerOptions {
   rateLimit?: number; // requests per minute per IP
   dropRate?: number;
   fadeRate?: number;
+  webDir?: string; // static files to serve; defaults to the built site
 }
 
 interface TimelineEvent { t: number; event: string; bytes?: number }
@@ -69,6 +70,7 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
   const dropRate = opts.dropRate ?? envRate("QSOLINK_DROP_RATE", 0.05);
   const fadeRate = opts.fadeRate ?? envRate("QSOLINK_FADE_RATE", 0.08);
   const hits = new Map<string, number[]>();
+  const WEB = resolve(opts.webDir ?? SITE);
 
   function limited(ip: string): boolean {
     const now = Date.now();
@@ -88,7 +90,7 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
       const url = new URL(req.url ?? "/", "http://localhost");
       if (url.pathname === "/api/key") {
         if (req.method !== "POST") return send(405, { error: "POST only" });
-        if (limited(clientIp(req))) return send(429, { error: "rate limit: 20 requests per minute" });
+        if (limited(clientIp(req))) return send(429, { error: `The gateway takes ${limit} lines a minute. Wait a minute, then key the same line.` });
         let raw = "";
         for await (const chunk of req) {
           raw += chunk;
@@ -128,7 +130,9 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
           return send(200, {
             status: "lost-down",
             up: { ms: up.ms, bytes: upBytes },
-            reply: part, down: { ms: down.ms, bytes: byteLength(part) }, ghost: true, nextLine: line, timeline,
+            // A lost ghost reply still names the corrected line, not the operator's own malformed one.
+            reply: part, down: { ms: down.ms, bytes: byteLength(part) }, ghost: true,
+            nextLine: (ghost && nextLineFrom(reply, callsign)) || line, timeline,
           });
         }
         timeline.push({ t: up.ms + down.ms, event: "rx-end", bytes: byteLength(reply) });
@@ -158,5 +162,5 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
 
 if (import.meta.main) {
   const port = Number(process.env.PORT) || 8787;
-  createServer().listen(port, () => console.log(`QSOLink key-it-yourself on http://localhost:${port}`));
+  createServer().listen(port, () => console.log(`QSOLink on http://localhost:${port}`));
 }

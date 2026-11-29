@@ -15,6 +15,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run proof
+      - run: npm run build:site
   live:
     # Runs a real kiro-cli turn. Skipped when KIRO_API_KEY is not set (forks, fork PRs).
     runs-on: ubuntu-latest

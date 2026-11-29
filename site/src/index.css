@@ -1,0 +1,97 @@
+/* Global styles: Tailwind v4, the shadcn light theme tokens, self-hosted fonts and the few keyframes the console uses. */
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@font-face { font-family: "Inter Variable"; src: url("@fontsource-variable/inter/files/inter-latin-wght-normal.woff2") format("woff2-variations"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url("./fonts/IBMPlexMono-Regular.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url("./fonts/IBMPlexMono-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+
+:root {
+  --radius: 0.625rem;
+  --background: oklch(0.993 0.002 120);
+  --foreground: oklch(0.2 0.006 150);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.2 0.006 150);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.2 0.006 150);
+  --primary: oklch(0.22 0.008 150);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.965 0.003 120);
+  --secondary-foreground: oklch(0.22 0.008 150);
+  --muted: oklch(0.965 0.003 120);
+  --muted-foreground: oklch(0.47 0.01 150);
+  --accent: oklch(0.955 0.004 120);
+  --accent-foreground: oklch(0.22 0.008 150);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.915 0.004 120);
+  --input: oklch(0.915 0.004 120);
+  --ring: oklch(0.6 0.01 150);
+  --signal: oklch(0.55 0.13 175);
+  --term: oklch(0.17 0.006 160);
+  --term-2: oklch(0.21 0.007 160);
+  --term-line: oklch(0.29 0.008 160);
+  --term-ink: oklch(0.93 0.006 150);
+  --term-dim: oklch(0.66 0.01 150);
+  --term-rx: oklch(0.82 0.15 150);
+  --term-warn: oklch(0.84 0.14 80);
+  --term-bad: oklch(0.72 0.16 25);
+  --term-ghost: oklch(0.84 0.1 180);
+}
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-signal: var(--signal);
+  --color-term: var(--term);
+  --color-term-2: var(--term-2);
+  --color-term-line: var(--term-line);
+  --color-term-ink: var(--term-ink);
+  --color-term-dim: var(--term-dim);
+  --color-term-rx: var(--term-rx);
+  --color-term-warn: var(--term-warn);
+  --color-term-bad: var(--term-bad);
+  --color-term-ghost: var(--term-ghost);
+  --animate-scared: scared 0.45s ease-out;
+  --animate-blink: blink 1s steps(2, start) infinite;
+}
+
+@keyframes scared {
+  0% { transform: translateY(0) rotate(0); }
+  30% { transform: translateY(-4px) rotate(-8deg); }
+  60% { transform: translateY(0) rotate(6deg); }
+  100% { transform: translateY(0) rotate(0); }
+}
+@keyframes blink { to { visibility: hidden; } }
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { @apply bg-background text-foreground font-sans antialiased; font-feature-settings: "cv11", "ss01"; }
+  ::selection { background: oklch(0.88 0.06 175); }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+}

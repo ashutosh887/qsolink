@@ -1,9 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
-  "installCommand": "npm ci --omit=dev",
-  "buildCommand": "npm run setup:data",
-  "outputDirectory": "web",
+  "installCommand": "npm ci --omit=dev && npm --prefix site ci",
+  "buildCommand": "npm run setup:data && npm --prefix site run build",
+  "outputDirectory": "site/dist",
   "functions": {
     "api/key.mjs": {
       "includeFiles": "{src/**,data/zcta.tsv,dict/**}",

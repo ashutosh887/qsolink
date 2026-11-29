@@ -6,6 +6,18 @@ import type { AddressInfo } from "node:net";
 import { createServer } from "../src/server.ts";
 import { directAgent } from "../src/agents.ts";
 import { budgetFor, byteLength } from "../src/budget.ts";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
+// A stand-in for the built site, so the static-file tests do not need a site build.
+const WEB = mkdtempSync(join(tmpdir(), "qsolink-web-"));
+mkdirSync(join(WEB, "assets"));
+writeFileSync(join(WEB, "index.html"), "<p>Nothing transmits on air.</p>");
+writeFileSync(join(WEB, "favicon.svg"), "<svg/>");
+writeFileSync(join(WEB, "og.png"), "png");
+writeFileSync(join(WEB, "OFL-IBMPlexMono.txt"), "licence");
+writeFileSync(join(WEB, "assets", "font.woff2"), "woff2");
 
 const CS = "K1ABC";
 let server: Server, base: string;
@@ -20,14 +32,14 @@ const post = (b: string, line: unknown, seed = 1) =>
 
 before(async () => {
   // No random drops or fades, so results are deterministic. Agent lines used here need no network.
-  server = createServer({ agent: directAgent, callsign: CS, rateLimit: 1000, dropRate: 0, fadeRate: 0 });
+  server = createServer({ agent: directAgent, callsign: CS, rateLimit: 1000, dropRate: 0, fadeRate: 0, webDir: WEB });
   base = await listen(server);
   limited = createServer({ agent: directAgent, callsign: CS, rateLimit: 20, dropRate: 0, fadeRate: 0 });
   limitedBase = await listen(limited);
 });
 after(() => { server.close(); limited.close(); });
 
-test("serves web/index.html", async () => {
+test("serves the site index", async () => {
   const r = await fetch(base + "/");
   assert.equal(r.status, 200);
   assert.match(await r.text(), /Nothing transmits on air/);
@@ -36,8 +48,8 @@ test("serves web/index.html", async () => {
 test("serves the favicon, a font and a font licence with the right types", async () => {
   for (const [path, type] of [
     ["/favicon.svg", "image/svg+xml"],
-    ["/fonts/IBMPlexMono-Regular.woff2", "font/woff2"],
-    ["/fonts/OFL-IBMPlexMono.txt", "text/plain; charset=utf-8"],
+    ["/assets/font.woff2", "font/woff2"],
+    ["/OFL-IBMPlexMono.txt", "text/plain; charset=utf-8"],
     ["/og.png", "image/png"],
   ]) {
     const r = await fetch(base + path);
@@ -119,4 +131,7 @@ test("rate limit: 21st request in a minute gets 429", async () => {
   for (let i = 0; i < 21; i++) codes.push((await post(limitedBase, "hello")).status);
   assert.equal(codes.slice(0, 20).every((c) => c === 200), true);
   assert.equal(codes[20], 429);
+  const r = await post(limitedBase, "hello");
+  assert.equal(r.status, 429);
+  assert.match((await r.json()).error, /^The gateway takes 20 lines a minute\./);
 });

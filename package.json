@@ -1,7 +1,7 @@
 {
   "name": "qsolink",
   "version": "0.1.0",
-  "description": "One-shot gateway between HF radio operators and internet data, answered by a Kiro agent.",
+  "description": "Answers a ham radio operator's one-line HF request with one signed reply that fits the radio, using a Kiro agent, for when the internet is down.",
   "type": "module",
   "license": "MIT",
   "scripts": {
@@ -9,7 +9,8 @@
     "test": "node --test --experimental-strip-types test/*.test.ts",
     "proof": "node --experimental-strip-types proof/run.mjs",
     "proof:gen": "node --experimental-strip-types proof/generate.mjs",
-    "setup:data": "node scripts/fetch-zcta.mjs"
+    "setup:data": "node scripts/fetch-zcta.mjs",
+    "build:site": "npm --prefix site ci && npm --prefix site run build"
   },
   "engines": {
     "node": ">=22.18"
