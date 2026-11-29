@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fc from "fast-check";
 import {
-  adaptionFromEnv, checkSuggestion, createAdaption, keepsNumbers, MODELS, type Adaption,
+  adaptionFromEnv, checkSuggestion, createAdaption, createQuota, limitAdaption, quotaFromEnv, keepsNumbers, MODELS, type Adaption,
 } from "../src/adaption.ts";
 import { handle, type Agent } from "../src/gateway.ts";
 import { hfaskAgent } from "../src/hfask.ts";
@@ -429,4 +429,71 @@ test("the client type is satisfied by a hand-written stub", async () => {
     flaggedClaims: async () => null,
   };
   assert.equal(await handle("WX:97035 LANG:ES", { agent: async () => "SUN 97035", callsign: CS, adaption: fake }), "ALPHA 97035 K1ABC");
+});
+
+// A stub client that counts how many model calls reach it and always rewrites a reply.
+function counting() {
+  let n = 0;
+  const inner: Adaption = {
+    translate: async (r) => { n++; return "TRANSLATED " + r; },
+    squeeze: async () => { n++; return null; },
+    suggest: async () => { n++; return null; },
+    flaggedClaims: async () => { n++; return []; },
+  };
+  return { inner, calls: () => n };
+}
+const agentWX: Agent = async () => "WX 97035 SUNNY 61F";
+
+test("quota: the per-IP cap refuses the sixth request from one IP and leaves other IPs alone", () => {
+  const q = createQuota({ perIp: 5, global: 100 });
+  for (let i = 0; i < 5; i++) assert.equal(q.take("1.1.1.1"), true);
+  assert.equal(q.take("1.1.1.1"), false);
+  assert.equal(q.take("2.2.2.2"), true);
+});
+
+test("quota: the global cap refuses every IP once it is spent, and the window frees it again", () => {
+  let t = 0;
+  const q = createQuota({ perIp: 10, global: 3, now: () => t });
+  assert.equal(q.take("a"), true);
+  assert.equal(q.take("b"), true);
+  assert.equal(q.take("c"), true);
+  assert.equal(q.take("d"), false);
+  t = 3_600_001;
+  assert.equal(q.take("d"), true);
+});
+
+test("quotaFromEnv reads the two env names and falls back to 5 and 60", () => {
+  const dflt = quotaFromEnv({});
+  for (let i = 0; i < 5; i++) assert.equal(dflt.take("x"), true);
+  assert.equal(dflt.take("x"), false);
+  const tight = quotaFromEnv({ QSOLINK_ADAPTION_PER_IP_HOUR: "1", QSOLINK_ADAPTION_GLOBAL_HOUR: "2" });
+  assert.equal(tight.take("a"), true);
+  assert.equal(tight.take("a"), false);
+  assert.equal(tight.take("b"), true);
+  assert.equal(tight.take("c"), false);
+});
+
+test("a capped LANG line gets exactly the model-free reply and makes no model call", async () => {
+  const { inner, calls } = counting();
+  const quota = createQuota({ perIp: 1, global: 10 });
+  const free = await handle("WX:97035 LANG:TL", { agent: agentWX, callsign: CS });
+  const first = limitAdaption(inner, quota, "9.9.9.9");
+  const live = await handle("WX:97035 LANG:TL", { agent: agentWX, callsign: CS, adaption: first.adaption });
+  assert.match(live, /^TRANSLATED/);
+  assert.equal(first.use(), "used");
+  const callsAfterFirst = calls();
+  const second = limitAdaption(inner, quota, "9.9.9.9");
+  const capped = await handle("WX:97035 LANG:TL", { agent: agentWX, callsign: CS, adaption: second.adaption });
+  assert.equal(capped, free);
+  assert.equal(second.use(), "capped");
+  assert.equal(calls(), callsAfterFirst);
+});
+
+test("a request that never reaches a model step does not use quota or report a state", async () => {
+  const { inner } = counting();
+  const quota = createQuota({ perIp: 1, global: 1 });
+  const g = limitAdaption(inner, quota, "7.7.7.7");
+  await handle("WX:97035", { agent: agentWX, callsign: CS, adaption: g.adaption });
+  assert.equal(g.use(), null);
+  assert.equal(quota.take("7.7.7.7"), true);
 });

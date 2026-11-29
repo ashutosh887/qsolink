@@ -3,7 +3,8 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { createServer } from "../src/server.ts";
+import { createServer, clientIp } from "../src/server.ts";
+import { createQuota, type Adaption } from "../src/adaption.ts";
 import { directAgent } from "../src/agents.ts";
 import { budgetFor, byteLength } from "../src/budget.ts";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
@@ -143,4 +144,30 @@ test("rate limit: 21st request in a minute gets 429", async () => {
   const r = await post(limitedBase, "hello");
   assert.equal(r.status, 429);
   assert.match((await r.json()).error, /^The gateway takes 20 lines a minute\./);
+});
+
+test("clientIp: first x-forwarded-for entry on Vercel, the socket elsewhere", () => {
+  const h = { "x-forwarded-for": " 203.0.113.9 , 10.0.0.1" };
+  assert.equal(clientIp(h, "127.0.0.1", true), "203.0.113.9");
+  assert.equal(clientIp(h, "127.0.0.1", false), "127.0.0.1");
+  assert.equal(clientIp({}, "127.0.0.1", true), "127.0.0.1");
+  assert.equal(clientIp({}, undefined, false), "?");
+});
+
+test("the API reports adaption:'capped' with the model-free reply once the per-IP cap is spent", async () => {
+  const inner: Adaption = {
+    translate: async (r) => "TRANSLATED " + r, squeeze: async () => null, suggest: async () => null, flaggedClaims: async () => [],
+  };
+  const s = createServer({ adaption: inner, quota: createQuota({ perIp: 1, global: 10 }), callsign: CS, rateLimit: 100, dropRate: 0, fadeRate: 0 });
+  const b = await listen(s);
+  try {
+    const line = "HFAsk:how to treat a sprain LANG:TL";
+    const a = await (await post(b, line)).json() as { adaption?: string; reply: string };
+    const c = await (await post(b, line)).json() as { adaption?: string; reply: string };
+    assert.equal(a.adaption, "used");
+    assert.equal(c.adaption, "capped");
+    assert.doesNotMatch(c.reply, /^TRANSLATED/);
+    const plain = await (await post(b, "WX:BAD")).json() as { adaption?: string };
+    assert.equal("adaption" in plain, false);
+  } finally { s.close(); }
 });

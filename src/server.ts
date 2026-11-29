@@ -5,7 +5,7 @@ import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { handle, type Agent } from "./gateway.ts";
 import { directAgentWith, kiroAgent } from "./agents.ts";
-import { adaptionFromEnv, type Adaption } from "./adaption.ts";
+import { adaptionFromEnv, limitAdaption, quotaFromEnv, type Adaption, type Quota } from "./adaption.ts";
 import { ThrottledLink } from "./transport.ts";
 import { budgetFor, byteLength } from "./budget.ts";
 import { stationCallsign } from "./part97.ts";
@@ -29,6 +29,7 @@ interface ServerOptions {
   agent?: Agent;
   adaption?: Adaption | null; // model steps; defaults to ADAPTION_API_KEY with QSOLINK_ADAPTION=1, else none
   callsign?: string;
+  quota?: Quota; // hourly caps on model-step requests; defaults to QSOLINK_ADAPTION_PER_IP_HOUR and QSOLINK_ADAPTION_GLOBAL_HOUR
   rateLimit?: number; // requests per minute per IP
   dropRate?: number;
   fadeRate?: number;
@@ -55,10 +56,10 @@ function nextLineFrom(reply: string, callsign: string): string | null {
   return s.trim() || null;
 }
 
-// Vercel sets x-forwarded-for; a local server sees the client directly.
-function clientIp(req: IncomingMessage): string {
-  const fwd = process.env.VERCEL ? String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() : "";
-  return fwd || req.socket.remoteAddress || "?";
+// Vercel sets x-forwarded-for, whose first entry is the client; elsewhere it is client-controlled, so a local server uses the socket.
+export function clientIp(headers: IncomingMessage["headers"], remote: string | undefined, onVercel = !!process.env.VERCEL): string {
+  const fwd = onVercel ? String(headers["x-forwarded-for"] ?? "").split(",")[0].trim() : "";
+  return fwd || remote || "?";
 }
 
 export function createServer(opts: ServerOptions = {}): Server {
@@ -68,7 +69,9 @@ export function createServer(opts: ServerOptions = {}): Server {
 // The request handler on its own, so a serverless function (api/key.mjs) can run it too.
 export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, res: ServerResponse) => Promise<void> {
   const adaption = opts.adaption === undefined ? adaptionFromEnv() : opts.adaption;
-  const agent = opts.agent ?? pickAgent(adaption);
+  const quota = opts.quota ?? quotaFromEnv();
+  // The direct agent holds the model steps, so each request builds its own with its quota-limited copy.
+  const sharedAgent = opts.agent ?? (process.env.QSOLINK_AGENT === "kiro" || !adaption ? pickAgent(adaption) : null);
   const callsign = opts.callsign ?? process.env.QSOLINK_CALLSIGN ?? stationCallsign();
   const limit = opts.rateLimit ?? 20;
   const dropRate = opts.dropRate ?? envRate("QSOLINK_DROP_RATE", 0.05);
@@ -94,7 +97,8 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
       const url = new URL(req.url ?? "/", "http://localhost");
       if (url.pathname === "/api/key") {
         if (req.method !== "POST") return send(405, { error: "POST only" });
-        if (limited(clientIp(req))) return send(429, { error: `The gateway takes ${limit} lines a minute. Wait a minute, then key the same line.` });
+        const ip = clientIp(req.headers, req.socket.remoteAddress);
+        if (limited(ip)) return send(429, { error: `The gateway takes ${limit} lines a minute. Wait a minute, then key the same line.` });
         let raw = "";
         for await (const chunk of req) {
           raw += chunk;
@@ -123,7 +127,10 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
           });
         }
         timeline.push({ t: up.ms, event: "tx-end" });
-        const reply = await handle(line, { agent, callsign, adaption });
+        const guard = adaption ? limitAdaption(adaption, quota, ip) : null;
+        const agent = sharedAgent ?? directAgentWith(guard?.adaption ?? null);
+        const reply = await handle(line, { agent, callsign, adaption: guard?.adaption ?? null });
+        const use = guard?.use() ?? null;
         timeline.push({ t: up.ms, event: "gateway-reply", bytes: byteLength(reply) });
         const down = await link.send(reply);
         const ghost = reply.startsWith("ERR:");
@@ -137,6 +144,7 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
             // A lost ghost reply still names the corrected line, not the operator's own malformed one.
             reply: part, down: { ms: down.ms, bytes: byteLength(part) }, ghost: true,
             nextLine: (ghost && nextLineFrom(reply, callsign)) || line, timeline,
+            ...(use ? { adaption: use } : {}),
           });
         }
         timeline.push({ t: up.ms + down.ms, event: "rx-end", bytes: byteLength(reply) });
@@ -146,6 +154,7 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
           reply, down: { ms: down.ms, bytes: byteLength(reply) }, ghost,
           nextLine: ghost ? nextLineFrom(reply, callsign) : null,
           budget: budgetFor(), callsign, timeline,
+          ...(use ? { adaption: use } : {}),
         });
       }
 
