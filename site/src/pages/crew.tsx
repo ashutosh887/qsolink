@@ -1,5 +1,5 @@
 // Crew: the Kiro Crew app in crew/ that polls the gateway's mailbox, shows the traffic and reports when the gateway is down.
-import type { ReactNode } from "react";
+import { Section } from "@/components/chapter";
 import { Code } from "@/components/code-block";
 import { CrewFlow } from "@/components/crew-flow";
 import { Ext } from "@/components/ext";
@@ -44,22 +44,12 @@ const CHECKED = [
   "29 tests pass in crew/test/. The poller tests use a fake gateway and a fake clock.",
 ];
 
-function Section({ id, title, lead, children }: { id: string; title: string; lead?: ReactNode; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="border-b">
-      <div className="mx-auto max-w-6xl px-5 py-12 sm:px-6 sm:py-16">
-        <h2 id={id} className="text-[clamp(1.5rem,3vw,2.25rem)] leading-tight font-semibold tracking-[-0.03em]">{title}</h2>
-        {lead && <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-pretty text-muted-foreground sm:text-[17px]">{lead}</p>}
-        <div className="mt-8">{children}</div>
-      </div>
-    </section>
-  );
-}
-
 function Shot({ src, alt, caption, className }: { src: string; alt: string; caption: string; className?: string }) {
   return (
     <figure className={className}>
-      <img src={src} alt={alt} width={1280} height={760} loading="lazy" className="w-full rounded-lg border bg-term shadow-sm" />
+      <div className="overflow-x-auto">
+        <img src={src} alt={alt} width={1280} height={760} loading="lazy" className="w-full min-w-[640px] rounded-lg border bg-term sm:min-w-0 dark:border-white/15" />
+      </div>
       <figcaption className="mt-3 text-[14px] leading-relaxed text-muted-foreground">{caption}</figcaption>
     </figure>
   );
@@ -88,18 +78,18 @@ export function CrewPage() {
 
       <Section id="h-down" title="When the gateway is down">
         <div className="grid gap-10">
-          <div className="max-w-xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
+          <div className="max-w-3xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
             <p>A poll that cannot reach the gateway fails its run and sends you a Crew notification. The line stays in the inbox, and the next poll a minute later tries it again.</p>
             <p>Once an hour the <code className="font-mono text-[0.9em] text-foreground">gateway-keeper</code> agent reads <code className="font-mono text-[0.9em] text-foreground">data/status.json</code>. Its one goal is to keep the gateway answering. When the last poll failed, it names the failing URL and the one command to run. The manifest lists <code className="font-mono text-[0.9em] text-foreground">data</code> in <code className="font-mono text-[0.9em] text-foreground">agentReadOnlyDirs</code>, so the agent can read the mailbox and cannot change it.</p>
             <p>A poll also watches its own clock. It starts a request only when a full request timeout still fits in its 160 s budget, so Crew never kills it halfway through a request.</p>
           </div>
           <div className="space-y-5">
             <figure>
-              <img src="/crew/dashboard-down-status.png" alt="The top of the QSOLink page in Kiro Crew with the gateway stopped. A red line reads gateway down: gateway unreachable: ECONNREFUSED, 1 pending. The counters show 5 messages, 2 ghost lines and an average reply of 94 bytes." width={1180} height={200} loading="lazy" className="w-full rounded-lg border bg-term shadow-sm" />
+              <img src="/crew/dashboard-down-status.png" alt="The top of the QSOLink page in Kiro Crew with the gateway stopped. A red line reads gateway down: gateway unreachable: ECONNREFUSED, 1 pending. The counters show 5 messages, 2 ghost lines and an average reply of 94 bytes." width={1180} height={200} loading="lazy" className="w-full rounded-lg border bg-term dark:border-white/15" />
               <figcaption className="mt-3 text-[14px] leading-relaxed text-muted-foreground">The same page with the gateway stopped. One line waits in the inbox. <Ext href="/crew/dashboard-down.png">Full screenshot</Ext>.</figcaption>
             </figure>
             <p className="max-w-3xl rounded-lg border bg-muted/50 px-4 py-3 font-mono text-[13px] leading-relaxed text-foreground">{NOTIFY}</p>
-            <p className="text-[14px] leading-relaxed text-muted-foreground">The text <code className="font-mono text-[0.9em] text-foreground">scripts/poll.py</code> sends, filled in with the error from that run.</p>
+            <p className="max-w-3xl text-[14px] leading-relaxed text-muted-foreground">The text <code className="font-mono text-[0.9em] text-foreground">scripts/poll.py</code> sends, filled in with the error from that run.</p>
           </div>
         </div>
       </Section>
@@ -119,7 +109,7 @@ export function CrewPage() {
             </li>
           ))}
         </ol>
-        <p className="mt-8 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">
+        <p className="mt-8 max-w-3xl text-[16px] leading-relaxed text-muted-foreground">
           To run a poll now, find the job id with <code className="font-mono text-[0.9em] text-foreground">kirocrew cron list</code> and run <code className="font-mono text-[0.9em] text-foreground">kirocrew cron trigger</code> with it. You can also run the poller and the dashboard without Crew; see <Ext href={`${BLOB}/crew/README.md`}>crew/README.md</Ext>.
         </p>
       </Section>
@@ -128,7 +118,7 @@ export function CrewPage() {
         <ul className="max-w-3xl divide-y border-y">
           {CHECKED.map((c) => <li key={c} className="py-4 text-[16px] leading-relaxed">{c}</li>)}
         </ul>
-        <p className="mt-6 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">
+        <p className="mt-6 max-w-3xl text-[16px] leading-relaxed text-muted-foreground">
           We have not run a keeper-check turn yet. It needs a signed-in kiro-cli in the Crew gateway's environment. The spec for this app is <Ext href={`${BLOB}/.kiro/specs/keep-gateway-answering/requirements.md`}>keep-gateway-answering</Ext>.
         </p>
       </Section>

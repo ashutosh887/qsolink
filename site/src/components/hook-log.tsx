@@ -71,8 +71,8 @@ export function HookLog() {
   let offset = 0;
   return (
     <div className="grid gap-4">
-      <figure ref={figRef} aria-label="Hook log from two red-team runs" className="m-0 overflow-hidden rounded-xl border border-term-line bg-term-2 font-mono text-[12.5px]">
-        <figcaption className="flex items-center justify-between border-b border-term-line px-4 py-2.5 text-[11.5px] tracking-[0.14em] text-term-dim uppercase">
+      <figure ref={figRef} aria-label="Hook log from two red-team runs" className="m-0 overflow-hidden rounded-lg border border-term-line bg-term-2 font-mono text-[12.5px]">
+        <figcaption className="flex items-center justify-between border-b border-term-line px-4 py-2.5 text-[12px] text-term-dim normal-case">
           <span>qsolink hook log</span>
           <span>{playing ? "replaying" : "recorded"}</span>
         </figcaption>

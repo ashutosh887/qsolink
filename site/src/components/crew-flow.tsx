@@ -9,12 +9,12 @@ const STEPS: { title: string; path: string; body: string }[] = [
 
 export function CrewFlow() {
   return (
-    <ol className="grid border-t sm:grid-cols-2 lg:grid-cols-5">
+    <ol className="grid border-t xl:grid-cols-5">
       {STEPS.map((s, i) => (
-        <li key={s.title} className="border-b py-5 sm:pr-6 lg:border-b-0 lg:border-r lg:px-5 lg:py-6 lg:first:pl-0 lg:last:border-r-0">
-          <p className="font-mono text-[12px] text-muted-foreground tabular-nums">Step {i + 1}</p>
+        <li key={s.title} className="border-b py-5 xl:border-b-0 xl:border-r xl:px-5 xl:py-6 xl:first:pl-0 xl:last:border-r-0">
+          <p className="text-[13px] font-medium text-muted-foreground tabular-nums">Step {i + 1}</p>
           <h3 className="mt-1 text-[18px] font-semibold tracking-tight">{s.title}</h3>
-          <p className="mt-2 font-mono text-[12.5px] break-words text-foreground">{s.path}</p>
+          <p className="mt-2 font-mono text-[13px] break-words text-foreground">{s.path}</p>
           <p className="mt-2 text-[15px] leading-relaxed text-muted-foreground">{s.body}</p>
         </li>
       ))}

@@ -34,20 +34,20 @@ export function HomePage() {
         <p className="text-[clamp(1.5rem,3.4vw,2.25rem)] leading-snug font-semibold tracking-tight text-balance">
           366,243 US amateur radio operators (hams) are licensed to use HF.
         </p>
-        <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
+        <p className="mt-6 text-[17px] leading-relaxed text-muted-foreground">
           After a disaster the cell network and the internet can both go down. HF radio needs neither. The link runs at 300 baud, about 30 characters a second, and a round trip takes minutes, so the gateway answers each line once and asks no follow-up question.
         </p>
-        <p className="mt-3 text-sm text-muted-foreground">Source: FCC data via ARRL, 26 Nov 2026.</p>
+        <p className="mt-4 text-[14px] text-muted-foreground">Source: FCC data via ARRL, 26 Nov 2026.</p>
       </section>
 
       <section className="mx-auto max-w-3xl px-5 pb-24 sm:px-6 sm:pb-32">
         <ul className="divide-y border-y">
           {ROWS.map((r) => (
             <li key={r.href}>
-              <a href={r.href} className="group grid grid-cols-[2.5rem_1fr] gap-x-4 py-6 transition-colors hover:bg-muted/50 sm:grid-cols-[3rem_12rem_1fr] sm:items-baseline">
+              <a href={r.href} className="group grid grid-cols-[2.5rem_1fr] gap-x-4 py-6 sm:grid-cols-[3rem_12rem_1fr] sm:items-baseline">
                 <span className="font-mono text-sm text-muted-foreground">{r.n}</span>
                 <span className="text-lg font-semibold tracking-tight group-hover:text-signal">{r.title}</span>
-                <span className="col-start-2 mt-1 text-muted-foreground sm:col-start-3 sm:mt-0">{r.text}</span>
+                <span className="col-start-2 mt-1 text-[16px] text-muted-foreground sm:col-start-3 sm:mt-0">{r.text}</span>
               </a>
             </li>
           ))}
@@ -55,7 +55,7 @@ export function HomePage() {
       </section>
 
       <section aria-labelledby="h-faq" className="mx-auto max-w-3xl px-5 pb-24 sm:px-6 sm:pb-32">
-        <h2 id="h-faq" className="text-[clamp(1.5rem,3vw,2rem)] font-semibold tracking-tight">Questions</h2>
+        <h2 id="h-faq" className="text-[clamp(1.5rem,3vw,2.25rem)] leading-[1.15] font-semibold tracking-[-0.025em]">Questions</h2>
         <FAQ />
       </section>
 

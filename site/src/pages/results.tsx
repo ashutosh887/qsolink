@@ -1,5 +1,5 @@
 // Results: QSOLink against the raw-answer baseline on the 200-request proof set, read from proof/results.json.
-import type { ReactNode } from "react";
+import { Section } from "@/components/chapter";
 import { Ext } from "@/components/ext";
 import { PageHead, BLOB } from "@/components/layout";
 
@@ -27,23 +27,11 @@ const MODEL_STEPS: [string, string][] = [
   ["Check claims in rewritten HFAsk answers", "30 rewrites checked. 5 had a flagged claim and the gateway sent the source's first sentence instead."],
 ];
 
-function Section({ id, title, lead, children }: { id: string; title: string; lead?: ReactNode; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="border-b">
-      <div className="mx-auto max-w-6xl px-5 py-12 sm:px-6 sm:py-16">
-        <h2 id={id} className="text-[clamp(1.5rem,3vw,2.25rem)] leading-tight font-semibold tracking-[-0.03em]">{title}</h2>
-        {lead && <p className="mt-3 max-w-2xl text-[16px] leading-relaxed text-pretty text-muted-foreground sm:text-[17px]">{lead}</p>}
-        <div className="mt-8">{children}</div>
-      </div>
-    </section>
-  );
-}
-
 function Bar({ name, value, strong }: { name: string; value: number; strong?: boolean }) {
   return (
     <div className="grid grid-cols-[5.5rem_minmax(0,1fr)_3.75rem] items-center gap-3 text-[14px] tabular-nums">
       <span className={strong ? "font-medium" : "text-muted-foreground"}>{name}</span>
-      <div aria-hidden="true" className="h-3 rounded-sm bg-muted"><div className={`bar h-full rounded-sm ${strong ? "bg-signal" : "bg-muted-foreground/50"}`} style={{ width: `${value}%` }} /></div>
+      <div aria-hidden="true" className="h-3 rounded-sm bg-foreground/10"><div className={`bar h-full rounded-sm ${strong ? "bg-signal" : "bg-muted-foreground/40"}`} style={{ width: `${value}%` }} /></div>
       <span className={`text-right ${strong ? "font-semibold" : "text-muted-foreground"}`}>{pct(value)}</span>
     </div>
   );
@@ -62,7 +50,7 @@ export function ResultsPage() {
             <li key={s.label} className="grid items-center gap-4 border-t py-6 sm:py-8 lg:grid-cols-[20rem_minmax(0,1fr)] lg:gap-12">
               <div>
                 <p className="text-[clamp(2.75rem,7vw,5rem)] leading-[0.95] font-semibold tracking-[-0.05em] tabular-nums">{pct(s.value)}</p>
-                <p className="mt-2 max-w-xs text-[15.5px] leading-snug text-muted-foreground">{s.label}</p>
+                <p className="mt-2 max-w-xs text-[16px] leading-snug text-muted-foreground">{s.label}</p>
               </div>
               <div className="space-y-2.5">
                 <Bar name="QSOLink" value={s.value} strong />
@@ -74,7 +62,7 @@ export function ResultsPage() {
       </Section>
 
       <Section id="h-cost" title="What it costs" lead="Ghost lines and second tries take airtime. QSOLink spends 2.9 s more per request and answers 31.2 points more of the requests within 3 round trips.">
-        <table className="w-full max-w-3xl text-left text-[15.5px] tabular-nums">
+        <table className="w-full max-w-3xl text-left text-[16px] tabular-nums">
           <thead>
             <tr className="border-b text-[13px] text-muted-foreground">
               <th scope="col" className="py-3 font-medium">Per request</th>
@@ -92,7 +80,7 @@ export function ResultsPage() {
             ))}
           </tbody>
         </table>
-        <p className="mt-6 max-w-2xl text-[16px] leading-relaxed text-muted-foreground">
+        <p className="mt-6 max-w-3xl text-[16px] leading-relaxed text-muted-foreground">
           Measured at the gateway with no link, the first reply to each of the 30 malformed lines named a line that parses. For 10 of them that line was the operator's own line, repaired.
         </p>
       </Section>
@@ -101,18 +89,18 @@ export function ResultsPage() {
         <dl className="max-w-3xl divide-y border-y">
           {MODEL_STEPS.map(([k, v]) => (
             <div key={k} className="grid gap-1 py-4 sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-8">
-              <dt className="text-[15.5px] font-medium">{k}</dt>
-              <dd className="text-[15.5px] leading-relaxed text-muted-foreground">{v}</dd>
+              <dt className="text-[16px] font-medium">{k}</dt>
+              <dd className="text-[16px] leading-relaxed text-muted-foreground">{v}</dd>
             </div>
           ))}
         </dl>
-        <p className="mt-6 max-w-3xl text-[15.5px] leading-relaxed text-muted-foreground">
+        <p className="mt-6 max-w-3xl text-[16px] leading-relaxed text-muted-foreground">
           A separate script, <code className="font-mono text-[0.9em] text-foreground">npm run grow:dict</code>, asks the model for new entries in the published compression dictionary and keeps only the ones that pass the filter in <code className="font-mono text-[0.9em] text-foreground">src/dict-grow.ts</code>. Its live run is in <Ext href={`${BLOB}/docs/dict-growth.md`}>docs/dict-growth.md</Ext>.
         </p>
       </Section>
 
       <Section id="h-method" title="How we ran it">
-        <div className="max-w-2xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
+        <div className="max-w-3xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
           <p>A stub agent stands in for the Kiro model turn, so the run calls no model and no network. The link runs in process at 300 baud and transmits nothing on air. An operator gets up to 3 round trips: after silence or a cut reply they key the same line again, and after a ghost line they key the line it names.</p>
           <p>Every number on this page comes from <Ext href={`${BLOB}/proof/results.json`}>proof/results.json</Ext>. The full table, with standard deviations and a breakdown by template, is in <Ext href={`${BLOB}/proof/results.md`}>proof/results.md</Ext>. Run it again with <code className="font-mono text-[0.9em] text-foreground">npm run proof:gen</code> and <code className="font-mono text-[0.9em] text-foreground">npm run proof</code>.</p>
         </div>

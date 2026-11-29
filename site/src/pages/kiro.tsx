@@ -1,5 +1,6 @@
 // Built with Kiro: the specs, runtime hooks, agent, steering, MCP servers and the development tools behind QSOLink.
 import type { ReactNode } from "react";
+import { Section } from "@/components/chapter";
 import { Code } from "@/components/code-block";
 import { Ext } from "@/components/ext";
 import { PageHead, BLOB, TREE } from "@/components/layout";
@@ -43,20 +44,6 @@ const DEV: { name: string; href: string; body: ReactNode }[] = [
   { name: "powers/qsolink", href: `${TREE}/powers/qsolink`, body: "A power that packages the three MCP servers and the on-air-rules skill, so another Kiro workspace can install them." },
 ];
 
-function Section({ id, title, lead, children }: { id: string; title: string; lead?: ReactNode; children: ReactNode }) {
-  return (
-    <section aria-labelledby={id} className="border-b">
-      <div className="mx-auto grid max-w-6xl gap-6 px-5 py-12 sm:px-6 sm:py-16 lg:grid-cols-[17rem_minmax(0,1fr)] lg:gap-12">
-        <div>
-          <h2 id={id} className="text-[clamp(1.5rem,3vw,2.25rem)] leading-tight font-semibold tracking-[-0.03em]">{title}</h2>
-          {lead && <p className="mt-3 text-[16px] leading-relaxed text-pretty text-muted-foreground">{lead}</p>}
-        </div>
-        <div className="min-w-0">{children}</div>
-      </div>
-    </section>
-  );
-}
-
 const C = ({ children }: { children: ReactNode }) => <code className="font-mono text-[0.9em] text-foreground">{children}</code>;
 
 export function KiroPage() {
@@ -67,80 +54,80 @@ export function KiroPage() {
       </PageHead>
 
       <Section id="h-agent" title="The agent" lead={<>Each operator line gets one turn and one reply, and the agent can call three MCP servers (tool servers for weather, positions and replies). It is defined in <Ext href={`${BLOB}/.kiro/agents/qsolink.json`}>.kiro/agents/qsolink.json</Ext>.</>}>
-        <Code label="One inbound line">{'kiro-cli chat --v3 --no-interactive --agent qsolink --trust-tools=@noaa,@aprs,@reply "WX:97035"'}</Code>
-        <div className="mt-6 max-w-2xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
+        <Code label="One inbound line" className="max-w-3xl">{'kiro-cli chat --v3 --no-interactive --agent qsolink --trust-tools=@noaa,@aprs,@reply "WX:97035"'}</Code>
+        <div className="mt-6 max-w-3xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
           <p>Headless mode cannot ask for tool approval, so <C>--trust-tools</C> names the three QSOLink MCP servers and nothing else. The agent loads <C>part97.md</C>, <C>product.md</C> and the published dictionary in <C>dict/README.md</C>, and no other steering.</p>
           <p>Live runs with kiro-cli 3.7.0 are in <Ext href={`${BLOB}/docs/live-runs.md`}>docs/live-runs.md</Ext>, with each hook decision.</p>
         </div>
       </Section>
 
       <Section id="h-hooks" title="Hooks" lead="The hooks live in the agent file, so they run on every gateway reply and not in a development chat.">
-        <ol className="divide-y border-y">
+        <ol className="max-w-3xl divide-y border-y">
           {HOOKS.map((h, i) => (
             <li key={h.name} className="py-5">
               <div>
-                <h3 className="text-[17px] font-semibold tracking-tight"><span className="mr-2 font-mono text-muted-foreground tabular-nums">{i + 1}.</span>{h.name} <span className="ml-2 font-mono text-[12.5px] font-normal text-muted-foreground">{h.when}</span></h3>
-                <p className="mt-1.5 text-[15.5px] leading-relaxed text-muted-foreground">{h.does}</p>
-                <p className="mt-1.5 font-mono text-[12.5px]"><Ext href={`${BLOB}/.kiro/hooks/scripts/${h.script}`}>.kiro/hooks/scripts/{h.script}</Ext></p>
+                <h3 className="text-[17px] font-semibold tracking-tight"><span className="mr-2 font-mono text-muted-foreground tabular-nums">{i + 1}.</span>{h.name}<span className="mt-0.5 block font-mono text-[13px] font-normal text-muted-foreground">{h.when}</span></h3>
+                <p className="mt-1.5 text-[16px] leading-relaxed text-muted-foreground">{h.does}</p>
+                <p className="mt-1.5 font-mono text-[13px]"><Ext href={`${BLOB}/.kiro/hooks/scripts/${h.script}`}>.kiro/hooks/scripts/{h.script}</Ext></p>
               </div>
             </li>
           ))}
         </ol>
-        <Code label=".kiro/agents/qsolink.json, the Byte budget hook" className="mt-6">{BUDGET_HOOK}</Code>
+        <Code label=".kiro/agents/qsolink.json, the Byte budget hook" className="mt-6 max-w-3xl">{BUDGET_HOOK}</Code>
       </Section>
 
       <Section id="h-spec" title="Specs" lead="Requirements in EARS (a fixed sentence pattern for testable requirements), a design with correctness properties, and tasks.">
-        <div className="max-w-2xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
+        <div className="max-w-3xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
           <p><Ext href={`${TREE}/.kiro/specs/qsolink-templates`}>qsolink-templates</Ext> covers the gateway. Its design lists 21 correctness properties, and fast-check tests each one over generated inputs, such as Property 1: for any string, <C>parse</C> returns a parsed request or exactly one ghost line, and never throws.</p>
         </div>
-        <Code label=".kiro/specs/qsolink-templates/requirements.md" className="mt-6">
+        <Code label=".kiro/specs/qsolink-templates/requirements.md" className="mt-6 max-w-3xl">
           {EARS.map((l, i) => <span key={l} className={i > 0 ? "mt-3 block" : "block"}>{l}</span>)}
         </Code>
-        <div className="mt-6 max-w-2xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
+        <div className="mt-6 max-w-3xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
           <p>The Property 8 test failed on three dictionary entries that made text longer: <C>compress("food")</C> returned <C>MEALS</C>, one byte more. Task 17 removed one entry and shortened two, and Property 8 now covers every entry.</p>
           <p><Ext href={`${TREE}/.kiro/specs/keep-gateway-answering`}>keep-gateway-answering</Ext> covers the Crew app, in 24 EARS requirements.</p>
         </div>
       </Section>
 
       <Section id="h-steering" title="Steering" lead={<>Rules in <Ext href={`${TREE}/.kiro/steering`}>.kiro/steering</Ext>.</>}>
-        <dl className="divide-y border-y">
+        <dl className="max-w-3xl divide-y border-y">
           {STEERING.map(([f, d]) => (
             <div key={f} className="grid gap-1 py-4 sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-6">
-              <dt className="font-mono text-[13.5px] font-semibold">{f}</dt>
-              <dd className="text-[15.5px] leading-relaxed text-muted-foreground">{d}</dd>
+              <dt className="font-mono text-[14px] font-semibold">{f}</dt>
+              <dd className="text-[16px] leading-relaxed text-muted-foreground">{d}</dd>
             </div>
           ))}
         </dl>
       </Section>
 
       <Section id="h-mcp" title="MCP servers" lead={<>Three stdio servers in <Ext href={`${TREE}/mcp`}>mcp/</Ext>, declared only in the agent file.</>}>
-        <dl className="divide-y border-y">
+        <dl className="max-w-3xl divide-y border-y">
           {([
             ["@noaa", "Forecasts and alerts from api.weather.gov, with a cached reply when NOAA is down."],
             ["@aprs", "Last known position from aprs.fi."],
             ["@reply", "send_reply, the one tool that sends the answer, plus send_email and store_message."],
           ] as const).map(([n, d]) => (
             <div key={n} className="grid gap-1 py-4 sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-6">
-              <dt className="font-mono text-[13.5px] font-semibold">{n}</dt>
-              <dd className="text-[15.5px] leading-relaxed text-muted-foreground">{d}</dd>
+              <dt className="font-mono text-[14px] font-semibold">{n}</dt>
+              <dd className="text-[16px] leading-relaxed text-muted-foreground">{d}</dd>
             </div>
           ))}
         </dl>
       </Section>
 
       <Section id="h-dev" title="Dev tools" lead="Tools for whoever works on QSOLink next.">
-        <dl className="divide-y border-y">
+        <dl className="max-w-3xl divide-y border-y">
           {DEV.map((d) => (
             <div key={d.name} className="grid gap-1 py-4 sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-6">
-              <dt className="font-mono text-[13.5px] font-semibold break-words"><Ext href={d.href}>{d.name}</Ext></dt>
-              <dd className="text-[15.5px] leading-relaxed text-muted-foreground">{d.body}</dd>
+              <dt className="font-mono text-[14px] font-semibold break-words"><Ext href={d.href}>{d.name}</Ext></dt>
+              <dd className="text-[16px] leading-relaxed text-muted-foreground">{d.body}</dd>
             </div>
           ))}
         </dl>
       </Section>
 
       <Section id="h-crew" title="Kiro Crew">
-        <p className="max-w-2xl text-[16px] leading-relaxed text-muted-foreground">
+        <p className="max-w-3xl text-[16px] leading-relaxed text-muted-foreground">
           A Crew app in <C>crew/</C> polls the gateway's mailbox every minute, shows the traffic on a dashboard and notifies you when the gateway is down. <a href="/crew" className="font-medium text-foreground underline decoration-border underline-offset-4 hover:decoration-foreground">See the Crew app</a>.
         </p>
       </Section>

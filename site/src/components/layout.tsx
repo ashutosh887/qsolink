@@ -19,6 +19,8 @@ export function GitHubMark({ className }: { className?: string }) {
 }
 
 const NAV = PAGES.filter((p) => p.path !== "/");
+// The "Try it" button already links to the demo, so the desktop link row leaves it out.
+const LINKS = NAV.filter((p) => p.path !== "/demo");
 
 function Nav({ page }: { page: PageMeta }) {
   const [open, setOpen] = useState(false);
@@ -43,20 +45,22 @@ function Nav({ page }: { page: PageMeta }) {
           QSOLink
         </a>
         <nav aria-label="Main" className="ml-auto hidden items-center gap-1 md:flex">
-          {NAV.map((p) => (
+          {LINKS.map((p) => (
             <a key={p.path} href={p.path} aria-current={p.path === page.path ? "page" : undefined}
-              className="rounded-md px-3 py-2 text-[14px] text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground">
+              className="rounded-md px-3 py-2 text-[14px] whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground aria-[current=page]:text-foreground">
               {p.label}
             </a>
           ))}
         </nav>
-        <a href={REPO} rel="noopener" aria-label="Source on GitHub" className="ml-auto inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:ml-0">
-          <GitHubMark className="size-[18px]" />
-        </a>
-        <ThemeToggle className="-ml-4" />
-        <a href="/demo" className="hidden h-9 items-center rounded-md bg-foreground px-4 text-[14px] font-medium text-background transition-opacity hover:opacity-90 sm:inline-flex">Try it</a>
+        <div className="ml-auto flex items-center gap-1 md:ml-0">
+          <a href={REPO} rel="noopener" aria-label="Source on GitHub" className="inline-flex size-9 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
+            <GitHubMark className="size-[18px]" />
+          </a>
+          <ThemeToggle />
+        </div>
+        <a href="/demo" className="hidden h-9 items-center rounded-md bg-foreground px-4 text-[14px] font-medium whitespace-nowrap text-background transition-opacity hover:opacity-90 sm:inline-flex">Try it</a>
         <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-controls="mobile-nav" aria-label={open ? "Close menu" : "Open menu"}
-          className="-mr-2 inline-flex size-9 items-center justify-center rounded-md hover:bg-muted md:hidden">
+          className="-mr-2 -ml-4 inline-flex size-9 items-center justify-center rounded-md hover:bg-muted md:hidden">
           {open ? <X className="size-5" aria-hidden="true" /> : <Menu className="size-5" aria-hidden="true" />}
         </button>
       </div>
@@ -119,9 +123,11 @@ function Footer() {
           {DATA.map(([t, h]) => <li key={t}><a href={h} rel="noopener" className="hover:text-foreground">{t}</a></li>)}
         </FootCol>
       </div>
-      <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 border-t px-5 py-5 text-[13px] text-muted-foreground sm:px-6">
-        <p>MIT license. Written for FCC Part 97.</p>
-        <p>Made with Kiro.</p>
+      <div className="border-t">
+        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-5 py-5 text-[13px] text-muted-foreground sm:px-6">
+          <p>MIT license. Written for FCC Part 97.</p>
+          <p>Made with Kiro.</p>
+        </div>
       </div>
     </footer>
   );
@@ -143,8 +149,8 @@ export function PageHead({ eyebrow, title, children }: { eyebrow: string; title:
   return (
     <section className="border-b">
       <div className="mx-auto max-w-6xl px-5 pt-16 pb-12 sm:px-6 sm:pt-24 sm:pb-16">
-        <p className="font-mono text-[12px] tracking-[0.14em] text-signal uppercase">{eyebrow}</p>
-        <h1 className="mt-3 max-w-3xl text-[clamp(2.25rem,5.5vw,4rem)] leading-[1.03] font-semibold tracking-[-0.04em] text-balance">{title}</h1>
+        <p className="text-[14px] font-medium text-signal">{eyebrow}</p>
+        <h1 className="mt-3 max-w-3xl text-[clamp(2.25rem,5vw,3.5rem)] leading-[1.05] font-semibold tracking-[-0.035em] text-balance">{title}</h1>
         {children && <p className="mt-5 max-w-2xl text-[17px] leading-relaxed text-pretty text-muted-foreground sm:text-[19px]">{children}</p>}
       </div>
     </section>

@@ -9,7 +9,7 @@
 @font-face { font-family: "Plex Mono"; src: url("./fonts/IBMPlexMono-SemiBold.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 
 :root {
-  --radius: 0.625rem;
+  --radius: 0.5rem;
   --background: oklch(0.993 0.002 120);
   --foreground: oklch(0.2 0.006 150);
   --card: oklch(1 0 0);
@@ -52,17 +52,17 @@
   --secondary: oklch(0.22 0.01 285);
   --secondary-foreground: oklch(0.975 0.003 285);
   --muted: oklch(0.21 0.01 285);
-  --muted-foreground: oklch(0.72 0.012 285);
+  --muted-foreground: oklch(0.76 0.012 285);
   --accent: oklch(0.25 0.03 295);
   --accent-foreground: oklch(0.975 0.003 285);
   --destructive: oklch(0.7 0.19 22);
-  --border: oklch(0.29 0.012 285);
-  --input: oklch(0.29 0.012 285);
+  --border: oklch(0.32 0.012 285);
+  --input: oklch(0.32 0.012 285);
   --ring: oklch(0.62 0.17 295);
   --signal: oklch(0.74 0.15 295);
   --term: oklch(0.12 0.006 160);
   --term-2: oklch(0.17 0.007 160);
-  --term-line: oklch(0.27 0.008 160);
+  --term-line: oklch(0.32 0.008 160);
 }
 
 @theme inline {
