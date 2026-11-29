@@ -1,0 +1,64 @@
+// Home: the hero, the console, why the gateway exists, and one line pointing to each other page.
+import type { CSSProperties } from "react";
+import { Console } from "@/components/console";
+import { REPO } from "@/components/layout";
+
+const PRIMARY = "inline-flex h-11 items-center rounded-md bg-foreground px-6 text-[15px] font-medium text-background transition-opacity hover:opacity-90";
+const SECONDARY = "inline-flex h-11 items-center rounded-md border bg-background px-6 text-[15px] font-medium transition-colors hover:bg-muted";
+
+const ROWS = [
+  { n: "01", href: "/how", title: "How it works", text: "Five line templates, one reply, and a ghost line that names the fix for a typo." },
+  { n: "02", href: "/results", title: "Results", text: "98.8% of requests answered, against 67.6% for the raw answer." },
+  { n: "03", href: "/kiro", title: "Built with Kiro", text: "Kiro hooks check every reply before it goes out." },
+  { n: "04", href: "/crew", title: "Kiro Crew", text: "A Crew app polls the mailbox every minute." },
+] as const;
+
+export function HomePage() {
+  return (
+    <>
+      <section className="mx-auto flex min-h-[calc(100svh-4rem)] max-w-5xl flex-col justify-center px-5 py-16 text-center sm:px-6 sm:py-20">
+        <h1 className="rise text-[clamp(2.75rem,8vw,5.5rem)] leading-[1.02] font-semibold tracking-[-0.045em] text-balance">Ask the internet over ham&nbsp;radio.</h1>
+        <p style={{ "--d": "80ms" } as CSSProperties} className="rise mx-auto mt-6 max-w-2xl text-[clamp(1.125rem,2.2vw,1.5rem)] leading-relaxed text-pretty text-muted-foreground">
+          When the internet is down, key one line on HF and get one signed reply back.
+        </p>
+        <div style={{ "--d": "140ms" } as CSSProperties} className="rise mt-8 flex flex-wrap items-center justify-center gap-3">
+          <a href="/demo" className={PRIMARY}>Try the demo</a>
+          <a href={REPO} rel="noopener" className={SECONDARY}>View source</a>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-6xl px-4 sm:px-6"><Console /></div>
+
+      <section className="mx-auto max-w-3xl px-5 py-24 sm:px-6 sm:py-32">
+        <p className="text-[clamp(1.5rem,3.4vw,2.25rem)] leading-snug font-semibold tracking-tight text-balance">
+          366,243 US hams hold HF privileges.
+        </p>
+        <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
+          After a disaster the cell network and the internet can both go down. HF still works. The link runs at 300 baud and a round trip takes minutes, so the gateway answers each line once and does not wait for a follow-up.
+        </p>
+        <p className="mt-3 text-sm text-muted-foreground">Source: FCC data via ARRL, 26 Nov 2026.</p>
+      </section>
+
+      <section className="mx-auto max-w-3xl px-5 pb-24 sm:px-6 sm:pb-32">
+        <ul className="divide-y border-y">
+          {ROWS.map((r) => (
+            <li key={r.href}>
+              <a href={r.href} className="group grid grid-cols-[2.5rem_1fr] gap-x-4 py-6 transition-colors hover:bg-muted/50 sm:grid-cols-[3rem_12rem_1fr] sm:items-baseline">
+                <span className="font-mono text-sm text-muted-foreground">{r.n}</span>
+                <span className="text-lg font-semibold tracking-tight group-hover:text-signal">{r.title}</span>
+                <span className="col-start-2 mt-1 text-muted-foreground sm:col-start-3 sm:mt-0">{r.text}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="border-t bg-muted/40">
+        <div className="mx-auto flex max-w-3xl flex-col items-center gap-8 px-5 py-24 text-center sm:px-6">
+          <p className="text-[clamp(1.5rem,3.4vw,2.25rem)] font-semibold tracking-tight text-balance">Every reply ends with your callsign.</p>
+          <a href="/demo" className={PRIMARY}>Try the demo</a>
+        </div>
+      </section>
+    </>
+  );
+}

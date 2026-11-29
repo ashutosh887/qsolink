@@ -2,7 +2,16 @@
 
 > QSOLink is a gateway between ham radio operators on HF (no internet, 300 baud) and internet data. The operator keys one line and gets one reply of at most 256 bytes, signed with the station callsign. It is for when the internet is down.
 
-The radio link is simulated. Nothing transmits on air. The public demo uses the direct agent (no model) with live NOAA and Wikipedia data. The Kiro agent runs locally with QSOLINK_AGENT=kiro.
+The radio link is simulated, and nothing transmits on air. The public demo answers with the direct agent (no model) and live NOAA and Wikipedia data. The Kiro agent runs locally with QSOLINK_AGENT=kiro.
+
+## Pages
+
+- [Home](https://qsolink.vercel.app/): what QSOLink is, who it is for and why a reply must fit the radio
+- [Demo](https://qsolink.vercel.app/demo): key a line in the browser and watch the reply come back at 300 baud over a simulated link
+- [How it works](https://qsolink.vercel.app/how): the five templates, ghost lines, a replay of the hooks blocking a red-team reply, the squeeze step and the Part 97 rules
+- [Results](https://qsolink.vercel.app/results): 200 requests, 30 malformed on purpose, 5 runs, with each measure against the raw-answer baseline
+- [Kiro](https://qsolink.vercel.app/kiro): the spec, hooks, steering, MCP servers, skill and power, and the headless kiro-cli agent that answers each line
+- [Crew](https://qsolink.vercel.app/crew): the Kiro Crew app that polls the gateway mailbox every minute, shows traffic on a dashboard and notifies the owner when the gateway is down
 
 ## Templates
 
@@ -16,15 +25,15 @@ A bad line returns a ghost line that names the exact line to key next.
 
 ## Links
 
-- [Demo](https://qsolink.vercel.app/): key a line in the browser
 - [Source code](https://github.com/ashutosh887/qsolink): MIT licence
 - [Kiro agent and hooks](https://github.com/ashutosh887/qsolink/blob/main/.kiro/agents/qsolink.json)
 - [Proof results](https://github.com/ashutosh887/qsolink/blob/main/proof/results.md): 98.8% of requests answered within 3 round trips, against 67.6% for the raw answer
 - [Recorded Kiro runs](https://github.com/ashutosh887/qsolink/blob/main/docs/live-runs.md)
-- [Kiro Crew app](https://github.com/ashutosh887/qsolink/tree/main/crew)
+- [Kiro Crew app source](https://github.com/ashutosh887/qsolink/tree/main/crew)
+- [Compression dictionary](https://github.com/ashutosh887/qsolink/tree/main/dict): published so anyone can expand a reply (47 CFR 97.309(a)(4))
 
 ## Facts
 
 - 366,243 US hams hold HF privileges (FCC data via ARRL, 26 Nov 2026).
-- Replies fit a 256-byte budget at 300 baud; the budget is a setting, not a protocol limit.
+- Replies fit a 256-byte budget at 300 baud. QSOLink sets this budget per mode; no protocol sets it.
 - Every reply ends with the station callsign (47 CFR 97.119(a)).

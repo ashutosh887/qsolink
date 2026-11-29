@@ -14,6 +14,7 @@ import { join } from "node:path";
 const WEB = mkdtempSync(join(tmpdir(), "qsolink-web-"));
 mkdirSync(join(WEB, "assets"));
 writeFileSync(join(WEB, "index.html"), "<p>Nothing transmits on air.</p>");
+writeFileSync(join(WEB, "demo.html"), "<p>Key one line.</p>");
 writeFileSync(join(WEB, "favicon.svg"), "<svg/>");
 writeFileSync(join(WEB, "og.png"), "png");
 writeFileSync(join(WEB, "OFL-IBMPlexMono.txt"), "licence");
@@ -43,6 +44,14 @@ test("serves the site index", async () => {
   const r = await fetch(base + "/");
   assert.equal(r.status, 200);
   assert.match(await r.text(), /Nothing transmits on air/);
+});
+
+test("serves a page at its clean URL", async () => {
+  const r = await fetch(base + "/demo");
+  assert.equal(r.status, 200);
+  assert.match(r.headers.get("content-type") ?? "", /text\/html/);
+  assert.match(await r.text(), /Key one line/);
+  assert.equal((await fetch(base + "/nope")).status, 404);
 });
 
 test("serves the favicon, a font and a font licence with the right types", async () => {

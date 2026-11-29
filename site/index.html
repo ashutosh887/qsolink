@@ -9,7 +9,7 @@
 <title>QSOLink: ask the internet over ham radio</title>
 <meta name="description" content="QSOLink answers a ham radio operator's one-line HF request with one signed reply that fits a 300-baud link. For when the internet is down. Built with Kiro.">
 <link rel="canonical" href="https://qsolink.vercel.app/">
-<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="/node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="QSOLink">
@@ -32,7 +32,7 @@
     {
       "@type": "SoftwareApplication",
       "name": "QSOLink",
-      "description": "A gateway between ham radio operators on HF and internet data. One line in, one signed reply out, sized for a 300-baud link.",
+      "description": "A gateway between ham radio operators on HF and internet data. The operator keys one line and gets one signed reply that fits a 300-baud link.",
       "applicationCategory": "CommunicationApplication",
       "operatingSystem": "Web",
       "url": "https://qsolink.vercel.app/",
@@ -52,17 +52,17 @@
         {
           "@type": "Question",
           "name": "Who is QSOLink for?",
-          "acceptedAnswer": { "@type": "Answer", "text": "Licensed amateur radio operators with HF privileges, for when the internet is down. 366,243 US hams hold HF privileges (FCC data via ARRL, 26 Nov 2026)." }
+          "acceptedAnswer": { "@type": "Answer", "text": "QSOLink is for licensed amateur radio operators with HF privileges, for use when the internet is down. 366,243 US hams hold HF privileges (FCC data via ARRL, 26 Nov 2026)." }
         },
         {
           "@type": "Question",
           "name": "Does QSOLink transmit on the air?",
-          "acceptedAnswer": { "@type": "Answer", "text": "No. The radio link is simulated at 300 baud with fades and drops. Nothing transmits on air." }
+          "acceptedAnswer": { "@type": "Answer", "text": "No. QSOLink simulates the radio link at 300 baud with fades and drops, and nothing transmits on air." }
         },
         {
           "@type": "Question",
           "name": "How is Kiro used in QSOLink?",
-          "acceptedAnswer": { "@type": "Answer", "text": "A Kiro agent answers each message through headless kiro-cli. Hooks check the template, the byte budget and FCC Part 97 before a reply airs. The repository also has a spec with 14 correctness properties, steering files, MCP servers, dev hooks, a skill and a power." }
+          "acceptedAnswer": { "@type": "Answer", "text": "A Kiro agent answers each message through headless kiro-cli. Hooks check the template, the byte budget and FCC Part 97 before a reply airs. The repository also holds a spec with 21 correctness properties checked by fast-check tests, steering files, three MCP servers, development hooks, a skill, a power and a Kiro Crew app that polls the gateway mailbox every minute." }
         },
         {
           "@type": "Question",
@@ -77,7 +77,7 @@
 </head>
 <body>
 <div id="root"></div>
-<noscript>QSOLink answers a ham radio operator's one-line HF request with one signed reply. Source: https://github.com/ashutosh887/qsolink</noscript>
+<noscript>QSOLink answers a ham radio operator's one-line HF request with one signed reply that fits a 300-baud link. Pages: <a href="/">Home</a>, <a href="/demo">Demo</a>, <a href="/how">How it works</a>, <a href="/results">Results</a>, <a href="/kiro">Kiro</a>, <a href="/crew">Crew</a>. Source: <a href="https://github.com/ashutosh887/qsolink">github.com/ashutosh887/qsolink</a></noscript>
 <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

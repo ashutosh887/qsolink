@@ -1,8 +1,9 @@
-// Server entry: renders the landing page to an HTML string for build-time prerendering.
+// Server entry: renders one page to an HTML string for build-time prerendering.
 import { StrictMode } from "react";
 import { renderToString } from "react-dom/server";
 import { App } from "@/App";
+export { PAGES } from "@/pages";
 
-export function render(): string {
-  return renderToString(<StrictMode><App /></StrictMode>);
+export function render(path: string): string {
+  return renderToString(<StrictMode><App path={path} /></StrictMode>);
 }

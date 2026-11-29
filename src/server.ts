@@ -152,6 +152,7 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
       if (req.method !== "GET" && req.method !== "HEAD") return send(405, { error: "GET only" });
       let rel = decodeURIComponent(url.pathname);
       if (rel.endsWith("/")) rel += "index.html";
+      else if (!extname(rel)) rel += ".html"; // clean page URLs: /demo serves demo.html
       const file = normalize(join(WEB, rel));
       if (file !== WEB && !file.startsWith(WEB + sep)) return send(404, "not found", "text/plain");
       const body = await readFile(file).catch(() => null);
