@@ -462,15 +462,38 @@ test("quota: the global cap refuses every IP once it is spent, and the window fr
   assert.equal(q.take("d"), true);
 });
 
-test("quotaFromEnv reads the two env names and falls back to 5 and 60", () => {
+test("quotaFromEnv reads the env names and falls back to 3 per IP, 30 per hour and 100 per day", () => {
   const dflt = quotaFromEnv({});
-  for (let i = 0; i < 5; i++) assert.equal(dflt.take("x"), true);
+  for (let i = 0; i < 3; i++) assert.equal(dflt.take("x"), true);
   assert.equal(dflt.take("x"), false);
+  const wide = quotaFromEnv({ QSOLINK_ADAPTION_PER_IP_HOUR: "1000", QSOLINK_ADAPTION_GLOBAL_HOUR: "1000" });
+  for (let i = 0; i < 100; i++) assert.equal(wide.take(`ip${i}`), true);
+  assert.equal(wide.take("late"), false);
   const tight = quotaFromEnv({ QSOLINK_ADAPTION_PER_IP_HOUR: "1", QSOLINK_ADAPTION_GLOBAL_HOUR: "2" });
   assert.equal(tight.take("a"), true);
   assert.equal(tight.take("a"), false);
   assert.equal(tight.take("b"), true);
   assert.equal(tight.take("c"), false);
+});
+
+test("quota: the daily cap holds across hourly windows and frees after 24 hours", () => {
+  let t = 0;
+  const q = createQuota({ perIp: 10, global: 10, daily: 4, now: () => t });
+  for (let i = 0; i < 2; i++) assert.equal(q.take("a"), true);
+  t = 3_600_001;
+  for (let i = 0; i < 2; i++) assert.equal(q.take("b"), true);
+  assert.equal(q.take("c"), false);
+  t = 24 * 3_600_000 + 1;
+  assert.equal(q.take("c"), true);
+});
+
+test("quota: a cap of 0 refuses every request", () => {
+  const q = quotaFromEnv({ QSOLINK_ADAPTION_GLOBAL_HOUR: "0" });
+  assert.equal(q.take("a"), false);
+});
+
+test("adaptionFromEnv refuses an empty key even with QSOLINK_ADAPTION=1", () => {
+  assert.equal(adaptionFromEnv({ ADAPTION_API_KEY: "", QSOLINK_ADAPTION: "1" }), null);
 });
 
 test("a capped LANG line gets exactly the model-free reply and makes no model call", async () => {

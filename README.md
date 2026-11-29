@@ -188,7 +188,7 @@ Set `QSOLINK_HOOK_LOG=<file>` to append every hook decision as one JSON line.
 
 ## Model steps (optional)
 
-The Kiro agent still answers each line. With `ADAPTION_API_KEY` set and `QSOLINK_ADAPTION=1`, the gateway can also call models served by [Adaption Labs](https://adaptionlabs.ai) at four points. With either one missing, the gateway calls no model and sends the replies described above. The public site runs with both unset.
+The Kiro agent still answers each line. With `ADAPTION_API_KEY` set and `QSOLINK_ADAPTION=1`, the gateway can also call models served by [Adaption Labs](https://adaptionlabs.ai) at four points. With either one missing, the gateway calls no model and sends the replies described above. The public site sets both and runs under the caps below.
 
 | Step | Line | Model | What it does |
 |---|---|---|---|
@@ -197,7 +197,7 @@ The Kiro agent still answers each line. With `ADAPTION_API_KEY` set and `QSOLINK
 | Free text | a line that matches no template | `glm-5.3-flash` | Offers a template line in the ghost reply. The operator keys it. |
 | Claim check | a rewritten HFAsk answer | `deepseek-v4-flash` | Names claims the source does not state. A flagged rewrite is replaced by the source's first sentence. |
 
-To let visitors try model steps on a public server without an open bill, the server caps them per hour. A request that reaches a model step takes one unit from two budgets: `QSOLINK_ADAPTION_PER_IP_HOUR` (default 5) for the visitor's IP and `QSOLINK_ADAPTION_GLOBAL_HOUR` (default 60) for the whole server. When either is spent, the gateway sends the reply the model-free path would have sent. The JSON response from `/api/key` carries `adaption: "used"` when a model step ran under the cap and `adaption: "capped"` when the cap refused it. The field is absent when no model step was asked for. The public site keeps model steps off, so it never sets the field.
+To let visitors try model steps on a public server without an open bill, the server caps them per hour. A request that reaches a model step takes one unit from three budgets: `QSOLINK_ADAPTION_PER_IP_HOUR` (default 3) for the visitor's IP, `QSOLINK_ADAPTION_GLOBAL_HOUR` (default 30) and `QSOLINK_ADAPTION_DAILY` (default 100) for the whole server process. When any is spent, the gateway sends the reply the model-free path would have sent. The JSON response from `/api/key` carries `adaption: "used"` when a model step ran under the cap and `adaption: "capped"` when the cap refused it. The field is absent when no model step was asked for. The console shows "capped, try again later" on `capped`. The counters live in memory, so on Vercel each function instance keeps its own and a recycled instance starts at zero. The caps bound one instance. They do not bound the site, whose ceiling is the caps times the number of live instances. Only a budget on the Adaption account is a hard spend limit. Without `ADAPTION_API_KEY` no model step runs and no request is counted.
 
 Each output passes a check in code before it is sent: within the byte budget, callsign last and signed once, every number of the source still present, and for a suggested line, a parse by the same parser the gateway uses. A failed check, a timeout, a rate limit or a network error sends the reply the model-free path would have sent.
 
@@ -304,8 +304,9 @@ Copy [`.env.example`](.env.example) to `.env`. Nothing here is committed.
 | `QSOLINK_WX_CACHE` | Optional JSON file that keeps the last good forecast per ZIP across restarts. The in-memory cache works without it. |
 | `QSOLINK_HOOK_LOG` | Optional file. Each hook decision is appended as one JSON line. |
 | `ADAPTION_API_KEY`, `QSOLINK_ADAPTION` | Model steps run only when the key is set and `QSOLINK_ADAPTION=1`. |
-| `QSOLINK_ADAPTION_PER_IP_HOUR` | Model-step requests one IP may make per hour. Default 5. |
-| `QSOLINK_ADAPTION_GLOBAL_HOUR` | Model-step requests the whole server allows per hour. Default 60. |
+| `QSOLINK_ADAPTION_PER_IP_HOUR` | Model-step requests one IP may make per hour. Default 3. |
+| `QSOLINK_ADAPTION_GLOBAL_HOUR` | Model-step requests one server process allows per hour. Default 30. |
+| `QSOLINK_ADAPTION_DAILY` | Model-step requests one server process allows per 24 hours. Default 100. |
 | `QSOLINK_SQUEEZE_MODEL` | Squeeze model. Unset: `glm-5.3-flash`. `gemma`: hosted `gemma-4-31b-it`. Any other value is used as a model id. |
 
 The server accepts 20 lines a minute per IP.
@@ -324,7 +325,7 @@ The server accepts 20 lines a minute per IP.
 - Kiro CLI V3 cannot block on the template hook, so the hook can only tell the agent to send the ghost line. The gateway code parses the line before it calls any agent and sends the ghost line itself.
 - EMAIL goes to MailHog in the demo. No real mail is sent. The public page delivers neither EMAIL nor MSG.
 - `POS:` needs an aprs.fi key. Without one it answers with a ghost line.
-- The model steps are off on the public site. The Gemma adapter has a dataset and a started run and no trained adapter.
+- The model steps on the public site are capped per instance, not per site. The Gemma adapter has a dataset and a started run and no trained adapter.
 - The default callsign `N0CALL` is a placeholder. Transmitting needs a licence and your own callsign.
 
 ## Credits

@@ -183,7 +183,7 @@ export const HELP_LINES: readonly string[] = [
   "   EMAIL:ops@example.org:SHELTER:12 BEDS FREE",
   `Add LANG:<code> after a line to ask for a reply in ${LANG_CODES.join(", ")}.`,
   "   WX:97035 LANG:TL",
-  "Model steps are off on this site, so a LANG reply is plain English unless the gateway marks it as model-written.",
+  "LANG replies use a model step, capped per visitor and per hour. When the cap is spent the reply stays plain English.",
   "Anything else gets a ghost line that names the line to key next. Tab accepts it.",
   "Commands that stay in the browser: HELP, CLEAR, HISTORY. Up and Down recall earlier lines.",
 ];

@@ -33,7 +33,7 @@ export function DemoPage() {
         <ul className="mt-4 grid max-w-3xl gap-2.5 text-[15.5px] leading-relaxed text-muted-foreground">
           <li>The link fades and drops bytes, so some lines never arrive, as on real HF.</li>
           <li>The public demo answers with plain code and no model, using live NOAA and Wikipedia data. The Kiro agent runs only on a local machine.</li>
-          <li>Model steps are off on the public site. A <code className="font-mono text-[0.9em] text-foreground">LANG</code> reply stays in English unless the gateway marks it as model-written, and the console prints a note when it does. When the per-visitor cap is spent, the console says the steps are capped and the reply comes from plain code.</li>
+          <li>Model steps run on the public site under spend caps. A <code className="font-mono text-[0.9em] text-foreground">LANG</code> reply is model-written when a step runs, and the console prints a note when it does. When a cap is spent, the console says the steps are capped, asks you to try again later, and the reply comes from plain code.</li>
           <li>MSG and EMAIL are acknowledged only. Run locally, EMAIL goes to MailHog and MSG goes to a mailbox file.</li>
           <li>A bad line returns a ghost line, a reply that names the line to send next. Press Tab, or send the text after <code className="font-mono text-[0.9em] text-foreground">KEY:</code>, to continue.</li>
         </ul>

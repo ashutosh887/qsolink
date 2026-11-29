@@ -338,7 +338,7 @@ export function Console({ variant = "home" }: { variant?: "home" | "demo" }) {
     setLastAir(data.up.ms + data.down.ms);
     setLink(data.status === "lost-down" ? (data.reply ? "fade" : "drop") : "idle");
     if (data.adaption === "used") addLine("why", "A model step wrote part of this reply.");
-    else if (data.adaption === "capped") addLine("why", "Model steps are capped for you. This reply came from plain code.");
+    else if (data.adaption === "capped") addLine("why", "Model steps are capped right now, try again later. This reply came from plain code.");
 
     if (data.status === "lost-down") {
       setState(data.reply ? { text: "Reply faded", tone: "warn" } : { text: "Reply lost", tone: "bad" });

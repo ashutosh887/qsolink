@@ -12,7 +12,7 @@ const GROUPS: readonly { label: string; items: readonly Feature[] }[] = [
       { name: "Ghost lines", text: "A bad line gets a reply that carries the corrected line to key next.", href: "/how#h-ghost", where: "How it works" },
       { name: "Per-mode byte budget", text: "256 bytes for hf300, 1024 for hf1200 and 4096 for vara, set in one table.", href: `${BLOB}/src/budget.ts`, where: "src/budget.ts" },
       { name: "Squeeze to fit", text: "A model rewrites a long answer to fit the budget instead of cutting it off.", href: "/how#h-squeeze", where: "How it works" },
-      { name: "Six reply languages", text: "Add LANG:TL, ID, MS, VI, TH or ES to a line. A model step, off on the public site.", href: "/how#h-squeeze", where: "How it works" },
+      { name: "Six reply languages", text: "Add LANG:TL, ID, MS, VI, TH or ES to a line. A model step, capped per visitor on the public site.", href: "/how#h-squeeze", where: "How it works" },
     ],
   },
   {

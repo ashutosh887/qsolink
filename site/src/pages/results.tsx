@@ -85,7 +85,7 @@ export function ResultsPage() {
         </p>
       </Section>
 
-      <Section id="h-model" title="Model steps" lead="Four optional steps call a hosted model through Adaption Labs. They are off on this site. In this run a stub model stood in for it and wrote a bad rewrite about one time in five, so the counts show what the gateway's checks keep out.">
+      <Section id="h-model" title="Model steps" lead="Four optional steps call a hosted model through Adaption Labs. On this site they are capped per visitor and per hour. In this run a stub model stood in for it and wrote a bad rewrite about one time in five, so the counts show what the gateway's checks keep out.">
         <dl className="max-w-3xl divide-y border-y">
           {MODEL_STEPS.map(([k, v]) => (
             <div key={k} className="grid gap-1 py-4 sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-8">

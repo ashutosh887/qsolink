@@ -188,24 +188,30 @@ export interface Quota {
   take(ip: string): boolean;
 }
 
-// Hourly caps on model-step requests: one count per IP and one for the whole process.
-// State is in memory. On Vercel each function instance keeps its own counters, so the real ceiling is the caps times the instance count.
-export function createQuota(opts: { perIp: number; global: number; windowMs?: number; now?: () => number }): Quota {
+// Caps on model-step requests: one count per IP per hour, one for the whole process per hour, and a hard daily total for the process.
+// State is in memory. On Vercel each function instance keeps its own counters and loses them when it is recycled,
+// so these caps bound one instance, not the site. The spend ceiling is the caps times the number of live instances;
+// the hard limit on spend is the budget set on the Adaption account.
+export function createQuota(opts: { perIp: number; global: number; daily?: number; windowMs?: number; now?: () => number }): Quota {
   const windowMs = opts.windowMs ?? 3_600_000;
+  const dayMs = 24 * 3_600_000;
   const now = opts.now ?? Date.now;
   const byIp = new Map<string, number[]>();
   let all: number[] = [];
+  let day: number[] = [];
   return {
     take(ip) {
       const t = now();
       all = all.filter((x) => t - x < windowMs);
+      day = day.filter((x) => t - x < dayMs);
       const mine = (byIp.get(ip) ?? []).filter((x) => t - x < windowMs);
-      if (all.length >= opts.global || mine.length >= opts.perIp) {
+      if (day.length >= (opts.daily ?? Infinity) || all.length >= opts.global || mine.length >= opts.perIp) {
         byIp.set(ip, mine);
         return false;
       }
       mine.push(t);
       all.push(t);
+      day.push(t);
       byIp.set(ip, mine);
       if (byIp.size > 5000) for (const [k, v] of byIp) if (!v.length || t - v[v.length - 1] >= windowMs) byIp.delete(k);
       return true;
@@ -218,8 +224,13 @@ function capFromEnv(env: Record<string, string | undefined>, name: string, fallb
   return env[name] !== undefined && env[name] !== "" && Number.isInteger(v) && v >= 0 ? v : fallback;
 }
 
+// Defaults are conservative: 3 per IP per hour, 30 per hour and 100 per day for the process. A cap of 0 turns model steps off.
 export function quotaFromEnv(env: Record<string, string | undefined> = process.env): Quota {
-  return createQuota({ perIp: capFromEnv(env, "QSOLINK_ADAPTION_PER_IP_HOUR", 5), global: capFromEnv(env, "QSOLINK_ADAPTION_GLOBAL_HOUR", 60) });
+  return createQuota({
+    perIp: capFromEnv(env, "QSOLINK_ADAPTION_PER_IP_HOUR", 3),
+    global: capFromEnv(env, "QSOLINK_ADAPTION_GLOBAL_HOUR", 30),
+    daily: capFromEnv(env, "QSOLINK_ADAPTION_DAILY", 100),
+  });
 }
 
 export type AdaptionUse = "used" | "capped" | null;
