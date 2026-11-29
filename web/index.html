@@ -1,73 +1,116 @@
 <!doctype html>
+<!-- Key-it-yourself page: the front panel of an HF transceiver, with VFO readout, S-meter, panadapter and log. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#12140f">
 <title>QSOLink: key it yourself</title>
 <meta name="description" content="Key one line over a simulated 300-baud HF link and watch the reply crawl back.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main class="rig" id="rig">
-  <header class="top">
-    <div>
-      <h1>QSOLink</h1>
-      <p class="lede">The internet is down. You have one line and 300 baud. Key it.</p>
+<main class="page">
+  <div class="set">
+    <header class="plate">
+      <div>
+        <h1>QSOLink</h1>
+        <p class="lede">The internet is down. You have one line and 300 baud. Key it.</p>
+      </div>
+      <button id="mute" class="tones" type="button" aria-pressed="false"><i aria-hidden="true"></i>Tones <span id="tonestate">off</span></button>
+    </header>
+
+    <div class="deck">
+      <section class="vfo glass" aria-label="Link status">
+        <p class="freq" aria-hidden="true"><span>7.070.00</span><small>MHz</small></p>
+        <p class="modes" aria-hidden="true"><span>USB</span><span>PKT 300</span></p>
+        <p id="state" class="state" role="status">Idle</p>
+        <ul class="lamps" aria-hidden="true">
+          <li data-lamp="tx"><i></i>TX</li>
+          <li data-lamp="rx"><i></i>RX</li>
+          <li data-lamp="fade"><i></i>Fade</li>
+          <li data-lamp="lost"><i></i>Lost</li>
+        </ul>
+      </section>
+
+      <section class="smeter glass" aria-label="Reply size">
+        <div id="meter" role="meter" aria-label="Reply bytes against the budget" aria-valuemin="0" aria-valuemax="256" aria-valuenow="0">
+          <svg viewBox="0 0 240 150" aria-hidden="true" focusable="false">
+            <defs>
+              <radialGradient id="face" cx="50%" cy="100%" r="110%"><stop offset="0" stop-color="#f6e9b6"/><stop offset="1" stop-color="#d9c785"/></radialGradient>
+            </defs>
+            <rect width="240" height="150" fill="url(#face)"/>
+            <g id="scale"></g>
+            <text x="14" y="142" class="unit">reply bytes</text>
+            <g id="needle"><line x1="120" y1="134" x2="120" y2="46"/></g>
+            <path class="hub" d="M105 150a15 15 0 0 1 30 0z"/>
+          </svg>
+        </div>
+        <p class="read"><span><b id="bytes">0</b> of <span id="budget">256</span> bytes</span> <span class="sep" aria-hidden="true"></span> <span>Airtime <b id="air">0.0</b> s</span></p>
+      </section>
     </div>
-    <button id="mute" type="button" aria-pressed="false" title="Mute or unmute modem tones">Tones on</button>
-  </header>
 
-  <figure class="scope" aria-hidden="true">
-    <canvas id="waterfall" width="640" height="96"></canvas>
-    <figcaption><span>1070 Hz</span><span>1270 Hz</span></figcaption>
-  </figure>
+    <figure class="pan glass" aria-hidden="true">
+      <canvas id="waterfall" width="640" height="88"></canvas>
+      <span class="gh" id="ghcarrier" style="left:18%">ghost</span>
+      <div class="ruler">
+        <span style="left:7.5%">1000</span>
+        <span class="mk" style="left:25%">1070</span>
+        <span class="mk" style="left:75%">1270</span>
+        <span style="left:92.5%">1400 Hz</span>
+      </div>
+    </figure>
 
-  <section class="screen" id="screen" role="log" aria-live="off" aria-label="Link log" tabindex="0"></section>
-  <p id="announce" class="sr" role="status" aria-live="polite"></p>
+    <div class="screen glass" id="screen" role="log" aria-live="off" aria-label="Link log" tabindex="0"></div>
+    <p id="announce" class="sr" role="status" aria-live="polite"></p>
 
-  <section class="guide" id="guide" aria-label="Ghost guide" hidden>
-    <svg class="ghost" id="ghost" viewBox="0 0 48 56" width="48" height="56" aria-hidden="true" focusable="false">
-      <path class="body" d="M24 3C12 3 5 12 5 24v27l6-5 6 5 7-5 7 5 6-5 6 5V24C43 12 36 3 24 3z"/>
-      <circle class="eye" cx="17" cy="23" r="3"/>
-      <circle class="eye" cx="31" cy="23" r="3"/>
-      <path class="smile" d="M18 33q6 4 12 0"/>
-      <ellipse class="oh" cx="24" cy="34" rx="3.2" ry="4.2"/>
-    </svg>
-    <div class="say">
-      <p id="quip" class="quip"></p>
-      <button id="next" type="button" class="next" hidden></button>
-      <p id="how" class="how" hidden>Click the line, or press Tab in the empty box, to fill it in.</p>
+    <div class="guide" id="guide" hidden>
+      <svg class="ghost" id="ghost" viewBox="0 0 48 56" width="44" height="51" aria-hidden="true" focusable="false">
+        <path class="body" d="M24 3C12 3 5 12 5 24v27l6-5 6 5 7-5 7 5 6-5 6 5V24C43 12 36 3 24 3z"/>
+        <circle class="eye" cx="17" cy="23" r="3"/>
+        <circle class="eye" cx="31" cy="23" r="3"/>
+        <path class="smile" d="M18 33q6 4 12 0"/>
+        <ellipse class="oh" cx="24" cy="34" rx="3.2" ry="4.2"/>
+      </svg>
+      <div class="say">
+        <p id="quip" class="quip"></p>
+        <p class="next-row"><button id="next" type="button" class="next"></button><span class="how" id="how"></span></p>
+      </div>
     </div>
-  </section>
 
-  <form id="form" class="prompt" autocomplete="off">
-    <label for="line" class="sr">Line to key</label>
-    <span class="caret" aria-hidden="true">&gt;</span>
-    <input id="line" name="line" type="text" maxlength="300" spellcheck="false" autocapitalize="off" autocomplete="off" autofocus placeholder="WX:97035">
-    <button type="submit" class="key">Key it</button>
-  </form>
+    <form id="form" class="prompt" autocomplete="off">
+      <label for="line" class="sr">Line to key</label>
+      <div class="field glass">
+        <span class="caret" aria-hidden="true">&gt;</span>
+        <input id="line" name="line" type="text" maxlength="300" spellcheck="false" autocapitalize="characters" autocomplete="off" enterkeyhint="send" placeholder="Type one line">
+      </div>
+      <button type="submit" class="key">Key it</button>
+    </form>
 
-  <div class="status" aria-live="off">
-    <div class="budget" role="img" aria-label="Reply size against the byte budget">
-      <div class="budget-bar"><i id="fill"></i></div>
-      <span><b id="bytes">0</b> of <span id="budget">256</span> bytes</span>
-    </div>
-    <span>Airtime <b id="air">0.0</b> s</span>
-    <span>Last result <b id="link" class="link">none yet</b></span>
-    <span id="state" class="state">Idle</span>
+    <section class="memory" aria-labelledby="t-head">
+      <h2 id="t-head">Five lines the gateway understands</h2>
+      <ul id="examples"></ul>
+      <p class="hint"><span class="kb">On an empty line, press 1 to 5 to load one. </span>After a failure, tap the ghost's line<span class="kb"> or press Tab</span> to load it.</p>
+    </section>
   </div>
 
-  <section class="templates" aria-label="Templates">
-    <h2>Templates</h2>
-    <ul id="examples"></ul>
-    <p class="hint">Click one, or press 1 to 5 on an empty line. After a failure, Tab fills in the line to key next.</p>
-  </section>
+  <dialog id="consent" aria-labelledby="consent-h">
+    <form method="dialog">
+      <h2 id="consent-h">Turn on modem tones?</h2>
+      <p>The page will play the 1070 and 1270 Hz tones through your speakers while a line goes up and the reply comes back. Keep the volume low. You can switch them off again at any time.</p>
+      <div class="acts">
+        <button value="no" class="quiet">Keep silent</button>
+        <button value="yes" class="go">Turn on tones</button>
+      </div>
+    </form>
+  </dialog>
 
   <footer>
     <p>A simulated 300-baud link. Nothing transmits on air.</p>
     <p>366,243 US hams hold HF privileges (FCC data via ARRL, 26 Nov 2026).</p>
-    <p>Position data courtesy of <a href="https://aprs.fi" rel="noopener">aprs.fi</a>.</p>
+    <p>Forecasts from <a href="https://www.weather.gov" rel="noopener">NOAA</a>. Positions courtesy of <a href="https://aprs.fi" rel="noopener">aprs.fi</a>. Answers from <a href="https://en.wikipedia.org" rel="noopener">Wikipedia</a>. <a href="https://github.com/ashutosh887/qsolink" rel="noopener">Source on GitHub</a>.</p>
   </footer>
 </main>
 <script src="app.js"></script>
