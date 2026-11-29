@@ -60,9 +60,9 @@ test("each step uses its documented model", async () => {
   await ai.squeeze("a 5", 100);
   await ai.suggest("97035", 100);
   await ai.flaggedClaims("s", "r");
-  assert.deepEqual(calls.map((c) => c.model), [MODELS.translate, MODELS.squeeze, MODELS.suggest, MODELS.claims]);
+  assert.deepEqual(calls.map((c) => c.model), [MODELS.translate, MODELS.squeeze, MODELS.squeeze, MODELS.squeeze, MODELS.suggest, MODELS.claims]);
   assert.equal(MODELS.translate, "nemotron-SEA-LION-v4.8-120b-a12b");
-  assert.equal(MODELS.squeeze, "deepseek-v4-flash");
+  assert.equal(MODELS.squeeze, "glm-5.3-flash");
   assert.equal(MODELS.suggest, "glm-5.3-flash");
 });
 
@@ -101,6 +101,15 @@ test("squeeze keeps the output only when it fits and keeps every number", async 
   assert.equal(await client(() => "Go to Palo school, 3 days water, 3 m waves by 06:00, Route 1.").ai.squeeze(LONG, 100), "Go to Palo school, 3 days water, 3 m waves by 06:00, Route 1.");
   assert.equal(await client(() => "Go to Palo school.").ai.squeeze(LONG, 100), null);
   assert.equal(await client(() => "x".repeat(200) + " 3 1 06 00").ai.squeeze(LONG, 100), null);
+});
+
+test("squeeze asks again with a tighter limit, up to three passes, and names the numbers that must stay", async () => {
+  const answers = ["x".repeat(200) + " 3 1 06 00", "Go to Palo school, 3 days water, 3 m waves by 06:00, Route 1."];
+  const { ai, calls } = client(() => answers.shift() ?? null);
+  assert.equal(await ai.squeeze(LONG, 100), "Go to Palo school, 3 days water, 3 m waves by 06:00, Route 1.");
+  assert.match(calls[0].system, /at most 70 characters/);
+  assert.match(calls[1].system, /at most 50 characters/);
+  assert.match(calls[0].system, /These numbers must stay, each as its own digits: 3, 06, 00, 1\./);
 });
 
 test("suggest keeps only lines the parser accepts, with no invented address, callsign or number", async () => {
