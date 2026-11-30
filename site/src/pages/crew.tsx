@@ -78,7 +78,7 @@ export function CrewPage() {
   return (
     <>
       <PageHead eyebrow="Kiro Crew" title="A Crew app keeps the gateway answering.">
-        QSOLink Gateway Keeper is an app for Kiro Crew, a Kiro tool that runs scheduled jobs and agents. Every minute it reads a mailbox folder, sends each line to the gateway and logs the reply. A page in Crew lists the traffic, and Crew sends you a notification when the gateway stops answering. Source: <Ext href={CREW}>crew/</Ext>.
+        QSOLink Gateway Keeper is an app for Kiro Crew, a Kiro tool that runs scheduled jobs and agents. Every minute it reads a mailbox folder, sends each line to the gateway and logs the reply. A page in Crew lists the traffic, and Crew sends you a notification when the gateway stops answering. Source: <Ext href={CREW}>crew/</Ext>, also published on its own as <Ext href="https://github.com/ashutosh887/qsolink-crew">qsolink-crew</Ext>.
       </PageHead>
 
       <section aria-label="The dashboard" className="border-b bg-muted/40">

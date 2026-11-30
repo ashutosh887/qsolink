@@ -118,11 +118,12 @@ You need Kiro Crew 0.13.0 or later and Node 22.18 or later. The app lives in the
 npm start        # QSOLink gateway on http://localhost:8787
 ```
 
-Install the app from the `crew/` folder, then enable it. A local path works, and so does the git URL with `--subdirectory` (`kirocrew app install --help` lists the flag):
+The app is also published on its own at [ashutosh887/qsolink-crew](https://github.com/ashutosh887/qsolink-crew). Install the app from the `crew/` folder, then enable it. A local path works, and so does the git URL with `--subdirectory` (`kirocrew app install --help` lists the flag):
 
 ```sh
 kirocrew app install ./crew
 kirocrew app install https://github.com/ashutosh887/qsolink.git --subdirectory crew
+kirocrew app install https://github.com/ashutosh887/qsolink-crew.git
 kirocrew app enable qsolink-crew
 ```
 

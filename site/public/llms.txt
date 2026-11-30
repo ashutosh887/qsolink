@@ -35,7 +35,7 @@ MSG and EMAIL lines accept two modifiers at the end: PRI:EMERGENCY, PRI:PRIORITY
 - [Kiro agent and hooks](https://github.com/ashutosh887/qsolink/blob/main/.kiro/agents/qsolink.json)
 - [Proof results](https://github.com/ashutosh887/qsolink/blob/main/proof/results.md): 98.8% of requests answered within 3 round trips, against 67.6% for the raw answer
 - [Recorded Kiro runs](https://github.com/ashutosh887/qsolink/blob/main/docs/live-runs.md)
-- [Kiro Crew app source](https://github.com/ashutosh887/qsolink/tree/main/crew)
+- [Kiro Crew app source](https://github.com/ashutosh887/qsolink/tree/main/crew), also published as [qsolink-crew](https://github.com/ashutosh887/qsolink-crew)
 - [NOAA outage replay](https://github.com/ashutosh887/qsolink/blob/main/docs/outage-replay.md): 34 of 34 ZIPs answered from the cache with NOAA stubbed as unreachable
 - [KISS transport](https://github.com/ashutosh887/qsolink/blob/main/docs/kiss-transport.md): optional and off by default, run so far against a fake TNC
 - [Compression dictionary](https://github.com/ashutosh887/qsolink/tree/main/dict): published so anyone can expand a reply (47 CFR 97.309(a)(4))

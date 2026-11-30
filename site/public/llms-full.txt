@@ -142,7 +142,7 @@ crew/ is a Kiro Crew app (qsolink-crew) that keeps the gateway answering unatten
 - A second script cron writes an hourly net log with no model call: messages per template, ghost lines and the ghost-line rate, reply bytes against the byte budget, cached weather replies and the top failure, into data/net-log.jsonl and a plain-text data/net-log.txt. The dashboard shows the latest entry. Run locally without Crew over seven lines, it counted 5 answered and 2 ghost lines and 5 cached weather replies. The net-log cron inside a Crew gateway has not been run.
 - A keeper agent owns the goal "keep the gateway answering" and reads data/status.json and data/net-log.txt once an hour.
 
-Install from a checkout: kirocrew app install ./crew, then kirocrew app enable qsolink-crew. Details: crew/README.md and https://qsolink.vercel.app/crew.
+Standalone repository: https://github.com/ashutosh887/qsolink-crew. Install from a checkout: kirocrew app install ./crew, then kirocrew app enable qsolink-crew. Details: crew/README.md and https://qsolink.vercel.app/crew.
 
 ## FCC Part 97
 
