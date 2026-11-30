@@ -259,7 +259,7 @@ The server accepts 20 lines a minute per IP.
 | Template | Example line | Reply |
 | --- | --- | --- |
 | `WX:<ZIP>` | `WX:97035` | NOAA forecast and alerts for the ZIP. Live text, so the wording changes. |
-| `POS:<CALLSIGN>` | `POS:W1AW` | Last known position from aprs.fi. Needs `APRS_FI_KEY` on a self-hosted gateway; the public demo has one. Replies end with `(data: aprs.fi)` before the callsign. Lookups are on demand only, over https, with User-Agent `qsolink/0.1`. |
+| `POS:<CALLSIGN>` | `POS:W1AW` | Last known position from aprs.fi. Needs `APRS_FI_KEY` on a self-hosted gateway; the public demo has one. Replies end with `(data: aprs.fi)` before the callsign. Lookups are on demand only, over https, with User-Agent `qsolink/1.0`. |
 | `HFAsk:<QUESTION>` | `HFAsk:WHERE IS SHELTER` | Short answer with its source. Six built-in emergency topics, then Wikipedia. The reply ends `SRC:en.wikipedia.org/wiki/<page>` and the callsign. |
 | `MSG:<CALLSIGN>:<TEXT>` | `MSG:W1AW:BRIDGE OUT` | `QUEUED MSG TO W1AW N0CALL`, or `STORED MSG M1 FOR W1AW` when `QSOLINK_MAILBOX` is set. |
 | `EMAIL:<TO>:<SUBJECT>:<BODY>` | `EMAIL:ops@example.org:ALL SAFE:AT SHELTER B` | `QUEUED EMAIL TO ops@example.org N0CALL`, or `SENT EMAIL TO ops@example.org N0CALL` when `QSOLINK_SMTP_HOST` is set. |
@@ -876,7 +876,7 @@ Not yet done: a run of the KISS transport against a TNC and a radio, an import t
 
 ## Credits
 
-Forecasts and alerts from the NOAA National Weather Service. Station positions courtesy of [aprs.fi](https://aprs.fi), read under the aprs.fi API terms: every position reply names aprs.fi as its data source, requests send the User-Agent `qsolink/0.1`, a lookup runs only when an operator keys a `POS:` line, and all calls use https. `HFAsk` answers from Wikipedia (CC BY-SA), linked in each reply. ZIP coordinates from the US Census Bureau Gazetteer. Licence counts from FCC data via ARRL. Cell-site outage figures from the FCC Communications Status Report of 2 October 2024. The IBM Plex Mono font is used under the SIL Open Font Licence (`site/public/OFL-IBMPlexMono.txt`).
+Forecasts and alerts from the NOAA National Weather Service. Station positions courtesy of [aprs.fi](https://aprs.fi), read under the aprs.fi API terms: every position reply names aprs.fi as its data source, requests send the User-Agent `qsolink/1.0`, a lookup runs only when an operator keys a `POS:` line, and all calls use https. `HFAsk` answers from Wikipedia (CC BY-SA), linked in each reply. ZIP coordinates from the US Census Bureau Gazetteer. Licence counts from FCC data via ARRL. Cell-site outage figures from the FCC Communications Status Report of 2 October 2024. The IBM Plex Mono font is used under the SIL Open Font Licence (`site/public/OFL-IBMPlexMono.txt`).
 
 ## Licence
 

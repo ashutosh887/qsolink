@@ -1,6 +1,6 @@
 {
   "name": "qsolink-crew",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Kiro Crew app that keeps the QSOLink HF gateway answering: mailbox cron, bot goal and traffic dashboard.",
   "type": "module",
   "license": "MIT",

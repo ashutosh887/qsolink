@@ -64,7 +64,7 @@ export const staticSearch: Search = async (q) => {
 
 const WIKI_API = "https://en.wikipedia.org/w/api.php";
 // Wikimedia asks for a descriptive User-Agent with contact information.
-const WIKI_USER_AGENT = "qsolink/0.1 (https://github.com/ashutosh887/qsolink) node";
+const WIKI_USER_AGENT = "qsolink/1.0 (https://github.com/ashutosh887/qsolink) node";
 
 // Live source: the intro of the best matching English Wikipedia article. Any failure means no answer.
 export function makeLiveSearch(f: typeof fetch = fetch, timeoutMs = 4000): Search {

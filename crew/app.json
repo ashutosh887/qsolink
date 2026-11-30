@@ -1,6 +1,6 @@
 {
   "name": "qsolink-crew",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "displayName": "QSOLink Gateway Keeper",
   "description": "Keeps the QSOLink HF gateway answering. A cron script polls a mailbox every minute, runs each operator line through the gateway, writes replies to an outbox and shows the traffic on a dashboard.",
   "author": "ashutosh887",

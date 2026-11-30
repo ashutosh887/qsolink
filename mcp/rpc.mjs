@@ -12,7 +12,7 @@ export function serve({ name, tools }) {
     if (id === undefined) return; // notification
     if (method === "ping") return send({ id, result: {} });
     if (method === "initialize") {
-      return send({ id, result: { protocolVersion: params?.protocolVersion ?? "2024-11-05", capabilities: { tools: {} }, serverInfo: { name, version: "0.1.0" } } });
+      return send({ id, result: { protocolVersion: params?.protocolVersion ?? "2024-11-05", capabilities: { tools: {} }, serverInfo: { name, version: "1.0.0" } } });
     }
     if (method === "tools/list") {
       return send({ id, result: { tools: tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })) } });

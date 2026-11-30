@@ -7,7 +7,7 @@ Copy `.env.example` to `.env`. Nothing in it is committed.
 | `QSOLINK_CALLSIGN` | Station callsign that ends every reply. Default `N0CALL`. Use your own licensed callsign. |
 | `QSOLINK_AGENT` | `direct` answers from the data sources with no model. `kiro` runs one headless Kiro turn per line. |
 | `KIRO_API_KEY` | Lets `kiro-cli` run without an interactive login, such as in CI. |
-| `APRS_FI_KEY` | aprs.fi API key for `POS:`. Without it the gateway answers `POS:` with `ERR:NO SOURCE APRS KEY NOT SET` and a `KEY:` line. The public demo has a key set. Use follows the aprs.fi API terms: credit aprs.fi in each reply (`data: aprs.fi`), send User-Agent `qsolink/0.1`, look up only when an operator keys a `POS:` line, and call over https. |
+| `APRS_FI_KEY` | aprs.fi API key for `POS:`. Without it the gateway answers `POS:` with `ERR:NO SOURCE APRS KEY NOT SET` and a `KEY:` line. The public demo has a key set. Use follows the aprs.fi API terms: credit aprs.fi in each reply (`data: aprs.fi`), send User-Agent `qsolink/1.0`, look up only when an operator keys a `POS:` line, and call over https. |
 | `PORT` | Web server port. Default 8787. |
 | `QSOLINK_HOST` | Address the server binds to. Default `127.0.0.1`, because the report and the export hold other people's traffic. |
 | `QSOLINK_MODE` | Mode: `hf300` (256 bytes, 300 baud, default), `hf1200` (1024 bytes) or `vara` (4096 bytes). It sets the byte budget and the baud rate of the link model. An unknown value is logged once and the default is used. |

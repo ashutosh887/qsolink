@@ -1,6 +1,6 @@
 {
   "name": "qsolink",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Answers a ham radio operator's one-line HF request with one signed reply that fits the radio, using a Kiro agent, for when the internet is down.",
   "type": "module",
   "license": "MIT",

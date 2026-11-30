@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "qsolink",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "On-air rules and tools for QSOLink, a one-shot gateway between HF amateur radio operators and internet data: FCC Part 97 checks, per-mode byte budgets, ghost lines, NOAA, aprs.fi and reply tools.",
   "author": {
     "name": "ashutosh887",

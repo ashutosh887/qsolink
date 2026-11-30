@@ -3,7 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const USER_AGENT = "qsolink/0.1 (https://qsolink.vercel.app)";
+const USER_AGENT = "qsolink/1.0 (https://qsolink.vercel.app)";
 type Fetch = typeof fetch;
 // Anchored to the repo, not the working folder: the runtime agent runs from a clean workspace.
 const ZCTA = resolve(fileURLToPath(import.meta.url), "../../data/zcta.tsv");
