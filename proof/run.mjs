@@ -385,7 +385,7 @@ export async function adaptionProof(messages, callsign) {
 
   return {
     labels: {
-      model: "Stub. An offline deterministic model behind a stub fetch stands in for Adaption Labs; no network is called. About 20% of its rewrites are sloppy (a number dropped, over the limit, or no callsign) and 10% of its claim checks flag a claim. These counts show what the code checks pass, not how good a real model is.",
+      model: "Stub. An offline deterministic model behind a stub fetch stands in for the hosted model API; no network is called. About 20% of its rewrites are sloppy (a number dropped, over the limit, or no callsign) and 10% of its claim checks flag a claim. These counts show what the code checks pass, not how good a real model is.",
       models: MODELS,
     },
     lang: { code: "TL", ...lang },

@@ -35,7 +35,7 @@ Adaption steps, measured at the gateway with no link (a stub model; see the labe
 | Free text to a template line | 0 of 30 malformed lines are free text; 0 got a suggested line, 0 of them parse, 0 are the operator's intended line |
 | Claim check on rewritten HFAsk answers | 30 rewrites checked, 5 flagged and replaced by the source's first sentence, 25 used |
 
-Model calls in this run: 308. Stub. An offline deterministic model behind a stub fetch stands in for Adaption Labs; no network is called. About 20% of its rewrites are sloppy (a number dropped, over the limit, or no callsign) and 10% of its claim checks flag a claim. These counts show what the code checks pass, not how good a real model is.
+Model calls in this run: 308. Stub. An offline deterministic model behind a stub fetch stands in for the hosted model API; no network is called. About 20% of its rewrites are sloppy (a number dropped, over the limit, or no callsign) and 10% of its claim checks flag a claim. These counts show what the code checks pass, not how good a real model is.
 
 - Agent: Stub. An offline deterministic agent stands in for the model turn; no model and no network are called.
 - Link: Simulated. ThrottledLink runs in process; nothing is transmitted on air.
