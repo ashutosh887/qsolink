@@ -6,8 +6,8 @@ The format follows the B2F header spec. It has not been tested against Winlink E
 
 ## Sources
 
-- Winlink, "Winlink B2F message structure and FBB B2 forwarding protocol", last revised February 2018: https://winlink.org/B2F
-- Pat's Go library, `fbb/message.go` in la5nta/wl2k-go (MIT): https://github.com/la5nta/wl2k-go/blob/master/fbb/message.go
+- Winlink, "Winlink B2F message structure and FBB B2 forwarding protocol", last revised February 2018: [winlink.org/B2F](https://winlink.org/B2F)
+- Pat's Go library, `fbb/message.go` in la5nta/wl2k-go (MIT): [fbb/message.go on GitHub](https://github.com/la5nta/wl2k-go/blob/master/fbb/message.go)
 
 ## What one message looks like
 
@@ -80,6 +80,8 @@ Nothing is escaped, encoded or compressed. Pat Q-encodes a non-ASCII subject (RF
 QSOLINK_MAILBOX=data/mailbox.jsonl npm start
 curl -s http://127.0.0.1:8787/api/export/winlink > export.txt
 ```
+
+Properties 29 and 30 of the templates spec cover the format and the access rule.
 
 ## Limits
 

@@ -11,7 +11,7 @@ The Kiro agent still answers each line. With `ADAPTION_API_KEY` set and `QSOLINK
 
 ## Checks in code
 
-Each output passes a check in code before it is sent. It must fit the byte budget, end with the callsign signed once, and keep every number of the source. A suggested line must parse with the same parser the gateway uses. A failed check, a timeout, a rate limit or a network error sends the reply the model-free path would have sent.
+Each output passes a check in code before it is sent. It must fit the byte budget, end with the callsign signed once, and keep every number of the source. A suggested line must parse with the same parser the gateway uses. A failed check, a timeout, a rate limit or a network error sends the reply the model-free path would have sent. `QSOLINK_MODEL_DEADLINE_MS` (default 20000) is the longest one request may spend in model steps. Properties 15 to 21 and MS-1 to MS-7 cover this.
 
 ## Caps
 

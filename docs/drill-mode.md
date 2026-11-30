@@ -41,6 +41,8 @@ The budget and Part 97 entries in the `decisions` array are worked out again on 
 
 ## Properties
 
+Properties 27 and 28 of the templates spec cover drill mode.
+
 The fast-check properties in `test/drill.test.ts` run for any input text, any callsign and every mode in `BUDGETS`:
 
 - The reply carries `EXERCISE` as a word.

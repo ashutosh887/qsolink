@@ -1,12 +1,12 @@
 # Demo: the radio room
 
-The demo page at https://qsolink.vercel.app/demo is the radio room. It sends each line to the live gateway and shows the reply on a 300-baud link model with fades and drops. Answers use live NOAA and Wikipedia data. The info button in the room header lists the demo notes: how the link model behaves, that MSG and EMAIL are acknowledged and nothing is stored or sent, whether this gateway has an aprs.fi key (the public demo does, so POS answers), and the caps on model steps. The home page has only a one-line card that opens the room and shares its session log.
+The [demo page](https://qsolink.vercel.app/demo) is the radio room. It sends each line to the live gateway and shows the reply on a 300-baud link model with fades and drops. Answers use live NOAA and Wikipedia data. The info button in the room header lists the demo notes: how the link model behaves, that MSG and EMAIL are acknowledged and nothing is stored or sent, whether this gateway has an aprs.fi key (the public demo does, so POS answers), and the caps on model steps. The home page has a card with three real lines that carries its session to the room.
 
 The room has these parts:
 
 - **Start here.** A strip of four missions: get a forecast, make a mistake and fix it, send an emergency radiogram, and ask a question. Each mission loads one line and ticks only when a real gateway reply satisfies it. The fix mission needs the corrected line keyed after a real ghost line.
-- **Composer.** Builds a line from a template and its labelled fields, or takes a whole line typed in the raw field. A line is sent only when you press Send. A line over the byte budget shows its size and airtime before you send it.
-- **What the last reply meant.** A rail panel that reads the last reply in plain words, including what to key next after a ghost line, a refusal, or a line the link lost.
+- **Composer.** Builds a line from a template and its labelled fields, with `PRI:`, `FMT:ICS213` and `LANG:` controls, or takes a whole line typed in the raw field. A line is sent only when you press Send. A line over the byte budget shows its size and airtime before you send it.
+- **What the last reply meant.** A rail panel that reads the last reply in plain words, including what to key next after a ghost line, a refusal, or a line the link lost. Dictionary tokens in the reply are expanded.
 - **Checks.** Under that reading, the three decisions the gateway made on the last reply: template (parsed or blocked), budget (bytes against the budget) and Part 97 (signed, or the reason it was blocked). The list is open on wide screens and collapsed on phones.
 - **Ghost line hint.** After a ghost reply, Use fills the corrected line. Tab on an empty input does the same, then Enter sends it.
 - **History and commands.** Up and Down recall earlier lines. `HELP` lists the templates, `CLEAR` empties the log and `HISTORY` lists the lines keyed in this session. They run in the browser and never reach the gateway.

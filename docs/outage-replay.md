@@ -1,6 +1,6 @@
 # NOAA outage replay
 
-`weatherFor` in `src/weather.ts` keeps the last good forecast for each ZIP. When NOAA fails or times out, it returns that forecast prefixed `CACHED <age>:`. With nothing cached, the NOAA error propagates.
+`weatherFor` in `src/weather.ts` keeps the last good forecast for each ZIP. When NOAA fails or times out, it returns that forecast prefixed `CACHED <age>:`, for example `CACHED 3H`. The NOAA call times out after 8 seconds. With nothing cached, the NOAA error propagates.
 
 ## Measurement
 
