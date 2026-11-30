@@ -181,7 +181,7 @@ function Dictionary() {
             ))}
           </dl>
           <p className="mt-4 text-[14px] leading-relaxed text-muted-foreground">
-            The proof results did not change: 98.8% answered and 288.1 bytes on air per request before and after. The corpus is mostly stub text, so the saving shows the filter works and does not predict savings on real traffic. <Ext href={`${BLOB}/docs/dict-growth.md`}>Entries and rejected proposals</Ext>
+            The proof results did not change: 98.8% answered and 288.8 bytes on air per request before and after. The corpus is mostly stub text, so the saving shows the filter works and does not predict savings on real traffic. <Ext href={`${BLOB}/docs/dict-growth.md`}>Entries and rejected proposals</Ext>
           </p>
         </div>
       </div>

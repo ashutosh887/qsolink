@@ -22,11 +22,12 @@ export function HomePage() {
           <p style={{ "--d": "80ms" } as CSSProperties} className="rise mt-6 max-w-xl text-[clamp(1.0625rem,2vw,1.375rem)] leading-relaxed text-pretty text-muted-foreground">
             When the internet is down, send one line over shortwave radio (HF) and get one reply back that ends with your callsign.
           </p>
+          <p style={{ "--d": "110ms" } as CSSProperties} className="rise mt-3 max-w-xl text-[16px] leading-relaxed text-pretty">Made for licensed HF operators, ARES/RACES teams and emergency managers. Built with Kiro.</p>
           <div style={{ "--d": "140ms" } as CSSProperties} className="rise mt-8 flex flex-wrap items-center gap-3">
-            <a href="/demo" className={PRIMARY}>Key a line yourself</a>
+            <a href="/demo" className={PRIMARY}>Try it</a>
             <a href={REPO} rel="noopener" className={SECONDARY}>View source</a>
           </div>
-          <p className="mt-4 max-w-md text-[14px] leading-relaxed text-muted-foreground">No radio needed. Key a real line below, or open the radio room.</p>
+          <p className="mt-4 max-w-md text-[14px] leading-relaxed text-muted-foreground">No radio needed. Try a real line in <a href="#operator" className="underline underline-offset-4">the operator card below</a>.</p>
         </div>
         <div style={{ "--d": "200ms" } as CSSProperties} className="rise"><HeroReplay /></div>
       </section>
@@ -50,7 +51,7 @@ export function HomePage() {
         <div className="mx-auto flex max-w-3xl flex-col items-center gap-8 px-5 py-24 text-center sm:px-6">
           <p className="text-[clamp(1.5rem,3.4vw,2.25rem)] font-semibold tracking-tight text-balance">Every reply ends with your callsign, as FCC Part 97 requires.</p>
           <div className="flex flex-wrap items-center justify-center gap-3">
-            <a href="/demo" className={PRIMARY}>Key a line yourself</a>
+            <a href="/demo" className={PRIMARY}>Try it</a>
             <a href={REPO} rel="noopener" className={SECONDARY}>View source</a>
           </div>
         </div>

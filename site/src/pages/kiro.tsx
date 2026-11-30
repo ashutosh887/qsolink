@@ -40,7 +40,7 @@ const STEERING: [string, string][] = [
 ];
 
 const DEV: { name: string; href: string; body: ReactNode }[] = [
-  { name: ".kiro/hooks/dev-tests.json", href: `${BLOB}/.kiro/hooks/dev-tests.json`, body: "Three PostFileSave hooks. Saving the dictionary, the parser or the budget table runs the matching property tests." },
+  { name: ".kiro/hooks/dev-tests.json", href: `${BLOB}/.kiro/hooks/dev-tests.json`, body: "Seven PostFileSave hooks. Saving the dictionary, the parser, the budget table, the drill code, the Winlink export, the gateway or the model steps runs the matching test file." },
   { name: ".kiro/hooks/proof-on-save.json", href: `${BLOB}/.kiro/hooks/proof-on-save.json`, body: "A PostFileSave hook. Saving src/templates.ts or dict/dictionary.json replays the offline 200-request proof set, prints the share answered within 3 round trips and fails if it drops below the committed result. It writes no files." },
   { name: ".kiro/agents/part97-reviewer.json", href: `${BLOB}/.kiro/agents/part97-reviewer.json`, body: "A second custom agent for development only. It has read-only tools, loads part97.md, and a UserPromptSubmit hook gives it the uncommitted diff. It answers PASS, FAIL or NOT TOUCHED for each Part 97 rule and ends with a verdict. It never handles operator traffic." },
   { name: ".kiro/skills/add-template", href: `${TREE}/.kiro/skills/add-template`, body: "A skill that adds a sixth template step by step: parser, ghost lines, budget, Part 97 checks, spec, tests, proof set and README, with a check after each step." },
@@ -72,8 +72,8 @@ const CHECKLIST: { name: string; where: ReactNode; changed: ReactNode; open: Rea
   },
   {
     name: "Spec-driven development",
-    where: <>Three specs in <C>.kiro/specs/</C>, each with requirements, design and tasks. <C>qsolink-templates</C> also has <C>bugfix.md</C>.</>,
-    changed: <>The templates design lists 26 properties and the model-steps design adds 7 (22 to 28). Tasks 17 and 8 record the two fixes the properties forced. Each requirement is an EARS sentence, and the property tests check the code against the design.</>,
+    where: <>Four specs in <C>.kiro/specs/</C> (<C>qsolink-templates</C>, <C>model-steps</C>, <C>keep-gateway-answering</C>, <C>try-it-room</C>), each with requirements, design and tasks. <C>qsolink-templates</C> also has <C>bugfix.md</C>.</>,
+    changed: <>49 properties across the four designs: templates 1 to 31, <C>MS-1</C> to <C>MS-7</C>, <C>KG-1</C> to <C>KG-5</C> and <C>TR-1</C> to <C>TR-6</C>. Tasks 17 and 8 record the two fixes the properties forced. Each requirement is an EARS sentence, and the property tests check the code against the design.</>,
     open: <>No vibe-coded version was built for comparison, so this page makes no speed claim.</>,
   },
   {
@@ -90,10 +90,10 @@ const CHECKLIST: { name: string; where: ReactNode; changed: ReactNode; open: Rea
   },
   {
     name: "Property-based testing",
-    where: <>fast-check under node:test, in <C>test/</C>. 33 properties across two specs, plus red-team fuzz tests in <C>test/fuzz-*.test.ts</C>.</>,
+    where: <>fast-check under node:test, in <C>test/</C>. 49 properties across four specs, plus red-team fuzz tests in <C>test/fuzz-*.test.ts</C>.</>,
     changed: (
       <>
-        <p>Property 8 failed on <C>compress("food")</C>, which returned <C>MEALS</C>, one byte longer. Property 28 failed on <C>toString</C> as a model name. Both are fixed and recorded in the specs.</p>
+        <p>Property 8 failed on <C>compress("food")</C>, which returned <C>MEALS</C>, one byte longer. <C>MS-7</C> failed on <C>toString</C> as a model name. Both are fixed and recorded in the specs.</p>
         <details className="mt-3">
           <summary className="flex min-h-11 cursor-pointer items-center font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Six bugs from the red-team fuzz tests</summary>
           <p className="mt-1">A separate red-team pass wrote fuzz tests for hostile input, body limits, the rate limit and prototype keys such as <C>__proto__</C>. It found six bugs in the gateway and server. All six are fixed and their tests now pass.</p>
@@ -173,7 +173,7 @@ export function KiroPage() {
         <Code label="One inbound line" className="max-w-3xl">{'kiro-cli chat --v3 --no-interactive --agent qsolink --trust-tools=@noaa,@aprs,@reply "WX:97035"'}</Code>
         <div className="mt-6 max-w-3xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
           <p>Headless mode cannot ask for tool approval, so <C>--trust-tools</C> names the three QSOLink MCP servers and nothing else. The agent loads <C>part97.md</C>, <C>product.md</C> and the published dictionary in <C>dict/README.md</C>, and no other steering.</p>
-          <p>Live runs with kiro-cli 3.7.0 and 3.7.1 are in <Ext href={`${BLOB}/docs/live-runs.md`}>docs/live-runs.md</Ext>, with each hook decision.</p>
+          <p>Live runs with kiro-cli 3.7.0 and 3.7.1 are in <Ext href={`${BLOB}/docs/live-runs.md`}>docs/live-runs.md</Ext>, with each hook decision. The part97-reviewer agent and the save hook both ran in kiro-cli 3.7.1 (same file). The power install is recorded in <Ext href={`${BLOB}/docs/kiro-power.md`}>docs/kiro-power.md</Ext>.</p>
         </div>
       </Section>
 
@@ -202,8 +202,8 @@ export function KiroPage() {
         <div className="mt-6 max-w-3xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
           <p>The Property 8 test failed on three dictionary entries that made text longer: <C>compress("food")</C> returned <C>MEALS</C>, one byte more. Task 17 removed one entry and shortened two, and Property 8 now covers every entry.</p>
           <p><Ext href={`${TREE}/.kiro/specs/keep-gateway-answering`}>keep-gateway-answering</Ext> covers the Crew app, in 24 EARS requirements.</p>
-          <p><Ext href={`${TREE}/.kiro/specs/model-steps`}>model-steps</Ext> covers the optional model steps: output checks, squeeze passes, model choice and the request caps. It adds seven properties, 22 to 28.</p>
-          <p>Property 28 failed on the input <C>toString</C>: the alias table was a plain object, so <C>QSOLINK_SQUEEZE_MODEL=toString</C> returned a function instead of a model name. The lookup now uses <C>Object.hasOwn</C>. </p>
+          <p><Ext href={`${TREE}/.kiro/specs/model-steps`}>model-steps</Ext> covers the optional model steps: output checks, squeeze passes, model choice and the request caps. It adds seven properties, <C>MS-1</C> to <C>MS-7</C>.</p>
+          <p><C>MS-7</C> failed on the input <C>toString</C>: the alias table was a plain object, so <C>QSOLINK_SQUEEZE_MODEL=toString</C> returned a function instead of a model name. The lookup now uses <C>Object.hasOwn</C>. </p>
           <p>The design also records why the squeeze moved from <C>deepseek-v4-flash</C> (at most 2 of 9 live replies fit) to <C>glm-5.3-flash</C> with a number list and three passes (12 of 12).</p>
         </div>
       </Section>

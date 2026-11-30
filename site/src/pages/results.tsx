@@ -14,7 +14,7 @@ const pct = (n: number) => (n === 100 ? "100%" : `${n.toFixed(1)}%`);
 
 // proof/results.json: airtimeSecPerRequest, bytesPerRequest, maxReplyBytes.
 const COST: [string, string, string][] = [
-  ["Airtime", "9.3 s", "6.4 s"],
+  ["Airtime", "9.4 s", "6.4 s"],
   ["Bytes on air", "288", "201"],
   ["Largest reply", "256 bytes", "432 bytes"],
 ];

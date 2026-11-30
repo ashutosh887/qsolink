@@ -14,7 +14,7 @@ const USES = [
   { name: "Hooks", text: "Three runtime hooks check each line and reply. Save hooks run the matching tests as files change." },
   { name: "Spec", text: "Requirements in EARS form, a design with correctness properties, and tests that check them with fast-check." },
   { name: "Steering", text: "part97.md and product.md are the only steering the runtime agent loads." },
-  { name: "Property tests", text: "33 properties run with fast-check. They found that compress(\"food\") returned a longer word, and that toString broke model choice." },
+  { name: "Property tests", text: "49 properties across four specs run with fast-check. They found that compress(\"food\") returned a longer word, and that toString broke model choice." },
   { name: "Skill and power", text: "A skill adds a sixth template step by step. A power installs the MCP servers and two skills into another workspace." },
   { name: "Kiro Crew", text: "A Crew app polls the gateway mailbox every minute and notifies the owner when it is down." },
 ] as const;
