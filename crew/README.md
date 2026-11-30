@@ -241,7 +241,9 @@ On 30 November 2026 I ran the app inside a live Crew 0.13.1 gateway (throwaway h
 - The `net-log` cron wrote `net-log.jsonl` and `net-log.txt` (4 messages, ghost-line rate 50%, 29.9% of the 256-byte budget). A second trigger with no new traffic was skipped.
 - The dashboard page loaded through the Crew proxy and showed the traffic table and the net-log tiles.
 
-Commands, times and outputs are in [docs/live-runs.md](https://github.com/ashutosh887/qsolink/blob/main/docs/live-runs.md). Still not run: the `keeper-check` agent turn that quotes `net-log.txt`, and a default Crew home with the manifest's default paths.
+Commands, times and outputs are in [docs/live-runs.md](https://github.com/ashutosh887/qsolink/blob/main/docs/live-runs.md). - The `keeper-check` agent turn ran in the live gateway. With the test path in the cron message it read `status.json` and `net-log.txt` and answered with the pending count (0) and the net-log's ghost-line rate (0%) and top failure (none), quoted as written. Before the path was set, it looked under `~/.kiro/crew` and reported the status as unknown, because the agent cannot read `$KIROCREW_HOME`.
+
+Still not run: a default Crew home with the manifest's default paths, and the keeper-down branch.
 
 ## Related
 

@@ -284,10 +284,25 @@ Cached weather replies: 0.
 Top failure: BAD ZIP (1).
 ```
 
-A second trigger was a skipped run (no traffic since the last entry), and `net-log.jsonl` stayed at one line. The `keeper-check` agent was not triggered in this run.
+A second trigger was a skipped run (no traffic since the last entry), and `net-log.jsonl` stayed at one line. The `keeper-check` agent turn is recorded in section 5.
 
 ### 4. Dashboard
 
 With the dashboard token from `kirocrew token`, `GET /apps/qsolink-crew/api/traffic` and `/api/net-log` on port 5499 returned the rows and the entry above. Headless Chrome loaded `http://localhost:5499/apps/qsolink-crew` and the page text showed the ghost-line count (2), average reply (77), the net-log tiles (ghost-line rate 50%, budget use 29.9%), the after-action text and the traffic table with the `W1AW` row. The `DOWN1` row showed callsign `UNKNOWN`, which is the documented result for an inbox file name that is not a callsign.
 
-Result: no defect found in `crew/`, so no code change and no new test. Not covered: the scheduler's own once-a-minute firing was seen only as the `scheduled` run at 05:32:57 (idle), and the `keeper-check` agent turn.
+Result: no defect found in `crew/`, so no code change and no new test. Not covered: the scheduler's own once-a-minute firing was seen only as the `scheduled` run at 05:32:57 (idle). The `keeper-check` agent turn is in section 5.
+
+### 5. keeper-check agent turn (30 November 2026, IST)
+
+Run inside the same live Crew gateway on port 5499 (`KIROCREW_HOME=/tmp/kc-live`), which was not restarted. The command was `kirocrew cron trigger 101d3f02`, where `101d3f02` is `qsolink-crew/keeper-check`.
+
+First run, 13:19:59. The agent read `~/.kiro/crew/apps/qsolink-crew/data/status.json` and `net-log.txt`, which do not exist because this test home is `/tmp/kc-live`. It reported the gateway status as unknown and said `net-log.txt` did not exist. The manifest message only hints at `$KIROCREW_HOME`, and the agent has no way to read that variable, so on a custom home it falls back to the default path. This is the same cause as the first failure in section 2 and it is not a defect in the agent file. On a default Crew home the default path is correct.
+
+Second run, 13:21:26. I set the test path in the cron message with `kirocrew cron update 101d3f02 --message ...` (full paths under `/tmp/kc-live/apps/qsolink-crew/data/`) and triggered again. The agent made two file reads and no writes. `status.json` was `{"ok":true,"gateway":"http://localhost:8787","processed":0,"pending":0}` written at 07:51:25 UTC, under two minutes old. `net-log.txt` held the entry for 05:34:59 to 05:52:41 UTC (1 message, HFAsk). The agent answered:
+
+```
+Gateway is up, with 0 lines pending.
+Net log says: ghost-line rate 0%, top failure: none.
+```
+
+Both numbers match the file as written (`Ghost-line rate 0%.`, `Top failure: none.`). The turn took about 13 seconds and 0.34 credits. Not covered: the keeper-down branch, and a default Crew home with the manifest's default paths.
