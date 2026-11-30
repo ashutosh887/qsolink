@@ -8,10 +8,12 @@ import { kiroAgent } from "../src/agents.ts";
 import { parse } from "../src/templates.ts";
 
 const req = parse("WX:97035") as never;
+// Read once at load and restored as a real path: on the Linux CI runner tmpdir() returned "undefined" after deleting TMPDIR.
+const TMP = tmpdir();
 const qsoDirs = () => readdirSync(tmpdir()).filter((n) => n.startsWith("qsolink-"));
 
 function withFakeKiro<T>(script: string, run: (dir: string) => Promise<T>): Promise<T> {
-  const dir = mkdtempSync(join(tmpdir(), "qso-fake-"));
+  const dir = mkdtempSync(join(TMP, "qso-fake-"));
   const bin = join(dir, "kiro-cli");
   writeFileSync(bin, `#!/usr/bin/env node\n${script}\n`);
   chmodSync(bin, 0o755);
@@ -23,7 +25,7 @@ function withFakeKiro<T>(script: string, run: (dir: string) => Promise<T>): Prom
 test("kiroAgent removes its temp folder after a reply and after a failure", async () => {
   // Other test files create qsolink-* folders in parallel, so this test gets its own TMPDIR.
   const savedTmp = process.env.TMPDIR;
-  process.env.TMPDIR = mkdtempSync(join(tmpdir(), "qso-agenttmp-"));
+  process.env.TMPDIR = mkdtempSync(join(TMP, "qso-agenttmp-"));
   try {
   const before = qsoDirs().length;
   const ok = await withFakeKiro(
@@ -34,11 +36,11 @@ test("kiroAgent removes its temp folder after a reply and after a failure", asyn
   const none = await withFakeKiro(`process.exit(1);`, () => kiroAgent({ timeoutMs: 10_000 })(req, "WX:97035"));
   assert.equal(none, null);
   assert.equal(qsoDirs().length, before, "no qsolink-* folder left behind");
-  } finally { process.env.TMPDIR = savedTmp; }
+  } finally { process.env.TMPDIR = savedTmp ?? TMP; }
 });
 
 test("kiroAgent on timeout kills the child and the process it started", async () => {
-  const pidFile = join(mkdtempSync(join(tmpdir(), "qso-pid-")), "grandchild.pid");
+  const pidFile = join(mkdtempSync(join(TMP, "qso-pid-")), "grandchild.pid");
   const t0 = Date.now();
   const reply = await withFakeKiro(
     `import { spawn } from "node:child_process"; import { writeFileSync } from "node:fs";
