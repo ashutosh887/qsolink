@@ -1,6 +1,6 @@
 # Demo: the radio room
 
-The demo page at https://qsolink.vercel.app/demo is the radio room. It sends each line to the live gateway and shows the reply on a 300-baud link model with fades and drops. Answers use live NOAA and Wikipedia data. The info button in the room header lists the demo notes: how the link model behaves, that MSG and EMAIL are acknowledged and nothing is stored or sent, whether POS has an aprs.fi key, and the caps on model steps. The home page has only a one-line card that opens the room and shares its session log.
+The demo page at https://qsolink.vercel.app/demo is the radio room. It sends each line to the live gateway and shows the reply on a 300-baud link model with fades and drops. Answers use live NOAA and Wikipedia data. The info button in the room header lists the demo notes: how the link model behaves, that MSG and EMAIL are acknowledged and nothing is stored or sent, whether this gateway has an aprs.fi key (the public demo does, so POS answers), and the caps on model steps. The home page has only a one-line card that opens the room and shares its session log.
 
 The room has these parts:
 

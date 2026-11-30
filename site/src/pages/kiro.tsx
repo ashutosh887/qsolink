@@ -86,7 +86,7 @@ const CHECKLIST: { name: string; where: ReactNode; changed: ReactNode; open: Rea
     name: "MCP",
     where: <>Three stdio servers in <C>mcp/</C>: <C>@noaa</C>, <C>@aprs</C>, <C>@reply</C>. Declared only in the agent file.</>,
     changed: <>The agent reaches live forecasts and positions without code in the prompt. <C>@reply/send_reply</C> is the only way to answer, so two hooks can match that one tool.</>,
-    open: <>The aprs.fi server needs a key that is not set on the public site, so POS answers there are not live.</>,
+    open: <>The aprs.fi server needs a key. The public site has one set, so POS answers there are live. A self-hosted gateway without <C>APRS_FI_KEY</C> answers POS with a ghost line.</>,
   },
   {
     name: "Property-based testing",

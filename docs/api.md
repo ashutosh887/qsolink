@@ -18,7 +18,7 @@ Each entry of `decisions` is one gateway check:
 
 `radio` appears only when the KISS transport is on. It is `"sent"`, `"failed"`, `"queued"` (the TNC had not answered within the grace time) or `"refused"` (the client is not loopback and sent no `QSOLINK_KISS_TOKEN` bearer token). The reply is the same in every case. See [kiss-transport.md](kiss-transport.md).
 
-`noSource` is set when a data source had no answer, such as `POS:` without an aprs.fi key.
+`noSource` is set when a data source had no answer, such as `POS:` on a gateway without an aprs.fi key. The public demo has a key, so its `POS:` lookups answer.
 
 The Vercel demo function (`api/key.mjs`) serves this endpoint only.
 

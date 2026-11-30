@@ -25,7 +25,7 @@ The home page shows a disaster-day walkthrough from a recorded run: the cell and
 ## The five templates
 
 - WX:<ZIP>: forecast and active alerts from NOAA (api.weather.gov). If NOAA fails or takes over 8 s, the reply is the last good forecast for that ZIP, marked CACHED with its age. With nothing cached, the reply is a ghost line. In the outage replay (docs/outage-replay.md), with NOAA stubbed as unreachable three hours after a warm pass, 34 of 34 distinct proof-set ZIPs were answered from the cache, each marked CACHED 3H and within 256 bytes. The NOAA side is a stand-in, so this proves the replay path and not NOAA uptime.
-- POS:<CALLSIGN>: last known position of a station, from aprs.fi (needs an aprs.fi key).
+- POS:<CALLSIGN>: last known position of a station, from aprs.fi. The public demo has an aprs.fi key, so POS answers live (for example POS:W1AW returns a position marked data: aprs.fi). A self-hosted gateway needs its own APRS_FI_KEY and answers with a ghost line without one. Lookups follow the aprs.fi API terms: credit aprs.fi, User-Agent qsolink/0.1, on demand only, https.
 - EMAIL:<TO>:<SUBJECT>:<BODY>: a short email. With an SMTP server set, the reply is SENT EMAIL TO <TO> (MailHog in the demo, so no real mail is sent). Otherwise it is QUEUED EMAIL TO <TO>.
 - MSG:<CALLSIGN>:<TEXT>: a message to a station. With a mailbox file set, the reply is STORED MSG M1 FOR <CALLSIGN>. Otherwise it is QUEUED MSG TO <CALLSIGN>.
 - HFAsk:<QUESTION>: a short answer with its source. Six built-in emergency topics, then Wikipedia.

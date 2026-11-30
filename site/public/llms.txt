@@ -20,7 +20,7 @@ The public demo answers with the direct agent (no model) and live NOAA and Wikip
 ## Templates
 
 - WX:<ZIP>: forecast and alerts from NOAA
-- POS:<CALLSIGN>: last known position of a station, from aprs.fi
+- POS:<CALLSIGN>: last known position of a station, from aprs.fi (live on the public demo; a self-hosted gateway needs its own APRS_FI_KEY)
 - EMAIL:<TO>:<SUBJECT>:<BODY>: a short email
 - MSG:<CALLSIGN>:<TEXT>: a message to a station
 - HFAsk:<QUESTION>: a short answer with its source

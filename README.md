@@ -117,7 +117,7 @@ A refusal. Business traffic gets no `KEY:`, because no corrected line would be l
 < ERR:PART97:NO BUSINESS TRAFFIC N0CALL
 ```
 
-A source that is down, with the line to try again:
+A source that is down, with the line to try again. This is what a self-hosted gateway without `APRS_FI_KEY` answers to `POS:`. The public demo has a key, so there `POS:W1AW` answers with a real position (77 bytes in a live test on 30 Nov 2026):
 
 ```text
 > POS:W1AW
@@ -255,7 +255,7 @@ The server accepts 20 lines a minute per IP.
 | Template | Example line | Reply |
 | --- | --- | --- |
 | `WX:<ZIP>` | `WX:97035` | NOAA forecast and alerts for the ZIP. Live text, so the wording changes. |
-| `POS:<CALLSIGN>` | `POS:W1AW` | Last known position from aprs.fi. Needs `APRS_FI_KEY`. |
+| `POS:<CALLSIGN>` | `POS:W1AW` | Last known position from aprs.fi. Needs `APRS_FI_KEY` on a self-hosted gateway; the public demo has one. Replies end with `(data: aprs.fi)` before the callsign. Lookups are on demand only, over https, with User-Agent `qsolink/0.1`. |
 | `HFAsk:<QUESTION>` | `HFAsk:WHERE IS SHELTER` | Short answer with its source. Six built-in emergency topics, then Wikipedia. The reply ends `SRC:en.wikipedia.org/wiki/<page>` and the callsign. |
 | `MSG:<CALLSIGN>:<TEXT>` | `MSG:W1AW:BRIDGE OUT` | `QUEUED MSG TO W1AW N0CALL`, or `STORED MSG M1 FOR W1AW` when `QSOLINK_MAILBOX` is set. |
 | `EMAIL:<TO>:<SUBJECT>:<BODY>` | `EMAIL:ops@example.org:ALL SAFE:AT SHELTER B` | `QUEUED EMAIL TO ops@example.org N0CALL`, or `SENT EMAIL TO ops@example.org N0CALL` when `QSOLINK_SMTP_HOST` is set. |
@@ -744,7 +744,7 @@ Takes `{ "line": "WX:97035" }` and returns the exchange over the link model.
 | `budget`, `callsign` | The byte budget of the mode and the station callsign. |
 | `timeline` | Events with `t` in ms: `tx-start`, `tx-end`, `tx-cut`, `tx-dropped`, `gateway-reply`, `rx-end`, `rx-cut`, `rx-dropped`. |
 | `decisions` | One entry per gateway check: `{ "check": "template" \| "budget" \| "part97", "decision": "allow" \| "block", "reason": "...", "bytes"?, "budget"? }`. These are the gateway's own decisions. The Kiro hooks run only inside the Kiro agent, so the direct agent does not run them. |
-| `noSource` | Set when a data source had no answer, such as `POS:` without an aprs.fi key. |
+| `noSource` | Set when a data source had no answer, such as `POS:` on a gateway without an aprs.fi key. |
 | `drill` | `true` when `QSOLINK_DRILL` is set. Absent otherwise. |
 | `translated` | Present only with a `LANG:` suffix. Says whether the reply was translated. |
 | `radio` | Present only when the KISS transport is on: `"sent"`, `"failed"`, `"queued"` (the TNC had not answered within the grace time) or `"refused"` (the client is not loopback and sent no `QSOLINK_KISS_TOKEN` bearer token). The reply is the same in every case. |
@@ -864,7 +864,7 @@ After each deploy, check the live `/api/key` and CI, and keep one deployment. On
 
 What runs today: the gateway with its five templates, ghost lines with mechanical repair, the Part 97 checks including encoded text, the radio room, the model steps under caps, the Crew app, drill mode, the Winlink export, the after-action report and the proof run. The suite passes (475 tests) and CI is green.
 
-Not yet done: a run of the KISS transport against a TNC and a radio, an import test of the Winlink export in Winlink Express or Pat, a Crew gateway run of the `keeper-check` turn that quotes the net log, and serving the trained adapter for the squeeze step. The link in the public demo is a model, so nothing from it transmits. The public demo sets no mailbox and no aprs.fi key, so MSG and EMAIL are acknowledged and `POS:` answers with a ghost line. Set your own callsign in `QSOLINK_CALLSIGN` before you transmit.
+Not yet done: a run of the KISS transport against a TNC and a radio, an import test of the Winlink export in Winlink Express or Pat, a Crew gateway run of the `keeper-check` turn that quotes the net log, and serving the trained adapter for the squeeze step. The link in the public demo is a model, so nothing from it transmits. The public demo sets no mailbox, so MSG and EMAIL are acknowledged and nothing is stored or sent. It has an aprs.fi key, so `POS:` answers with a live position. A self-hosted gateway without `APRS_FI_KEY` answers `POS:` with a ghost line. Set your own callsign in `QSOLINK_CALLSIGN` before you transmit.
 
 ## Docs
 
@@ -872,7 +872,7 @@ Not yet done: a run of the KISS transport against a TNC and a radio, an import t
 
 ## Credits
 
-Forecasts and alerts from the NOAA National Weather Service. Station positions courtesy of [aprs.fi](https://aprs.fi). `HFAsk` answers from Wikipedia (CC BY-SA), linked in each reply. ZIP coordinates from the US Census Bureau Gazetteer. Licence counts from FCC data via ARRL. Cell-site outage figures from the FCC Communications Status Report of 2 October 2024. The IBM Plex Mono font is used under the SIL Open Font Licence (`site/public/OFL-IBMPlexMono.txt`).
+Forecasts and alerts from the NOAA National Weather Service. Station positions courtesy of [aprs.fi](https://aprs.fi), read under the aprs.fi API terms: every position reply names aprs.fi as its data source, requests send the User-Agent `qsolink/0.1`, a lookup runs only when an operator keys a `POS:` line, and all calls use https. `HFAsk` answers from Wikipedia (CC BY-SA), linked in each reply. ZIP coordinates from the US Census Bureau Gazetteer. Licence counts from FCC data via ARRL. Cell-site outage figures from the FCC Communications Status Report of 2 October 2024. The IBM Plex Mono font is used under the SIL Open Font Licence (`site/public/OFL-IBMPlexMono.txt`).
 
 ## Licence
 
