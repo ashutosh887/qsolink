@@ -31,7 +31,7 @@ function frontmatter(text: string): Record<string, string> {
 }
 
 test("plugin.json names the plugin and carries a version and description", () => {
-  const p = json("powers/qsolink/plugin.json");
+  const p = json("powers/plugin.json");
   assert.equal(p.name, "qsolink");
   assert.match(p.version, /^\d+\.\d+\.\d+$/);
   assert.ok(p.description.length > 20);
@@ -39,7 +39,7 @@ test("plugin.json names the plugin and carries a version and description", () =>
 });
 
 test("mcp.json declares the noaa, aprs and reply servers and each script exists", () => {
-  const { mcpServers } = json("powers/qsolink/mcp.json");
+  const { mcpServers } = json("powers/mcp.json");
   assert.deepEqual(Object.keys(mcpServers).sort(), ["aprs", "noaa", "reply"]);
   for (const s of Object.values(mcpServers) as { command: string; args: string[] }[]) {
     assert.equal(s.command, "node");

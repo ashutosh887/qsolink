@@ -43,7 +43,7 @@ const DEV: { name: string; href: string; body: ReactNode }[] = [
   { name: ".kiro/hooks/proof-on-save.json", href: `${BLOB}/.kiro/hooks/proof-on-save.json`, body: "A PostFileSave hook. Saving src/templates.ts or dict/dictionary.json replays the offline 200-request proof set, prints the share answered within 3 round trips and fails if it drops below the committed result. It writes no files." },
   { name: ".kiro/agents/part97-reviewer.json", href: `${BLOB}/.kiro/agents/part97-reviewer.json`, body: "A second custom agent for development only. It has read-only tools, loads part97.md, and a UserPromptSubmit hook gives it the uncommitted diff. It answers PASS, FAIL or NOT TOUCHED for each Part 97 rule and ends with a verdict. It never handles operator traffic." },
   { name: ".kiro/skills/add-template", href: `${TREE}/.kiro/skills/add-template`, body: "A skill that adds a sixth template step by step: parser, ghost lines, budget, Part 97 checks, spec, tests, proof set and README, with a check after each step." },
-  { name: "powers/qsolink", href: `${TREE}/powers/qsolink`, body: "A power that packages the three MCP servers and the on-air-rules skill, so another Kiro workspace can install them." },
+  { name: "powers", href: `${TREE}/powers`, body: "A power that packages the three MCP servers and the on-air-rules skill, so another Kiro workspace can install them." },
 ];
 
 const SURFACES: [string, string, string][] = [
@@ -95,7 +95,7 @@ const CHECKLIST: { name: string; where: ReactNode; changed: ReactNode; open: Rea
   },
   {
     name: "Skills and powers",
-    where: <><C>.kiro/skills/add-template</C> and <C>powers/qsolink</C>, which bundles the three MCP servers and an on-air rules skill.</>,
+    where: <><C>.kiro/skills/add-template</C> and <C>powers</C>, which bundles the three MCP servers and an on-air rules skill.</>,
     changed: <>Both were written to hand the project to another Kiro workspace. Neither changed how this build was made.</>,
     open: <>No run is recorded of Kiro using the skill or installing the power.</>,
   },

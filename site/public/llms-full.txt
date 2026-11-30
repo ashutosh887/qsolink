@@ -108,7 +108,7 @@ Gemma adapter (trained, not served, not measured): scripts/gemma-dataset.mjs bui
 - Agents: qsolink (runtime), qsolink-redteam (breaks the rules on purpose to test the hooks) and part97-reviewer (development only, read-only, checks the uncommitted diff against part97.md, with a hook that supplies the diff).
 - Steering: .kiro/steering/ holds product, tech, structure and Part 97 rules. The runtime agent loads only part97.md and product.md.
 - Skill: .kiro/skills/add-template/ lists the steps for adding a sixth template without breaking the parser, ghost lines, byte budget, Part 97 check, spec, tests, proof set or dictionary.
-- Power: powers/qsolink/ has a plugin.json manifest, an on-air-rules skill and an mcp.json that starts the servers in mcp/.
+- Power: powers/ has a plugin.json manifest, an on-air-rules skill and an mcp.json that starts the servers in mcp/.
 - MCP: mcp/ holds small stdio servers for NOAA, aprs.fi and the reply. The reply server also has send_email and store_message.
 - Fuzz tests: test/fuzz-*.test.ts send hostile input, oversized and malformed bodies, rate-limit bursts and prototype keys to the parser, the gateway and the server. They found six bugs, all fixed: a JSON body of null, a bad percent escape in the URL, a multibyte character split across body chunks, control characters in a line, an agent that returned a non-string, and a weak business-word check.
 - Headless CLI: src/agents.ts runs one kiro-cli turn per line.
