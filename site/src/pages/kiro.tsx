@@ -4,7 +4,7 @@ import { Section } from "@/components/chapter";
 import { ScrollX } from "@/components/scroll-x";
 import { Code } from "@/components/code-block";
 import { Ext } from "@/components/ext";
-import { PageHead, BLOB, TREE } from "@/components/layout";
+import { PageHead, BLOB, TREE, BLOG } from "@/components/layout";
 
 // Verbatim from .kiro/agents/qsolink.json, hooks[1].
 const BUDGET_HOOK = `{
@@ -174,6 +174,7 @@ export function KiroPage() {
         <div className="mt-6 max-w-3xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
           <p>Headless mode cannot ask for tool approval, so <C>--trust-tools</C> names the three QSOLink MCP servers and nothing else. The agent loads <C>part97.md</C>, <C>product.md</C> and the published dictionary in <C>dict/README.md</C>, and no other steering.</p>
           <p>Live runs with kiro-cli 3.7.0 and 3.7.1 are in <Ext href={`${BLOB}/docs/live-runs.md`}>docs/live-runs.md</Ext>, with each hook decision. The part97-reviewer agent and the save hook both ran in kiro-cli 3.7.1 (same file). The power install is recorded in <Ext href={`${BLOB}/docs/kiro-power.md`}>docs/kiro-power.md</Ext>.</p>
+          <p>What those runs taught me about Kiro, with the error text and each fix, is in the blog post <Ext href={BLOG}>What I learned about Kiro by making it answer ham radio in one 256-byte turn</Ext>.</p>
         </div>
       </Section>
 

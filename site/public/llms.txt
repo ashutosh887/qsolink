@@ -17,6 +17,10 @@ The public demo answers with the direct agent (no model) and live NOAA and Wikip
 
 - [QSOLink on YouTube](https://www.youtube.com/watch?v=lTUVzJzVmjY) (2:50): the radio room, the hooks blocking a red-team reply, Part 97, the specs and tests, the results and the Crew app
 
+## Writing
+
+- [What I learned about Kiro by making it answer ham radio in one 256-byte turn](https://dev.to/ashutosh887/what-i-learned-about-kiro-by-making-it-answer-ham-radio-in-one-256-byte-turn-3j4): what live kiro-cli runs, a Kiro Crew gateway and property tests showed about hooks, steering, powers and Crew while building QSOLink, written for the Kiroween 2026 hackathon
+
 ## Full text
 
 - [llms-full.txt](https://qsolink.vercel.app/llms-full.txt): the whole project as one plain-text file: templates, ghost lines, hooks, results, Kiro features, the Crew app, Part 97 and how to run it

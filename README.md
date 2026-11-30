@@ -13,13 +13,13 @@
 ![properties](https://img.shields.io/badge/properties-49-informational.svg)
 ![built with Kiro](https://img.shields.io/badge/built%20with-Kiro-7c3aed.svg)
 
-[Site](https://qsolink.vercel.app) · [Try it](https://qsolink.vercel.app/demo) · [Video](https://www.youtube.com/watch?v=lTUVzJzVmjY) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Templates](#the-five-templates) · [Part 97](#fcc-part-97) · [Results](#results) · [Built with Kiro](#built-with-kiro) · [Crew app](#kiro-crew-app) · [API](#api-reference) · [Configuration](#configuration) · [Docs](#docs)
+[Site](https://qsolink.vercel.app) · [Try it](https://qsolink.vercel.app/demo) · [Video](https://www.youtube.com/watch?v=lTUVzJzVmjY) · [Blog](https://dev.to/ashutosh887/what-i-learned-about-kiro-by-making-it-answer-ham-radio-in-one-256-byte-turn-3j4) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Templates](#the-five-templates) · [Part 97](#fcc-part-97) · [Results](#results) · [Built with Kiro](#built-with-kiro) · [Crew app](#kiro-crew-app) · [API](#api-reference) · [Configuration](#configuration) · [Docs](#docs)
 
 <br>
 
 [![A recorded exchange where a slip gets a ghost line and the corrected line is queued](docs/demo.gif)](https://qsolink.vercel.app/demo)
 
-[Watch the 2:50 video on YouTube](https://www.youtube.com/watch?v=lTUVzJzVmjY)
+[Watch the 2:50 video on YouTube](https://www.youtube.com/watch?v=lTUVzJzVmjY) · [Read what building it taught me about Kiro](https://dev.to/ashutosh887/what-i-learned-about-kiro-by-making-it-answer-ham-radio-in-one-256-byte-turn-3j4)
 
 </div>
 
@@ -577,7 +577,7 @@ The stub model makes 308 calls in this run. About 20% of its rewrites are sloppy
 
 ## Built with Kiro
 
-Kiro built QSOLink and runs it. The specs, steering and agents live in `.kiro/`, and headless `kiro-cli` answers each message in the Kiro mode. The [Kiro page](https://qsolink.vercel.app/kiro) shows the same parts.
+Kiro built QSOLink and runs it. The specs, steering and agents live in `.kiro/`, and headless `kiro-cli` answers each message in the Kiro mode. The [Kiro page](https://qsolink.vercel.app/kiro) shows the same parts. What the live runs taught me about Kiro, with the error text and each fix, is in the blog post [What I learned about Kiro by making it answer ham radio in one 256-byte turn](https://dev.to/ashutosh887/what-i-learned-about-kiro-by-making-it-answer-ham-radio-in-one-256-byte-turn-3j4).
 
 ### Specs
 

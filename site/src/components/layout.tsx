@@ -10,6 +10,7 @@ export const REPO = "https://github.com/ashutosh887/qsolink";
 export const BLOB = `${REPO}/blob/main`;
 export const TREE = `${REPO}/tree/main`;
 export const VIDEO = "https://www.youtube.com/watch?v=lTUVzJzVmjY";
+export const BLOG = "https://dev.to/ashutosh887/what-i-learned-about-kiro-by-making-it-answer-ham-radio-in-one-256-byte-turn-3j4";
 
 export function GitHubMark({ className }: { className?: string }) {
   return (
