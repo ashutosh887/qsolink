@@ -55,7 +55,7 @@
       {
         "route": "/apps/qsolink-crew",
         "label": "QSOLink",
-        "icon": "Radio",
+        "icon": "Ghost",
         "iconUrl": "icon.png"
       }
     ]

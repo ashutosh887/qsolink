@@ -177,7 +177,7 @@ The app needs no secrets. `KIRO_API_KEY` and `APRS_FI_KEY` belong to the gateway
 | Field | Use here |
 | --- | --- |
 | `name`, `version`, `displayName`, `description`, `author`, `license`, `tags`, `repo`, `highlights`, `minKiroCrewVersion` | Listing metadata. |
-| `iconPath`, `screenshots`, `ui.pages[].iconUrl` | App icon and two dashboard screenshots. Installed apps show the `iconUrl` image. `icon` also names the Lucide icon `Radio`. |
+| `iconPath`, `screenshots`, `ui.pages[].iconUrl` | App icon, the QSOLink ghost, and two dashboard screenshots. Installed apps show the `iconUrl` image. `icon` also names the Lucide icon `Ghost`. |
 | `agents`, `skills` | `agents/gateway-keeper.json`, `skills/poll-mailbox` and `skills/net-log`. |
 | `crons` | `poll-mailbox`: script `scripts/poll.py:run` every 60 s. `net-log`: script `scripts/net-log.py:run` every hour. `keeper-check`: agent `gateway-keeper` every hour. |
 | `backend` | `src/dashboard-server.mjs`, type `node`, health check `/health`. |
