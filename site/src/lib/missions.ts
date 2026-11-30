@@ -38,3 +38,11 @@ export function advance(p: Progress, line: string, r: Outcome): Progress {
   }
   return { done, pending };
 }
+
+// The mission to show instructions for: the ghost-line fix when one is waiting, otherwise the first one not done. Null when all are done.
+export function activeMission(p: Progress): { mission: Mission; waiting: boolean } | null {
+  const recover = MISSIONS.find((m) => m.id === "recover");
+  if (recover && p.pending !== null && !p.done.has("recover")) return { mission: recover, waiting: true };
+  const next = MISSIONS.find((m) => !p.done.has(m.id));
+  return next ? { mission: next, waiting: false } : null;
+}

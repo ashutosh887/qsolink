@@ -31,7 +31,7 @@ export function DemoRail({ meaning, checks, wide, bytes, settled, budget, link, 
     <aside aria-label="What happened" className="grid content-start gap-5 border-t border-term-line px-4 py-4 sm:px-5 lg:min-h-0 lg:overflow-y-auto lg:border-t-0 lg:border-l">
       <section aria-labelledby="rail-meaning" className={cn("rounded-lg border bg-term-2 px-3.5 py-3", meaning ? MEANING_TONE[meaning.m.tone] : "border-term-line")}>
         <h2 id="rail-meaning" className={PANEL_TITLE}>What the last reply meant</h2>
-        <div role="status" aria-live="polite" className="mt-1.5 font-sans">
+        <div className="mt-1.5 font-sans">
           {meaning ? (
             <>
               <p className="m-0 text-[15px] leading-snug font-semibold text-term-ink">{meaning.m.title}</p>

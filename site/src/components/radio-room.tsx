@@ -1,19 +1,21 @@
 // The radio room: the whole /demo screen. A "Start here" strip, the line builder, the 300-baud log with the ghost line, and a rail that says what the last reply meant. Every reply comes from POST /api/key.
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { memo, useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { ArrowDown, HelpCircle, Maximize2, Minimize2, Volume2, VolumeX, Waves } from "lucide-react";
 import { GhostMark } from "@/components/ghost-mark";
 import { ConsoleChips } from "@/components/console-chips";
-import { trapTab, useImmersive } from "@/components/console-immersive";
+import { DemoInfo } from "@/components/demo-info";
+import { trapTab, useImmersive, useInertBackground } from "@/components/console-immersive";
 import { Composer, FOCUS } from "@/components/composer";
 import { DemoRail, type Link } from "@/components/demo-rail";
 import { MissionStrip } from "@/components/missions";
 import { SoundConsent, useSound } from "@/components/radio-room-sound";
 import { useMedia } from "@/hooks/use-media";
 import { ghostHint } from "@/lib/compose";
-import { CPS, DEFAULT_BUDGET, DISASTER_DAY, GREETING, HELP_LINES, LINK_QUIPS, airSeconds, historyLines, isLinkFailure, keyLine, localCommand, quipFor, type Decision, type KeyResult } from "@/lib/console";
+import { CPS, DEFAULT_BUDGET, DISASTER_DAY, GREETING, HELP_LINES, LINK_QUIPS, airSeconds, historyLines, isNoKeyReply, keyLine, localCommand, quipFor, type Decision, type KeyResult } from "@/lib/console";
 import { explain, type Meaning } from "@/lib/explain";
 import { advance, fold, START as NO_PROGRESS } from "@/lib/missions";
-import { addToSession, loadSession, takeFirstSend, toExchange } from "@/lib/session";
+import { shouldKeyAgain } from "@/lib/first-send";
+import { addToSession, loadSession, toExchange } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 type LineKind = "tx" | "unsent" | "rx" | "rx-err" | "why" | "cmd" | "local";
@@ -24,6 +26,8 @@ interface Guide { quip: string; line: string | null; scared: number }
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const utf8 = new TextEncoder();
 const HISTORY_MAX = 50;
+const LOG_MAX = 200;
+const capLog = (ls: LogLine[]): LogLine[] => (ls.length > LOG_MAX ? ls.slice(-LOG_MAX) : ls);
 const START: LogLine[] = [{ id: 0, kind: "why", text: "Standing by on 7.070 MHz. Pick a mission above, build a line, or type a whole line below." }];
 
 const LINE_STYLE: Record<LineKind, string> = {
@@ -37,7 +41,12 @@ const LINE_STYLE: Record<LineKind, string> = {
 };
 const TONE_TEXT: Record<Tone, string> = { idle: "text-term-ink", live: "text-term-warn", good: "text-term-rx", warn: "text-term-warn", bad: "text-term-bad" };
 
-const BTN = cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md border border-term-line bg-term-2 px-3 font-sans text-[13px] whitespace-nowrap text-term-ink transition-colors hover:bg-term-line disabled:opacity-50 lg:min-h-9 lg:min-w-0", FOCUS);
+// One log row. Memoised so the characters crawling onto the last line do not re-render the lines above it.
+const Row = memo(function Row({ kind, text }: { kind: LineKind; text: string }) {
+  return <p className={cn("m-0 whitespace-pre-wrap", LINE_STYLE[kind])}>{text}</p>;
+});
+
+const BTN = cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md border border-term-line bg-term-2 px-3 font-sans text-[13px] whitespace-nowrap text-term-ink transition-colors hover:bg-term-line aria-disabled:opacity-50 lg:min-h-9 lg:min-w-0", FOCUS);
 const ICON_LABEL = "max-lg:sr-only";
 
 export function RadioRoom() {
@@ -63,6 +72,7 @@ export function RadioRoom() {
   const [meaning, setMeaning] = useState<{ m: Meaning; line: string } | null>(null);
   const [progress, setProgress] = useState(NO_PROGRESS);
   const [announce, setAnnounce] = useState("");
+  const [noKey, setNoKey] = useState(false);
 
   const rootRef = useRef<HTMLElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -80,10 +90,12 @@ export function RadioRoom() {
   const draftRef = useRef("");
   const scriptRef = useRef(0);
   const lastRef = useRef<"ok" | "ghost" | "lost" | "fail">("ok");
+  const failRef = useRef<"limited" | "offline" | "timeout" | "error">("offline");
 
   // Lines keyed on the home page carry over: they join the log, the recall list and the mission progress.
   const carried = useRef(false);
   useEffect(() => {
+    const load = () => {
     if (carried.current) return;
     carried.current = true;
     const earlier = loadSession();
@@ -93,7 +105,7 @@ export function RadioRoom() {
       rows.push({ id: idRef.current++, kind: "tx", text: e.line });
       rows.push(e.reply ? { id: idRef.current++, kind: e.ghost ? "rx-err" : "rx", text: e.reply } : { id: idRef.current++, kind: "why", text: "The link lost this one." });
     }
-    setLines((ls) => [...ls, ...rows]);
+    setLines((ls) => capLog([...ls, ...rows]));
     sentRef.current = earlier.map((e) => e.line).slice(-HISTORY_MAX);
     setProgress(fold(earlier));
     const last = earlier[earlier.length - 1]!;
@@ -101,6 +113,10 @@ export function RadioRoom() {
     setChecks(last.decisions);
     setCallsign(last.callsign);
     setGuide({ quip: "Welcome back. Your earlier lines are in the log. Keep going with the next mission.", line: null, scared: 0 });
+    };
+    // A prerendered page mounts before the visitor arrives; read the session once they do.
+    if ((document as Document & { prerendering?: boolean }).prerendering) { document.addEventListener("prerenderingchange", load, { once: true }); return () => document.removeEventListener("prerenderingchange", load); }
+    load();
   }, []);
 
   useEffect(() => {
@@ -109,17 +125,24 @@ export function RadioRoom() {
   }, [lines, full]);
 
   useEffect(() => {
-    if (full && finePointer) rawRef.current?.focus({ preventScroll: true });
+    if (full) (finePointer ? rawRef : fullBtnRef).current?.focus({ preventScroll: true });
     else if (wasFull.current) fullBtnRef.current?.focus({ preventScroll: true });
     wasFull.current = full;
   }, [full, finePointer]);
 
   const addLine = (kind: LineKind, text: string): number => {
     const id = idRef.current++;
-    setLines((ls) => [...ls, { id, kind, text }]);
+    setLines((ls) => capLog([...ls, { id, kind, text }]));
     return id;
   };
-  const patchLine = (id: number, patch: Partial<LogLine>) => setLines((ls) => ls.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+  // The line being typed is nearly always the last one, so look there first.
+  const patchLine = (id: number, patch: Partial<LogLine>) => setLines((ls) => {
+    const at = ls[ls.length - 1]?.id === id ? ls.length - 1 : ls.findIndex((l) => l.id === id);
+    if (at < 0) return ls;
+    const next = ls.slice();
+    next[at] = { ...ls[at]!, ...patch };
+    return next;
+  });
 
   // Types text onto the log at the link rate, CPS characters a second. Under reduced motion it appears at once.
   const crawl = async (id: number, text: string, onBytes?: (n: number) => void) => {
@@ -135,12 +158,13 @@ export function RadioRoom() {
     }
   };
 
-  const showGhost = (why: string | null, line: string | null, quip: string) => {
+  // `say` is the one sentence a screen reader hears for this exchange.
+  const showGhost = (why: string | null, line: string | null, quip: string, say: string) => {
     if (why) addLine("why", why);
     nextRef.current = line;
     filledRef.current = null;
     setGuide((g) => ({ quip, line, scared: (g?.scared ?? 0) + 1 }));
-    setAnnounce([why, quip, line ? `Next line to key: ${line}` : ""].filter(Boolean).join(" "));
+    setAnnounce(line ? `${say} Next line to key is ready.` : say);
   };
 
   const runLocal = (cmd: "help" | "clear" | "history", line: string) => {
@@ -150,15 +174,15 @@ export function RadioRoom() {
     const out = cmd === "help" ? HELP_LINES : historyLines(sentRef.current);
     const base = idRef.current;
     idRef.current += out.length + 1;
-    setLines((ls) => [...ls, { id: base, kind: "cmd", text: line }, ...out.map((text, i) => ({ id: base + 1 + i, kind: "local" as const, text }))]);
+    setLines((ls) => capLog([...ls, { id: base, kind: "cmd", text: line }, ...out.map((text, i) => ({ id: base + 1 + i, kind: "local" as const, text }))]));
     setAnnounce(cmd === "help" ? "Help listed in the log." : "History listed in the log.");
   };
 
   const finish = () => {
     busyRef.current = false;
     setBusy(false);
-    // The builder's submit button is disabled while sending, which drops focus to the page. Put it back on the line box.
-    if (finePointer && !scriptRef.current && (!document.activeElement || document.activeElement === document.body)) rawRef.current?.focus({ preventScroll: true });
+    // If focus fell to the page during the send, put it back on the line box, for every kind of pointer.
+    if (!scriptRef.current && (!document.activeElement || document.activeElement === document.body)) rawRef.current?.focus({ preventScroll: true });
   };
 
   // Keys one line, or runs a local command. The room stays locked until the exchange ends, even if it throws.
@@ -200,20 +224,24 @@ export function RadioRoom() {
     const outcome = await keyLine(line);
     if (outcome.kind !== "result") {
       lastRef.current = "fail";
-      setLink(outcome.kind === "offline" ? "drop" : "idle");
+      failRef.current = outcome.kind;
+      setLink(outcome.kind === "offline" || outcome.kind === "timeout" ? "drop" : "idle");
       patchLine(tx, { kind: "unsent" });
       await crawl(tx, line);
       if (outcome.kind === "limited") {
         setState({ text: "Refused", tone: "bad" });
-        showGhost(`Not sent. ${outcome.error ?? "The gateway is taking no more lines this minute."}`, line, LINK_QUIPS.limited);
+        showGhost(`Not sent. ${outcome.error ?? "The gateway is taking no more lines this minute."}`, line, LINK_QUIPS.limited, "The gateway is taking no more lines this minute.");
+      } else if (outcome.kind === "timeout") {
+        setState({ text: "Gateway too slow", tone: "bad" });
+        showGhost("Not sent. The gateway took longer than 15 seconds to answer.", line, LINK_QUIPS.offline, "The gateway took too long to answer.");
       } else if (outcome.kind === "offline") {
         setState({ text: "Gateway offline", tone: "bad" });
         const off = typeof navigator !== "undefined" && navigator.onLine === false;
-        showGhost(off ? "Not sent. This device has no connection." : "Not sent. The gateway did not answer.", line, off ? "No connection from here. Reconnect, then key the same line." : LINK_QUIPS.offline);
+        showGhost(off ? "Not sent. This device has no connection." : "Not sent. The gateway did not answer.", line, off ? "No connection from here. Reconnect, then key the same line." : LINK_QUIPS.offline, off ? "This device has no connection." : "The gateway did not answer.");
       } else {
         const theirs = /^(server error|HTTP 5)/.test(outcome.error);
         setState({ text: "Refused", tone: "bad" });
-        showGhost(`Not sent. The gateway returned an error: ${outcome.error}.`, theirs ? line : "WX:97035", theirs ? "The gateway hit an error on its side. Key the same line again." : LINK_QUIPS.error);
+        showGhost(`Not sent. The gateway returned an error: ${outcome.error}.`, theirs ? line : "WX:97035", theirs ? "The gateway hit an error on its side. Key the same line again." : LINK_QUIPS.error, "The gateway returned an error.");
       }
       return;
     }
@@ -223,16 +251,14 @@ export function RadioRoom() {
     setAirMs(data.up.ms);
     record(line, data);
 
-    // A visitor's very first line gets one real second try when the simulated link spoils it.
-    const first = !retried && takeFirstSend();
-    if (first && isLinkFailure(data)) {
+    // A visitor's very first line gets one real second try when the link spoils it.
+    if (shouldKeyAgain(data, retried)) {
       lastRef.current = "lost";
       setLink(data.status === "ok" ? "fade" : "drop");
       if (data.status === "ok" || data.status === "lost-down") {
         if (data.reply) await crawl(addLine("rx-err", ""), data.reply);
       }
-      addLine("why", "The simulated link lost your first line, as HF sometimes does. Keying it once more for you, as an operator would.");
-      setAnnounce("The link lost your first line. Keying it once more.");
+      addLine("why", "The link lost your first line, as HF sometimes does. Keying it once more for you, as an operator would.");
       if (!reduced) await sleep(700);
       return transmit(line, true);
     }
@@ -241,13 +267,13 @@ export function RadioRoom() {
     if (data.status === "lost-up") {
       setLink("drop");
       setState({ text: "Lost going up", tone: "bad" });
-      showGhost("Your line was lost on the way up. It never reached the gateway.", data.nextLine ?? line, LINK_QUIPS["lost-up"]);
+      showGhost("Your line was lost on the way up. It never reached the gateway.", data.nextLine ?? line, LINK_QUIPS["lost-up"], "Your line was lost on the way up.");
       return;
     }
     if (data.status === "cut-up") {
       setLink("fade");
       setState({ text: "Cut by a fade", tone: "warn" });
-      showGhost("A fade cut your line mid-send. It never reached the gateway.", data.nextLine ?? line, LINK_QUIPS["cut-up"]);
+      showGhost("A fade cut your line mid-send. It never reached the gateway.", data.nextLine ?? line, LINK_QUIPS["cut-up"], "A fade cut your line mid-send.");
       return;
     }
 
@@ -257,6 +283,7 @@ export function RadioRoom() {
     setLink("receiving");
     if (data.budget) setBudget(data.budget);
     if (data.callsign) setCallsign(data.callsign);
+    if (/^POS:/i.test(line)) setNoKey(isNoKeyReply(data.reply));
     if (data.reply) {
       sound.burst(data.reply);
       const rx = addLine(data.ghost ? "rx-err" : "rx", "");
@@ -272,15 +299,15 @@ export function RadioRoom() {
 
     if (data.status === "lost-down") {
       setState(data.reply ? { text: "Reply faded", tone: "warn" } : { text: "Reply lost", tone: "bad" });
-      showGhost("The reply faded out on the way down.", data.nextLine ?? line, LINK_QUIPS["lost-down"]);
+      showGhost("The reply faded out on the way down.", data.nextLine ?? line, LINK_QUIPS["lost-down"], "The reply faded out on the way down.");
     } else if (data.ghost) {
       setState({ text: "Rejected, see ghost line", tone: "warn" });
       const hint = ghostHint(data.reply, data.nextLine);
-      showGhost(null, hint.line, hint.quip ?? quipFor(data.reply));
+      showGhost(null, hint.line, hint.quip ?? quipFor(data.reply), explain(toExchange(line, data)).title);
     } else {
       setState({ text: "Reply received", tone: "good" });
       setGuide({ quip: "Reply received. Pick the next mission, or key a mistake on purpose and watch the ghost line.", line: null, scared: 0 });
-      setAnnounce(`Reply: ${data.reply}`);
+      setAnnounce(explain(toExchange(line, data)).title);
     }
   };
 
@@ -330,6 +357,13 @@ export function RadioRoom() {
         await key(step.line);
         if (!(await waitIdle())) return;
         if (lastRef.current === "ok" || lastRef.current === "ghost") break;
+        if (lastRef.current === "fail") {
+          stopScript();
+          const why = failRef.current === "limited" ? "The gateway is taking no more lines this minute. Run it again in a minute." : "The gateway did not take that line. Run it again when it answers.";
+          addLine("why", `Disaster day stopped. ${why}`);
+          setAnnounce("Disaster day stopped. The gateway did not take the line.");
+          return;
+        }
         if (!(await wait(900))) return;
         addLine("why", "The link lost that line. The script keys it again.");
       }
@@ -388,6 +422,7 @@ export function RadioRoom() {
     document.getElementById("reference")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
   };
 
+  useInertBackground(rootRef, full);
   const rawBytes = utf8.encode(raw).length;
   const locked = busy || scripting;
 
@@ -396,6 +431,8 @@ export function RadioRoom() {
       ref={rootRef}
       id="room"
       aria-labelledby="room-title"
+      role={full ? "dialog" : undefined}
+      aria-modal={full ? true : undefined}
       onKeyDown={(e) => { if (full && !e.defaultPrevented && rootRef.current?.contains(e.target as Node)) trapTab(e, rootRef.current); }}
       style={full && height ? { height } : undefined}
       className={cn(
@@ -408,10 +445,11 @@ export function RadioRoom() {
           <GhostMark eye="var(--term)" className="h-[22px] w-[19px] shrink-0 text-term-ghost" />
           <h1 id="room-title" className={cn("m-0 shrink-0 font-sans text-[15px] font-semibold", sound.on && "max-sm:sr-only")}>Radio room</h1>
           <p className="m-0 min-w-0 flex-1 font-sans text-[13px] max-sm:hidden">
-            <span role="status" className={cn("block truncate", TONE_TEXT[state.tone])}>{state.text}</span>
+            <span className={cn("block truncate", TONE_TEXT[state.tone])}>{state.text}</span>
           </p>
           <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-1.5 sm:gap-2">
-            <button type="button" onClick={() => void key("HELP")} disabled={locked} aria-label="Help" title="List the templates with examples" className={BTN}>
+            <DemoInfo noKey={noKey} />
+            <button type="button" onClick={() => { if (!locked) void key("HELP"); }} aria-disabled={locked} aria-label="Help" title="List the templates with examples" className={BTN}>
               <HelpCircle className="size-4 lg:size-3.5" aria-hidden="true" /><span className={ICON_LABEL} aria-hidden="true">Help</span>
             </button>
             {sound.on && (
@@ -419,9 +457,9 @@ export function RadioRoom() {
                 <Waves className="size-4 lg:size-3.5" aria-hidden="true" /><span className={ICON_LABEL} aria-hidden="true">Full reply</span>
               </button>
             )}
-            <button ref={soundBtnRef} type="button" onClick={sound.toggle} aria-pressed={sound.on} aria-label={`Sound ${sound.on ? "on" : "off"}`} title={`Sound ${sound.on ? "on" : "off"}. Click to turn it ${sound.on ? "off" : "on"}.`} className={cn(BTN, sound.on && "border-term-ghost/60 text-term-ghost")}>
+            <button ref={soundBtnRef} type="button" onClick={sound.toggle} aria-pressed={sound.on} aria-label="Sound" title="Modem sound for each reply. Off until you turn it on." className={cn(BTN, sound.on && "border-term-ghost/60 text-term-ghost")}>
               {sound.on ? <Volume2 className="size-4 lg:size-3.5" aria-hidden="true" /> : <VolumeX className="size-4 lg:size-3.5" aria-hidden="true" />}
-              <span className={ICON_LABEL} aria-hidden="true">Sound {sound.on ? "on" : "off"}</span>
+              <span className={ICON_LABEL} aria-hidden="true">Sound</span>
             </button>
             <button type="button" onClick={toReference} aria-label="Line formats" title="Jump to the line formats and keys" className={cn(BTN, "max-sm:hidden")}>
               <ArrowDown className="size-4 lg:size-3.5" aria-hidden="true" /><span className={ICON_LABEL} aria-hidden="true">Line formats</span>
@@ -443,7 +481,7 @@ export function RadioRoom() {
       <MissionStrip progress={progress} onLoad={fillRaw} scripting={scripting} disabled={busy} onScript={() => void playScript()} />
 
       <div className="grid min-h-0 flex-1 max-lg:overflow-y-auto lg:grid-cols-[19rem_minmax(0,1fr)_16rem] xl:grid-cols-[22rem_minmax(0,1fr)_18rem]">
-        <aside aria-label="Line builder" className="min-h-0 overflow-y-auto border-b border-term-line px-4 py-4 sm:px-5 lg:border-r lg:border-b-0">
+        <section aria-label="Line builder" className="min-h-0 overflow-y-auto border-b border-term-line px-4 py-4 sm:px-5 lg:border-r lg:border-b-0">
           <Composer locked={locked} onKey={(l) => void key(l)} />
           <details className="group mt-5 border-t border-term-line pt-3">
             <summary className={cn("flex min-h-11 cursor-pointer list-none items-center rounded-md font-sans text-[13px] font-medium text-term-ink [&::-webkit-details-marker]:hidden", FOCUS)}>
@@ -455,7 +493,7 @@ export function RadioRoom() {
               <ConsoleChips onPick={fillRaw} />
             </div>
           </details>
-        </aside>
+        </section>
 
         <div ref={logBoxRef} className="flex min-h-0 flex-col">
           <div
@@ -466,7 +504,7 @@ export function RadioRoom() {
             tabIndex={0}
             className={cn("h-[46dvh] min-h-[260px] flex-1 overflow-y-auto px-4 py-4 font-mono text-[13.5px] leading-[1.7] break-words sm:px-6 sm:text-sm lg:h-auto lg:min-h-0", FOCUS, "focus-visible:ring-inset")}
           >
-            {lines.map((l) => <p key={l.id} className={cn("m-0 whitespace-pre-wrap", LINE_STYLE[l.kind])}>{l.text}</p>)}
+            {lines.map((l) => <Row key={l.id} kind={l.kind} text={l.text} />)}
           </div>
           <p className="sr-only" role="status" aria-live="polite">{announce}</p>
 
@@ -506,7 +544,7 @@ export function RadioRoom() {
                 placeholder="WX:97035, or HELP"
                 className="min-w-0 flex-1 bg-transparent py-2 font-mono text-[16px] text-term-ink outline-none placeholder:font-sans placeholder:text-[13.5px] placeholder:text-term-dim read-only:opacity-60 sm:text-[15px]"
               />
-              <button type="submit" disabled={locked} className={cn("inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-4 font-sans text-sm font-semibold transition-colors disabled:opacity-50 lg:h-9", FOCUS, raw.trim() && !locked ? "bg-term-ink text-term hover:bg-term-ink/90" : "bg-term-line text-term-ink hover:bg-term-line/80")}>
+              <button type="submit" aria-disabled={locked} className={cn("inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-4 font-sans text-sm font-semibold transition-colors aria-disabled:opacity-50 lg:h-9", FOCUS, raw.trim() && !locked ? "bg-term-ink text-term hover:bg-term-ink/90" : "bg-term-line text-term-ink hover:bg-term-line/80")}>
                 Send
               </button>
             </div>

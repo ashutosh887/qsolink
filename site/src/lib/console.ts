@@ -21,12 +21,12 @@ export const CHIP_GROUPS: readonly ChipGroup[] = [
     { line: "MSG:W1AW:ALL SAFE", what: "A short message for another station" },
   ] },
   { id: "email", label: "Email", chips: [
-    { line: "EMAIL:ops@example.org:SHELTER:12 BEDS FREE", what: "A short email, acknowledged only on this site" },
+    { line: "EMAIL:ops@example.org:SHELTER:12 BEDS FREE", what: "A short email" },
   ] },
   { id: "radiogram", label: "Radiogram", chips: [
     { line: "MSG:N4HUR:SHELTER FULL 40 PPL PRI:EMERGENCY FMT:ICS213", what: "An emergency message in the ICS-213 layout" },
     { line: "MSG:W1AW:ALL SAFE PRI:WELFARE", what: "A welfare message, so family can hear you are safe" },
-    { line: "EMAIL:a@b.org:NEED WATER:50 CASES PRI:PRIORITY FMT:ICS213", what: "A priority email in the ICS-213 layout, acknowledged only on this site" },
+    { line: "EMAIL:a@b.org:NEED WATER:50 CASES PRI:PRIORITY FMT:ICS213", what: "A priority email in the ICS-213 layout" },
     { line: "MSG:N4HUR:BRIDGE OUT PRI:URGENT", what: "On purpose: URGENT is not a precedence, so the ghost names the fix" },
   ] },
   { id: "lang", label: "Language", chips: [
@@ -45,8 +45,8 @@ export const CHIP_GROUPS: readonly ChipGroup[] = [
     { line: "WX:97035 LANG:XX", what: "A language code that does not exist" },
     { line: "HFAsk:WHAT IS A TSUNAMI", what: "A question the gateway has no source for" },
   ] },
-  { id: "pos", label: "Position (no key here)", chips: [
-    { line: "POS:W1AW", what: "Last known position of W1AW. This demo has no aprs.fi key, so it answers with a ghost line" },
+  { id: "pos", label: "Position", chips: [
+    { line: "POS:W1AW", what: "Last known position of W1AW, from aprs.fi" },
     { line: "POS:N0CALL", what: "A callsign that has probably not beaconed" },
   ] },
 ];
@@ -69,6 +69,14 @@ const QUIPS: ReadonlyArray<readonly [string, string]> = [
   ["BAD ADDRESS", "That address goes nowhere, even with the internet up."],
   ["MISSING FIELD", "Something is missing. The colons are not decoration."],
   ["EXTRA WORDS", "Words before the template cost airtime. I trimmed them."],
+  ["SPACES", "Spaces are airtime. I took the extras out."],
+  ["PUNCTUATION", "A trailing full stop still costs a byte. Gone."],
+  ["BAD LANG", "That is not one of the six languages. Pick from the list."],
+  ["CONTROL CHARS", "Hidden characters do not belong on the air. Cleaned."],
+  ["DUPLICATE", "Once is enough. I kept the first."],
+  ["BAD PRI", "That is not a precedence. Four to pick from."],
+  ["BAD FMT", "ICS213 is the only layout."],
+  ["MODIFIER ONLY", "PRI and FMT belong on MSG and EMAIL."],
   ["SEPARATOR", "A colon, not a space. Small ghost, firm opinions."],
   ["NO SOURCE", "I found nothing to answer with. Try a topic from the list."],
   ["PART97:NO BUSINESS TRAFFIC", "Business traffic stays off the air. Part 97 is strict."],
@@ -90,7 +98,7 @@ export function quipFor(reply: string): string {
   return hit ? hit[1] : "That did not work. Try one of the lines below.";
 }
 
-// True when the simulated link, not the operator, spoiled the exchange: a lost or cut line or reply, or the gateway's own TX CUT and LINK DROPPED ghost lines.
+// True when the link, not the operator, spoiled the exchange: a lost or cut line or reply, or the gateway's own TX CUT and LINK DROPPED ghost lines.
 export const isLinkFailure = (r: { status: string; reply: string }): boolean => r.status !== "ok" || /^ERR:(TX CUT|LINK DROPPED)\b/.test(r.reply);
 
 // One check the gateway ran on the line or its reply, in the order they ran. Older servers send none.
@@ -142,6 +150,7 @@ export type KeyOutcome =
   | { kind: "result"; result: KeyResult }
   | { kind: "limited"; error: string | null }
   | { kind: "offline" }
+  | { kind: "timeout" }
   | { kind: "error"; error: string };
 
 const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null;
@@ -165,18 +174,28 @@ function parseResult(x: unknown): KeyResult | null {
   };
 }
 
+// A gateway that takes longer than this is treated as not answering, so one hung request cannot lock the room.
+export const KEY_TIMEOUT_MS = 15_000;
+
 export async function keyLine(line: string): Promise<KeyOutcome> {
-  let res: Response;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), KEY_TIMEOUT_MS);
   try {
-    res = await fetch("/api/key", {
+    return await readOutcome(await fetch("/api/key", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ line }),
-    });
+      signal: ctl.signal,
+    }));
   } catch {
-    return { kind: "offline" };
+    return ctl.signal.aborted ? { kind: "timeout" } : { kind: "offline" };
+  } finally {
+    clearTimeout(timer);
   }
-  const body: unknown = await res.json().catch(() => null);
+}
+
+async function readOutcome(res: Response): Promise<KeyOutcome> {
+  const body: unknown = await res.json().catch((e: unknown) => { if (e instanceof DOMException && e.name === "AbortError") throw e; return null; });
   const error = isRecord(body) && typeof body.error === "string" ? body.error : null;
   if (res.status === 429) return { kind: "limited", error };
   // A proxy in front of the gateway answers 502 to 504 when the gateway itself is unreachable.
@@ -192,6 +211,9 @@ export function localCommand(line: string): LocalCommand | null {
   const word = line.trim().toLowerCase();
   return word === "help" || word === "?" ? "help" : word === "clear" ? "clear" : word === "history" ? "history" : null;
 }
+
+// Matches the gateway's no-key reply, so the "about" panel states the aprs.fi key only when the server says it is missing.
+export const isNoKeyReply = (reply: string): boolean => /^ERR:NO SOURCE\b/.test(reply) && /\bKEY NOT SET\b/.test(reply);
 
 export const LANG_CODES = ["TL", "ID", "MS", "VI", "TH", "ES"] as const;
 
@@ -223,7 +245,7 @@ export function historyLines(sent: readonly string[]): string[] {
 
 // Disaster day: the scripted session on /demo. Each line goes to the real gateway. The last step is a mistake that ends in a ghost line, which the script accepts with Tab.
 export const DISASTER_DAY = {
-  intro: "Disaster day. Power and cell service are out. These lines go to the demo gateway over the simulated link, and each reply is the gateway's own.",
+  intro: "Disaster day. Power and cell service are out. These lines go to the live gateway, and each reply is its own.",
   steps: [
     { line: "WX:97035", note: "Ask for the weather.", recover: false },
     { line: "HFAsk:EVAC ROUTE ZONE 12", note: "Ask for the evacuation route.", recover: false },

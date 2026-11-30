@@ -2,8 +2,9 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { CPS, isLinkFailure, keyLine } from "@/lib/console";
+import { shouldKeyAgain } from "@/lib/first-send";
 import { explain, type Meaning } from "@/lib/explain";
-import { addToSession, loadSession, takeFirstSend, toExchange, type Exchange } from "@/lib/session";
+import { addToSession, loadSession, toExchange, type Exchange } from "@/lib/session";
 import { useMedia } from "@/hooks/use-media";
 import { cn } from "@/lib/utils";
 
@@ -46,18 +47,17 @@ export function HomeOperator() {
     setSaid("");
     setTyping({ line, reply: "" });
     let out = await keyLine(line);
-    // A visitor's very first line gets one real second try when the simulated link spoils it.
-    if (out.kind === "result" && isLinkFailure(out.result) && takeFirstSend()) {
-      setSaid("The simulated link lost your first line. Keying it once more.");
+    // A visitor's very first line gets one real second try when the link spoils it.
+    if (out.kind === "result" && shouldKeyAgain(out.result, false)) {
+      setSaid("The link lost your first line. Keying it once more.");
       const lost = toExchange(line, out.result);
-      setShown((s) => [...s, { line, reply: lost.reply, note: "the simulated link lost your first line, so it was keyed once more", meaning: explain(lost), ex: lost }]);
+      setShown((s) => [...s, { line, reply: lost.reply, note: "the link lost your first line, so it was keyed once more", meaning: explain(lost), ex: lost }]);
       addToSession(lost);
       setTyping({ line, reply: "" });
       out = await keyLine(line);
     }
-    else if (out.kind === "result") takeFirstSend();
     if (out.kind !== "result") {
-      setProblem(out.kind === "limited" ? "The gateway is taking no more lines this minute. Wait a moment and choose again." : "The gateway did not answer. Choose again, or open the radio room.");
+      setProblem(out.kind === "limited" ? "The gateway is taking no more lines this minute. Wait a moment and choose again." : out.kind === "timeout" ? "The gateway took too long to answer. Choose again, or open the radio room." : "The gateway did not answer. Choose again, or open the radio room.");
       return;
     }
     const ex = toExchange(line, out.result);
@@ -69,10 +69,10 @@ export function HomeOperator() {
       }
     }
     const meaning = explain(ex);
-    const note = isLinkFailure(ex) ? "the simulated link faded, so no checks ran" : `${ex.bytes} of ${ex.budget} bytes`;
+    const note = isLinkFailure(ex) ? "the link faded, so no checks ran" : `${ex.bytes} of ${ex.budget} bytes`;
     setShown((s) => [...s, { line, reply: text, note, meaning, ex }]);
     setCount(addToSession(ex).length);
-    setSaid(`Reply: ${text || "lost on the link"}. ${meaning.title}`);
+    setSaid(meaning.title);
   };
 
   const last = shown[shown.length - 1];
@@ -94,8 +94,8 @@ export function HomeOperator() {
                 <button
                   type="button"
                   onClick={() => void choose(c.line)}
-                  disabled={busy !== null}
-                  className="group flex min-h-16 w-full flex-col items-start gap-1 rounded-xl border bg-background px-5 py-3.5 text-left transition-colors hover:border-signal hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:outline-none disabled:cursor-wait disabled:opacity-60"
+                  aria-disabled={busy !== null}
+                  className="group flex min-h-16 w-full flex-col items-start gap-1 rounded-xl border bg-background px-5 py-3.5 text-left transition-colors hover:border-signal hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/60 focus-visible:outline-none aria-disabled:cursor-wait aria-disabled:opacity-60"
                 >
                   <span className="text-[17px] font-semibold tracking-tight">{c.title}</span>
                   <span className="font-mono text-[13px] break-all text-muted-foreground">{c.line}</span>
@@ -104,7 +104,7 @@ export function HomeOperator() {
               </li>
             ))}
           </ul>
-          <p className="text-[14px] leading-relaxed text-muted-foreground">Each button keys the line shown under it to the demo gateway over a simulated 300-baud link. Nothing transmits on air.</p>
+          <p className="text-[14px] leading-relaxed text-muted-foreground">Each button keys the line shown under it to the gateway at 300 baud. Open the radio room to build your own.</p>
         </div>
 
         <div className="flex min-w-0 flex-col border-t bg-term text-term-ink lg:border-t-0 lg:border-l lg:border-term-line">

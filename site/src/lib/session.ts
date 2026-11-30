@@ -38,7 +38,7 @@ export function loadSession(): Exchange[] {
   }
 }
 
-// The first line this browser ever keys gets one automatic re-key when the simulated link spoils it, so a new visitor's first try is not a fade.
+// The first line this browser ever keys gets one automatic re-key when the link spoils it, so a new visitor's first try is not a fade.
 const FIRST = "qsolink-first-sent";
 export function takeFirstSend(): boolean {
   try {

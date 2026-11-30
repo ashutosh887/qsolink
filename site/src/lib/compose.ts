@@ -15,12 +15,12 @@ export const TEMPLATES: readonly Template[] = [
     { id: "to", label: "To callsign", hint: "The station who should read it", placeholder: "N4HUR", max: 10 },
     { id: "text", label: "Message", hint: "Keep it short", placeholder: "BRIDGE OUT ON ROUTE 9", max: 160 },
   ] },
-  { id: "EMAIL", name: "Email", what: "A short email, acknowledged only on the public demo", radiogram: true, fields: [
+  { id: "EMAIL", name: "Email", what: "A short email", radiogram: true, fields: [
     { id: "to", label: "To address", hint: "An email address", placeholder: "ops@example.org", inputMode: "email", max: 80, keepCase: true },
     { id: "subj", label: "Subject", hint: "A few words", placeholder: "SHELTER", max: 60 },
     { id: "body", label: "Body", hint: "Keep it short", placeholder: "12 BEDS FREE", max: 140 },
   ] },
-  { id: "POS", name: "Position", what: "Where a station was last heard. This demo has no aprs.fi key, so it answers with a ghost line", fields: [
+  { id: "POS", name: "Position", what: "Where a station was last heard, from aprs.fi", fields: [
     { id: "call", label: "Callsign", hint: "For example W1AW", placeholder: "W1AW", max: 10 },
   ] },
 ];
@@ -50,7 +50,7 @@ export function buildLine(t: Template, values: Values, extras: Extras): { line: 
 const DEMO_FALLBACK = "HFAsk:FLASH FLOOD";
 export function ghostHint(reply: string, nextLine: string | null): { line: string | null; quip: string | null } {
   if (/^ERR:NO SOURCE\b/.test(reply) && /\bKEY NOT SET\b/.test(reply)) {
-    return { line: DEMO_FALLBACK, quip: "This source needs a key the demo does not have. Try WX or HFAsk." };
+    return { line: DEMO_FALLBACK, quip: "This source needs an aprs.fi key that is not set here. Try WX or HFAsk." };
   }
   const at = reply.indexOf(" KEY:");
   if (at < 0) return { line: null, quip: null };

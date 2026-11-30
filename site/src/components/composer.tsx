@@ -25,7 +25,8 @@ export function Composer({ locked, onKey }: { locked: boolean; onKey: (line: str
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (!locked && !built.missing.length) onKey(built.line);
+    if (locked || built.missing.length) return;
+    onKey(built.line);
   };
 
   // Roving radio group: arrow keys move the choice, one tab stop for the group.
@@ -35,7 +36,7 @@ export function Composer({ locked, onKey }: { locked: boolean; onKey: (line: str
     if (to < 0) return;
     e.preventDefault();
     const t = TEMPLATES[to];
-    if (t) { setTpl(t.id); pickRefs.current[to]?.focus(); }
+    if (t && !locked) { setTpl(t.id); pickRefs.current[to]?.focus(); }
   };
 
   return (
@@ -51,11 +52,11 @@ export function Composer({ locked, onKey }: { locked: boolean; onKey: (line: str
               role="radio"
               aria-checked={tpl === t.id}
               tabIndex={tpl === t.id ? 0 : -1}
-              disabled={locked}
-              onClick={() => setTpl(t.id)}
+              aria-disabled={locked}
+              onClick={() => { if (!locked) setTpl(t.id); }}
               onKeyDown={(e) => onPickKey(e, i)}
               className={cn(
-                "flex min-h-[3.25rem] flex-col items-start justify-center rounded-md border px-3 py-1.5 text-left transition-colors disabled:opacity-60",
+                "flex min-h-[3.25rem] flex-col items-start justify-center rounded-md border px-3 py-1.5 text-left transition-colors aria-disabled:opacity-60",
                 FOCUS,
                 tpl === t.id ? "border-term-ghost bg-term-ghost/10 text-term-ink" : "border-term-line bg-term-2 text-term-ink hover:bg-term-line",
               )}
@@ -95,13 +96,13 @@ export function Composer({ locked, onKey }: { locked: boolean; onKey: (line: str
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
             <div>
               <label htmlFor="pri" className={LABEL}>Priority, if any</label>
-              <select id="pri" value={extras.pri} disabled={locked} onChange={(e) => setExtras((x) => ({ ...x, pri: e.target.value }))} className={FIELD}>
+              <select id="pri" value={extras.pri} aria-disabled={locked} onChange={(e) => { if (!locked) setExtras((x) => ({ ...x, pri: e.target.value })); }} className={FIELD}>
                 <option value="">None</option>
                 {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
               </select>
             </div>
             <label className="flex min-h-11 items-center gap-2.5 font-sans text-[13px] text-term-ink">
-              <input type="checkbox" checked={extras.ics} disabled={locked} onChange={(e) => setExtras((x) => ({ ...x, ics: e.target.checked }))} className="size-4 accent-[var(--term-ghost)]" />
+              <input type="checkbox" checked={extras.ics} aria-disabled={locked} onChange={(e) => { if (!locked) setExtras((x) => ({ ...x, ics: e.target.checked })); }} className="size-4 accent-[var(--term-ghost)]" />
               Use the ICS-213 message layout
             </label>
           </div>
@@ -110,15 +111,16 @@ export function Composer({ locked, onKey }: { locked: boolean; onKey: (line: str
 
       <div>
         <p className={PANEL_TITLE}>The line you will key</p>
-        <p aria-live="polite" className="mt-1.5 mb-0 rounded-md border border-term-line bg-term px-3 py-2.5 font-mono text-[13.5px] break-all text-term-ink">{built.line}</p>
+        <p id="built-line" className="mt-1.5 mb-0 rounded-md border border-term-line bg-term px-3 py-2.5 font-mono text-[13.5px] break-all text-term-ink">{built.line}</p>
         <p className="mt-1.5 mb-0 font-sans text-xs text-term-dim">
           {built.missing.length ? `Still needed: ${built.missing.join(", ")}.` : `${bytes} bytes up, about ${airSeconds(bytes).toFixed(1)} s on air.`}
         </p>
       </div>
       <button
         type="submit"
-        disabled={locked || built.missing.length > 0}
-        className={cn("inline-flex h-11 items-center justify-center gap-2 rounded-md bg-term-ghost px-4 font-sans text-[15px] font-semibold text-term transition-[filter] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45", FOCUS, "focus-visible:ring-offset-2 focus-visible:ring-offset-term")}
+        aria-disabled={locked || built.missing.length > 0}
+        aria-describedby="built-line"
+        className={cn("inline-flex h-11 items-center justify-center gap-2 rounded-md bg-term-ghost px-4 font-sans text-[15px] font-semibold text-term transition-[filter] hover:brightness-110 aria-disabled:cursor-not-allowed aria-disabled:opacity-45", FOCUS, "focus-visible:ring-offset-2 focus-visible:ring-offset-term")}
       >
         Key this line
         <CornerDownLeft className="size-4" aria-hidden="true" />
