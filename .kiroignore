@@ -1,0 +1,16 @@
+# Keeps secrets, bulky data and build output out of Kiro's reads and searches. Same syntax as .gitignore.
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Downloaded data, model files and run output
+data/
+*.tgz
+outbox.jsonl
+outbox*.jsonl
+
+# Dependencies and build output
+node_modules/
+site/dist/
+site/dist-ssr/

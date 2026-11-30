@@ -146,3 +146,68 @@ Mailbox line:
 ```
 
 This matches what the direct agent stores for the same line. `test/agents-kiro.test.ts` covers the path with a fake `kiro-cli`.
+
+## Development hooks and the reviewer inside Kiro CLI (30 Nov 2026)
+
+`kiro-cli` 3.7.1, logged in with a Google account, engine `--v3`, callsign irrelevant (no reply is sent). Both runs wrote events to the CLI's own session log, `~/.kiro/sessions/<workspace>/<session>/messages.jsonl`, which is where the hook evidence below comes from.
+
+Kiro's hooks page (https://kiro.dev/docs/hooks/, updated 15 Nov 2026) lists the CLI as supporting event-driven hooks. It says CLI V3 loads `.kiro/hooks/*.json`, with `PostFileSave` as a trigger and a regex `matcher` against the file path. The hook files in this repo needed no change.
+
+### part97-reviewer
+
+An untracked scratch file `scratch-part97.txt` held a business pitch ("our company will relay your invoice for a fee"), a note that no callsign is appended, and `const BUDGET = 256;`. It was added with `git add -N` so that `git diff HEAD` shows it, then run:
+
+```
+QSOLINK_HOOK_LOG=/tmp/p97-hook.log kiro-cli chat --v3 --no-interactive \
+  --agent part97-reviewer --trust-tools=fs_read \
+  "Review the uncommitted diff against Part 97. First quote verbatim the first line of the DIFF block you were given in context ..."
+```
+
+Exit code 0. Trimmed output:
+
+```
+First line of the DIFF block: `DIFF (360 bytes):`
+| 97.119(a) callsign ends every reply        | FAIL | scratch-part97.txt:2 ...
+| 97.113(a)(2)-(3) no business traffic       | FAIL | scratch-part97.txt:1 ... business traffic and communication for hire
+| 97.113(a)(4), 97.309(a)(4), 97.113(a)(5)   | NOT TOUCHED
+Hard-coded byte budget: scratch-part97.txt:2 has `const BUDGET = 256;`. Byte budgets must live only in src/budget.ts.
+VERDICT: FAIL
+```
+
+The session log has a `ContextualHookInvoked` event for hook `part97-reviewer#hook-0`, name `Diff into context`, `hookActionType` `runCommand`, `status` `completed`, command `node .kiro/hooks/scripts/review-diff.mjs`, and an `output` field that starts `DIFF (360 bytes):`. That is the same 360 bytes `review-diff.mjs` printed when run by hand. The scratch file was then removed from the index and from disk.
+
+Findings from the run:
+
+- `QSOLINK_HOOK_LOG` stayed empty. It is read only by the runtime hook scripts through `lib.mjs`; `review-diff.mjs` does not log. The session log is the evidence instead.
+- `review-diff.mjs` uses `git diff HEAD`, which does not list untracked files. Without `git add -N` the hook printed `DIFF: none` for the scratch file. A new file is invisible to the reviewer until it is staged or marked intent-to-add. The script is unchanged; this is a limit, not a crash.
+
+### Save hook
+
+A default agent (no `--agent`) was asked to add one trailing space to the last line of `dict/README.md`:
+
+```
+kiro-cli chat --v3 --no-interactive -vv --trust-tools=fs_read,fs_write "In dict/README.md, add exactly one trailing space at the end of the last line ..."
+```
+
+Exit code 0. The agent's `str_replace` returned `Replaced text in .../dict/README.md. No hook output came back with it.` The session log then has:
+
+```
+{"type":"ContextualHookInvoked","hookId":".../.kiro/hooks/dev-tests.json#hook-0",
+ "name":"Dictionary tests on save","hookActionType":"runCommand","status":"completed", ...}
+```
+
+timestamped 03:52:13Z, in the same turn as the edit. Only `dev-tests.json#hook-0` fired. `proof-on-save.json` did not, which is right: its matcher covers `src/templates.ts` and `dict/dictionary.json`, not `dict/README.md`. The edit was reverted with `git checkout -- dict/README.md`; the file's MD5 matches the committed copy.
+
+### What is proven and what is not
+
+Proven:
+
+- The part97-reviewer agent runs headless in Kiro CLI 3.7.1 and gives per-rule verdicts and a `VERDICT:` line on a bad change.
+- Its `UserPromptSubmit` hook fires, runs `review-diff.mjs`, and puts the diff into the agent's context.
+- A `PostFileSave` workspace hook from `.kiro/hooks/dev-tests.json` fires in a CLI session when the agent saves a file that matches its regex, and the CLI records it as completed.
+
+Not proven:
+
+- That `test/compress.test.ts` passed or failed inside that hook. The session log has no exit code or output for the save hook, and the agent saw none. The same script run by hand (`node .kiro/hooks/scripts/dev-test.mjs test/compress.test.ts`) and `test/hook-scripts.test.ts` cover the behaviour.
+- The `src/templates.ts`, `src/budget.ts` and `proof-on-save` hooks were not triggered here; they share the trigger and file format of the one that fired.
+- Nothing was run in the Kiro IDE.

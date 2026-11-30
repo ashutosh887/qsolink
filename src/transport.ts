@@ -1,3 +1,4 @@
+// Transport interface and the simulated 300-baud link with fades and drops; the KISS transport is built here only when QSOLINK_TRANSPORT=kiss.
 import { airtimeMs } from "./budget.ts";
 
 import { KissTransport } from "./kiss.ts";

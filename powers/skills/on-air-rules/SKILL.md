@@ -1,7 +1,7 @@
 ---
 name: on-air-rules
 description: Rules for writing or checking a QSOLink reply to a ham radio operator over HF, and for using the noaa, aprs and reply tools. Use when answering a WX, POS, EMAIL, MSG or HFAsk line, writing a ghost line, fitting a reply to a byte budget, signing with a callsign, or checking FCC Part 97 compliance.
-compatibility: The tools run the Node servers in mcp/ of the QSOLink repository, so Kiro must be started from a checkout of the repository with Node 22.18 or newer. aprs.fi needs APRS_FI_KEY.
+compatibility: The tools run the Node servers in mcp/ of a QSOLink checkout, which is not copied by the install. Set QSOLINK_HOME to the checkout path before starting Kiro. Needs Node 22.18 or newer. aprs.fi needs APRS_FI_KEY.
 metadata:
   repository: https://github.com/ashutosh887/qsolink
 ---

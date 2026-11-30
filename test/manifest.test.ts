@@ -38,12 +38,29 @@ test("plugin.json names the plugin and carries a version and description", () =>
   assert.equal(p.license, "MIT");
 });
 
-test("mcp.json declares the noaa, aprs and reply servers and each script exists", () => {
+test("mcp.json declares the noaa, aprs and reply servers and each script exists in the checkout", () => {
   const { mcpServers } = json("powers/mcp.json");
   assert.deepEqual(Object.keys(mcpServers).sort(), ["aprs", "noaa", "reply"]);
-  for (const s of Object.values(mcpServers) as { command: string; args: string[] }[]) {
+  for (const [name, s] of Object.entries(mcpServers) as [string, { command: string; args: string[] }][]) {
     assert.equal(s.command, "node");
-    assert.ok(existsSync(join(root, s.args[0])), `${s.args[0]} exists`);
+    // An installed power is copied away from the repo, so a path relative to the power root cannot work.
+    // Kiro CLI expands ${QSOLINK_HOME} in args from the environment (recorded in docs/kiro-power.md).
+    assert.equal(s.args[0], `\${QSOLINK_HOME}/mcp/${name}.mjs`, `${name} resolves from QSOLINK_HOME`);
+    assert.ok(existsSync(join(root, "mcp", `${name}.mjs`)), `mcp/${name}.mjs exists`);
+  }
+});
+
+test("the power bundles no mcp scripts, so the servers need a checkout named by QSOLINK_HOME", () => {
+  assert.ok(!existsSync(join(root, "powers/mcp")), "powers/mcp is absent");
+  assert.ok(!walk("powers").some((f) => f.endsWith(".mjs") || f.endsWith(".ts")), "no code ships inside powers/");
+  assert.match(read("docs/kiro-power.md"), /QSOLINK_HOME/);
+  assert.match(read("docs/kiro-power.md"), /checkout/);
+});
+
+test(".kiroignore hides secrets, data and build output but keeps .env.example", () => {
+  const lines = read(".kiroignore").split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+  for (const want of [".env", ".env.*", "!.env.example", "data/", "*.tgz", "node_modules/", "site/dist/", "site/dist-ssr/", "outbox.jsonl"]) {
+    assert.ok(lines.includes(want), `.kiroignore has ${want}`);
   }
 });
 
