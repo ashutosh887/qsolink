@@ -149,11 +149,11 @@ The live runtime caught three problems the unit tests could not: an agent config
 
 ## Kiro Crew app
 
-`crew/` is a Kiro Crew app that runs the gateway unattended. A cron script reads `data/inbox/*.txt` every 60 seconds and sends each line to the gateway. A dashboard lists the traffic and the ghost lines, and a failed poll sends a notification. An hourly net log counts traffic and writes a plain-text after-action summary. The app has 53 of the 475 tests. On 30 Nov 2026 both crons, the gateway-down notice and recovery, and the dashboard ran inside a live Crew 0.13.1 gateway ([docs/live-runs.md](docs/live-runs.md)). It is also published on its own at [ashutosh887/qsolink-crew](https://github.com/ashutosh887/qsolink-crew). See [crew/README.md](crew/README.md).
+`crew/` is a Kiro Crew app that runs the gateway unattended. A cron script reads `data/inbox/*.txt` every 60 seconds and sends each line to the gateway. A dashboard lists the traffic and the ghost lines, and a failed poll sends a notification. An hourly net log counts traffic and writes a plain-text after-action summary. The app has 53 of the 475 tests. On 30 Nov 2026 both crons, the gateway-down notice and recovery, and the dashboard ran inside a live Crew 0.13.1 gateway ([docs/live-runs.md](docs/live-runs.md)). See [crew/README.md](crew/README.md).
 
 ```sh
 kirocrew app install ./crew
-kirocrew app install https://github.com/ashutosh887/qsolink-crew.git
+kirocrew app install https://github.com/ashutosh887/qsolink.git --subdirectory crew
 kirocrew app enable qsolink-crew
 ```
 

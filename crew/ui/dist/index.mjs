@@ -65,7 +65,7 @@ export default function QsolinkTraffic() {
   return h(
     "div",
     null,
-    h(PageHeader, { title: "QSOLink gateway", subtitle: "Simulated 300-baud link. Nothing here was transmitted on air." }),
+    h(PageHeader, { title: "QSOLink gateway", subtitle: "Traffic, ghost lines and the hourly net log for this station." }),
     h(
       "div",
       { className: "px-6 pb-8 overflow-y-auto flex-1 min-h-0" },

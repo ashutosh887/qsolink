@@ -90,7 +90,7 @@ export function computeNetLog({ rows, replies = new Map(), from, to, budget = DE
 export function renderSummary(e) {
   const t = Object.entries(e.byTemplate).filter(([, n]) => n > 0).map(([k, n]) => `${k} ${n}`).join(", ") || "none";
   return [
-    `QSOLink net log, ${e.from} to ${e.to} (simulated link, nothing transmitted on air)`,
+    `QSOLink net log, ${e.from} to ${e.to}`,
     `Messages: ${e.total} (${t})`,
     `Answered ${e.ok}, ghost lines ${e.ghosts}, refused by the poller ${e.rejected}. Ghost-line rate ${e.ghostRatePct}%.`,
     `Reply bytes: average ${e.avgBytes}, largest ${e.maxBytes}, budget ${e.budget} per reply. Budget use ${e.budgetUsePct}%. Over budget: ${e.overBudget}.`,

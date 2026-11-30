@@ -78,7 +78,7 @@ export function CrewPage() {
   return (
     <>
       <PageHead eyebrow="Kiro Crew" title="A Crew app keeps the gateway answering.">
-        QSOLink Gateway Keeper is an app for Kiro Crew, a Kiro tool that runs scheduled jobs and agents. Every minute it reads a mailbox folder, sends each line to the gateway and logs the reply. A page in Crew lists the traffic, and Crew sends you a notification when the gateway stops answering. Source: <Ext href={CREW}>crew/</Ext>, also published on its own as <Ext href="https://github.com/ashutosh887/qsolink-crew">qsolink-crew</Ext>.
+        QSOLink Gateway Keeper is an app for Kiro Crew, a Kiro tool that runs scheduled jobs and agents. Every minute it reads a mailbox folder, sends each line to the gateway and logs the reply. A page in Crew lists the traffic, and Crew sends you a notification when the gateway stops answering. Source: <Ext href={CREW}>crew/</Ext>.
       </PageHead>
 
       <section aria-label="The dashboard" className="border-b bg-muted/40">
@@ -120,7 +120,7 @@ export function CrewPage() {
           <p>Each entry covers its own window, so a row is counted once. The script reads <C>data/outbox/</C> for the reason behind each ghost line and for weather replies marked CACHED. An hour with no traffic writes nothing.</p>
           <p>The entry counts messages per template, ghost lines and the ghost-line rate, reply bytes against the byte budget, cached weather replies and the top failure. The keeper agent quotes <C>data/net-log.txt</C> in its hourly reply and never recomputes a number.</p>
         </div>
-        <Code label="data/net-log.txt, from a local run, header line left out" className="mt-6 max-w-3xl">{NETLOG}</Code>
+        <Code label="data/net-log.txt, from a local run" className="mt-6 max-w-3xl">{NETLOG}</Code>
       </Section>
 
       <Section id="h-manifest" title="Three crons in the manifest" lead={<>The poll and the net log are script crons, so they cost no model turn. The hourly check is an agent cron. All three come from <Ext href={`${BLOB}/crew/app.json`}>crew/app.json</Ext>.</>}>

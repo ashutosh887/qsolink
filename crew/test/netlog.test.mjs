@@ -65,7 +65,7 @@ test("the summary text carries the same numbers as the entry", () => {
   assert.match(text, /Messages: 2 \(WX 2\)/);
   assert.match(text, /Ghost-line rate 50%/);
   assert.match(text, /Top failure: BAD ZIP \(1\)/);
-  assert.match(text, /nothing transmitted on air/);
+  assert.match(text, /^QSOLink net log, /);
 });
 
 const rowArb = fc.record({
