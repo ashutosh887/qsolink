@@ -1,0 +1,52 @@
+// "Start here" strip above the composer: four missions that load one line each and tick on a real reply, and the one-click Disaster day.
+import { Check, Play, Square } from "lucide-react";
+import { MISSIONS, type Progress } from "@/lib/missions";
+import { cn } from "@/lib/utils";
+
+interface Props { progress: Progress; onLoad: (line: string) => void; scripting: boolean; disabled: boolean; onScript: () => void }
+
+const FOCUS = "focus-visible:ring-2 focus-visible:ring-term-ghost/70 focus-visible:outline-none";
+
+export function MissionStrip({ progress, onLoad, scripting, disabled, onScript }: Props) {
+  const count = progress.done.size;
+  return (
+    <div className="flex flex-col gap-x-4 gap-y-2 border-b border-term-line px-4 py-2.5 sm:px-5 lg:flex-row lg:items-center">
+      <div className="flex items-center justify-between gap-3 lg:justify-start">
+        <p role="status" className="m-0 font-sans text-[13px] font-semibold whitespace-nowrap text-term-ink">Start here: <span className="tabular-nums">{count} of {MISSIONS.length}</span> done</p>
+        <button
+          type="button"
+          onClick={onScript}
+          disabled={disabled && !scripting}
+          title="Five lines through the live gateway, one of them a mistake"
+          className={cn("inline-flex min-h-11 items-center gap-1.5 rounded-md border border-term-ghost/50 bg-term-2 px-3 font-sans text-[13px] whitespace-nowrap text-term-ghost transition-colors hover:bg-term-line disabled:opacity-50 lg:min-h-9 lg:order-last lg:ml-auto", FOCUS)}
+        >
+          {scripting ? <Square className="size-3.5" aria-hidden="true" /> : <Play className="size-3.5" aria-hidden="true" />}
+          {scripting ? "Stop Disaster day" : "Not sure? Run Disaster day"}
+        </button>
+      </div>
+      <ol aria-label="Missions" className="relative m-0 flex min-w-0 list-none gap-2 overflow-x-auto p-0 pb-0.5 [scrollbar-width:thin] lg:flex-1">
+        {MISSIONS.map((m, i) => {
+          const done = progress.done.has(m.id);
+          const waiting = m.id === "recover" && progress.pending !== null && !done;
+          return (
+            <li key={m.id} className="shrink-0">
+              <button
+                type="button"
+                onClick={() => onLoad(waiting && progress.pending ? progress.pending : m.line)}
+                disabled={scripting}
+                title={waiting ? `Now send the ghost line: ${progress.pending}` : m.how}
+                className={cn("relative inline-flex min-h-11 items-center gap-2 rounded-md border bg-term-2 pr-3 pl-2 font-sans text-[13px] whitespace-nowrap text-term-ink transition-colors hover:bg-term-line disabled:opacity-50 lg:min-h-9", FOCUS, done ? "border-term-rx/50" : "border-term-line")}
+              >
+                <span aria-hidden="true" className={cn("grid size-6 shrink-0 place-items-center rounded-full border font-mono text-xs tabular-nums", done ? "border-term-rx bg-term-rx text-term" : "border-term-line text-term-dim")}>
+                  {done ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
+                </span>
+                {m.title}
+                <span className="sr-only">{done ? ", done" : waiting ? ", now send the ghost line" : ""}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}

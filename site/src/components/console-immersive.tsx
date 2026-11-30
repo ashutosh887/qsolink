@@ -51,10 +51,13 @@ export function useImmersive() {
 // Tab cycles inside the overlay instead of leaving it.
 export function trapTab(e: { key: string; shiftKey: boolean; preventDefault(): void }, root: HTMLElement | null) {
   if (e.key !== "Tab" || !root) return;
-  const items = [...root.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled]), [tabindex='0']")].filter((el) => el.offsetParent !== null);
-  if (!items.length) return;
-  const at = items.indexOf(document.activeElement as HTMLElement);
-  const to = e.shiftKey ? (at <= 0 ? items.length - 1 : at - 1) : (at === items.length - 1 ? 0 : at + 1);
-  e.preventDefault();
-  items[to]?.focus();
+  const items = [...root.querySelectorAll<HTMLElement>("a[href], button, input, select, textarea, summary, [tabindex]")]
+    .filter((el) => el.tabIndex >= 0 && !(el as HTMLButtonElement).disabled && el.offsetParent !== null);
+  const first = items[0];
+  const last = items[items.length - 1];
+  if (!first || !last) return;
+  const at = document.activeElement;
+  // The browser moves focus between items; only the two edges wrap.
+  if (e.shiftKey && (at === first || !root.contains(at))) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && (at === last || !root.contains(at))) { e.preventDefault(); first.focus(); }
 }

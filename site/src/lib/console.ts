@@ -1,12 +1,4 @@
-// Data and parsing for the gateway console: example lines, quips per failure, and validation of the /api/key response.
-
-export const EXAMPLES = [
-  { line: "WX:97035", what: "Forecast and alerts for a ZIP code" },
-  { line: "HFAsk:EVAC ROUTE ZONE 12", what: "A short answer with its source" },
-  { line: "MSG:W1AW:ALL SAFE", what: "A message for another station" },
-  { line: "POS:W1AW", what: "Last known position of a station" },
-  { line: "MSG N4HUR:BRIDGE OUT", what: "A typo on purpose: a space where a colon belongs" },
-] as const;
+// Data and parsing for the radio room: example lines, quips per failure, and validation of the /api/key response.
 
 // Example lines for the demo, grouped by purpose. Every line parses as labelled: the "Mistakes" group fails on purpose and the gateway answers with a ghost line.
 export interface Chip { line: string; what: string }
@@ -16,10 +8,6 @@ export const CHIP_GROUPS: readonly ChipGroup[] = [
     { line: "WX:97035", what: "Forecast and alerts for Lake Oswego, Oregon" },
     { line: "WX:10001", what: "Forecast and alerts for New York" },
     { line: "WX:33101", what: "Forecast and alerts for Miami" },
-  ] },
-  { id: "pos", label: "Position", chips: [
-    { line: "POS:W1AW", what: "Last known position of W1AW" },
-    { line: "POS:N0CALL", what: "A callsign that has probably not beaconed" },
   ] },
   { id: "ask", label: "Ask", chips: [
     { line: "HFAsk:EVAC ROUTE ZONE 12", what: "An evacuation answer from the built-in topics, with its source" },
@@ -57,10 +45,12 @@ export const CHIP_GROUPS: readonly ChipGroup[] = [
     { line: "WX:97035 LANG:XX", what: "A language code that does not exist" },
     { line: "HFAsk:WHAT IS A TSUNAMI", what: "A question the gateway has no source for" },
   ] },
+  { id: "pos", label: "Position (no key here)", chips: [
+    { line: "POS:W1AW", what: "Last known position of W1AW. This demo has no aprs.fi key, so it answers with a ghost line" },
+    { line: "POS:N0CALL", what: "A callsign that has probably not beaconed" },
+  ] },
 ];
 
-export const HFASK_EXAMPLE = "HFAsk:EVAC ROUTE ZONE 12";
-export const FIRST_LINE = "WX:97035";
 // The demo link. Mirrors src/budget.ts (hf300 baud, 10 bits per byte); test/console-chips.test.ts checks they agree.
 export const LINK_BAUD = 300;
 export const LINK_BITS_PER_BYTE = 10;
@@ -99,6 +89,9 @@ export function quipFor(reply: string): string {
   const hit = QUIPS.find(([code]) => body.startsWith(code));
   return hit ? hit[1] : "That did not work. Try one of the lines below.";
 }
+
+// True when the simulated link, not the operator, spoiled the exchange: a lost or cut line or reply, or the gateway's own TX CUT and LINK DROPPED ghost lines.
+export const isLinkFailure = (r: { status: string; reply: string }): boolean => r.status !== "ok" || /^ERR:(TX CUT|LINK DROPPED)\b/.test(r.reply);
 
 // One check the gateway ran on the line or its reply, in the order they ran. Older servers send none.
 export interface Decision { check: string; decision: "allow" | "block"; reason: string; bytes: number | null; budget: number | null }
@@ -192,14 +185,6 @@ export async function keyLine(line: string): Promise<KeyOutcome> {
   const result = parseResult(body);
   return result ? { kind: "result", result } : { kind: "offline" };
 }
-
-// The recorded exchange the console plays on load. Text matches the real gateway's reply for the same line.
-export const REPLAY = {
-  slip: "MSG N4HUR:BRIDGE OUT",
-  ghostReply: "ERR:SEPARATOR KEY:MSG:N4HUR:BRIDGE OUT N0CALL",
-  fixed: "MSG:N4HUR:BRIDGE OUT",
-  okReply: "QUEUED MSG TO N4HUR N0CALL",
-} as const;
 
 // Console commands run in the browser and never reach the gateway.
 export type LocalCommand = "help" | "clear" | "history";
