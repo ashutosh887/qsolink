@@ -11,5 +11,5 @@
 - [x] 9. Replace the agent poll cron with a script cron; move the mailbox into `data/`; verify the gateway proxy signature (R1.1, R6.3)
 - [x] 10. Move the app into `crew/` of the QSOLink repo, run its tests with the root `npm test`, install it with `kirocrew app install ./crew`
 - [x] 11. Hourly net-log script, dashboard panel and keeper summary (R7) — `crew/test/netlog.test.mjs`, `crew/test/dashboard.test.mjs`, `crew/test/manifest.test.mjs`
-- [ ] 12. Run the net-log cron inside a live Crew gateway (only the manifest test and a local run cover it)
+- [x] 12. Run the net-log cron inside a live Crew gateway (done 30 Nov 2026 on Crew 0.13.1 with poll, gateway-down and recovery; see docs/live-runs.md)
 
