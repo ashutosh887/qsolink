@@ -1,6 +1,6 @@
 # Tasks: qsolink-templates
 
-- [x] 1. Budget table and `fitToBudget` (R3, R2.5)
+- [x] 1. Budget table and `fitToBudget` (R3, R2.9)
 - [x] 2. Template parser and ghost lines (R1, R2)
 - [x] 3. Throttled transport with losses and per-byte fades
 - [x] 4. Hook scripts: template, budget, part97, each with a recorded-event test (R2, R3, R4)
@@ -9,11 +9,11 @@
 - [x] 7. Gateway `handle(line)` joining parser, agent call and budget (P1-P4)
 - [x] 8. Property-based tests with fast-check (earlier gateway P1-P5, now Properties 1 to 14 in design.md)
 - [x] 9. Compression dictionary in `dict/` and HFAsk answers with a source (R5)
-- [x] 10. Ghost lines repair mechanical slips into the operator's own line (R2.6, R2.7)
+- [x] 10. Ghost lines repair mechanical slips into the operator's own line (R2.3, R2.4)
 - [x] 11. Live search source for HFAsk (R5)
 - [x] 12. EMAIL and MSG delivery through MailHog for the demo
 - [x] 13. Parser properties P1 to P4: totality, ghost KEY parses, field round trip, faithful idempotent repair (R1, R2)
-- [x] 14. Budget properties P5 to P7: fit, UTF-8, maximal cut, idempotence (R2.5, R3)
+- [x] 14. Budget properties P5 to P7: fit, UTF-8, maximal cut, idempotence (R2.9, R3)
 - [x] 15. Compression properties P8 to P10: idempotence, round trip, source shortening (R4.3, R5)
 - [x] 16. Gateway properties P11 to P14: signed single line in every mode, business refusal (R3, R4)
 - [x] 17. Decide whether to change `BLAZE`, `SMOKY`, `MEALS` in `dict/` so every entry shortens text. Decided: removed `BLAZE` (no token under 4 bytes is plain for "fire"; `WLDFIRE` and `FIREDPT` stay), `SMOKY` became `SMK`, `MEALS` became `FOD`; the test now requires every token to be shorter than its phrase.
@@ -24,4 +24,10 @@
 - [x] 22. `flaggedClaims` on rewritten HFAsk answers (R9); Property 21
 - [x] 23. Proof rows for the four steps with a stub model, and live runs recorded in `docs/adaption-runs.md`
 - [x] 24. `PRI:<precedence>` and `FMT:ICS213` modifiers on MSG and EMAIL: parser, ghost lines, `renderRadiogram`, receipts in `deliver.ts` (R11); Properties 22 to 24
-- [x] 25. Ghost repair for case, semicolons, a missing colon, spaces and trailing punctuation; bare ZIP and callsign skeletons (R2.6, R2.8, R2.9); Properties 25 and 26
+- [x] 25. Ghost repair for case, semicolons, a missing colon, spaces and trailing punctuation; bare ZIP and callsign skeletons (R2.3, R2.5, R2.6); Properties 25 and 26
+- [x] 26. Drill mode: `drillFromEnv`, `markReply`, `markHandled`, `drillAgent`, `drill` flag on `/api/key` (R12); Properties 27 and 28
+- [x] 27. Winlink B2F export: `formatMessage`, `messageMid`, `exportWinlink`, `readStored`, `exportAllowed`, `GET /api/export/winlink` (R13); Properties 29 and 30
+- [x] 28. After-action report: `src/report.ts` and `GET /api/report` (R14); Property 31
+- [x] 29. Red-team fuzz tests for the parser, gateway and server; six bugs fixed (R1.6, R2.1, R3.1, R4.1, R4.2)
+- [x] 30. Opt-in KISS transport that fails closed without a licensed callsign (R3, R4.1); `test/kiss.test.ts`
+- [x] 31. Run the dev hooks and part97-reviewer inside Kiro CLI 3.7.1 and record the session log in docs/live-runs.md. The save hook fired; its pass or fail was not observed (see that file).

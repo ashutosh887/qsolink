@@ -12,7 +12,7 @@ const DAY = 24 * HOUR;
 // A sequence of take() calls: an IP out of four and the time elapsed since the previous call.
 const takes = fc.array(fc.record({ ip: fc.constantFrom("a", "b", "c", "d"), dt: fc.integer({ min: 0, max: 2 * HOUR }) }), { maxLength: 120 });
 
-test("P22: the quota never admits more than its per-IP, global or daily cap inside any window", () => {
+test("MS-1: the quota never admits more than its per-IP, global or daily cap inside any window", () => {
   fc.assert(
     fc.property(fc.integer({ min: 0, max: 6 }), fc.integer({ min: 0, max: 12 }), fc.integer({ min: 0, max: 30 }), takes, (perIp, global, daily, seq) => {
       let t = 0;
@@ -33,7 +33,7 @@ test("P22: the quota never admits more than its per-IP, global or daily cap insi
   );
 });
 
-test("P23: a refused request is refused again until a unit frees, so the cap is not bypassed by retrying", () => {
+test("MS-2: a refused request is refused again until a unit frees, so the cap is not bypassed by retrying", () => {
   fc.assert(
     fc.property(fc.integer({ min: 0, max: 5 }), fc.integer({ min: 1, max: 20 }), (cap, retries) => {
       const q = createQuota({ perIp: cap, global: 1000, now: () => 0 });
@@ -54,7 +54,7 @@ const fake = () => {
   return { ai, calls };
 };
 
-test("P24: one request takes at most one quota unit however many model calls it makes, and a refused request makes none", async () => {
+test("MS-3: one request takes at most one quota unit however many model calls it makes, and a refused request makes none", async () => {
   await fc.assert(
     fc.asyncProperty(fc.array(fc.constantFrom("translate", "squeeze", "suggest", "claims"), { minLength: 1, maxLength: 12 }), fc.boolean(), async (steps, open) => {
       let taken = 0;
@@ -74,7 +74,7 @@ test("P24: one request takes at most one quota unit however many model calls it 
   );
 });
 
-test("P25: squeeze makes at most three model calls for any model output and any text", async () => {
+test("MS-4: squeeze makes at most three model calls for any model output and any text", async () => {
   await fc.assert(
     fc.asyncProperty(fc.string({ maxLength: 200 }), fc.string({ maxLength: 200 }), fc.integer({ min: 1, max: 300 }), fc.boolean(), async (text, out, max, fail) => {
       let n = 0;
@@ -90,7 +90,7 @@ test("P25: squeeze makes at most three model calls for any model output and any 
   );
 });
 
-test("P26: keepsNumbers is reflexive, survives added text and fails when a digit run of the source is missing", () => {
+test("MS-5: keepsNumbers is reflexive, survives added text and fails when a digit run of the source is missing", () => {
   fc.assert(
     fc.property(fc.string({ maxLength: 80 }), fc.string({ maxLength: 40 }), (s, extra) => {
       assert.ok(keepsNumbers(s, s));
@@ -104,7 +104,7 @@ test("P26: keepsNumbers is reflexive, survives added text and fails when a digit
   );
 });
 
-test("P27: cap env values that are not non-negative integers fall back to the defaults, and valid ones are used exactly", () => {
+test("MS-6: cap env values that are not non-negative integers fall back to the defaults, and valid ones are used exactly", () => {
   fc.assert(
     fc.property(fc.string({ maxLength: 12 }), (raw) => {
       const q = quotaFromEnv({ QSOLINK_ADAPTION_PER_IP_HOUR: raw, QSOLINK_ADAPTION_GLOBAL_HOUR: "1000", QSOLINK_ADAPTION_DAILY: "1000" });
@@ -119,7 +119,7 @@ test("P27: cap env values that are not non-negative integers fall back to the de
   );
 });
 
-test("P28: the squeeze model is the trimmed env value, the gemma alias or the default, and never empty", () => {
+test("MS-7: the squeeze model is the trimmed env value, the gemma alias or the default, and never empty", () => {
   fc.assert(
     fc.property(fc.option(fc.string({ maxLength: 30 }), { nil: undefined }), (v) => {
       const got = squeezeModelFrom({ QSOLINK_SQUEEZE_MODEL: v });

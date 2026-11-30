@@ -35,7 +35,14 @@ Crew page /apps/qsolink-crew -> ui/dist/index.mjs (default-export React componen
 - **Mailbox lives in `data/`.** `kirocrew app update` replaces the installed app folder but keeps `data/`, so `data/inbox`, `data/outbox`, the traffic log and the status file survive updates. `agentReadOnlyDirs: ["data"]` stops agents from writing there (R6.3).
 
 ## Correctness properties (tested)
-- P1 Each processed file gives exactly one outbox file, one row and one `done/` move.
-- P2 A gateway outage leaves the inbox unchanged and writes no outbox file or row.
-- P3 Every written row passes `rowProblems` with no problems.
-- P4 A second poll over the same inbox makes no gateway call.
+Numbered KG-1 to KG-5 so they do not collide with Properties 1 to 31 of `qsolink-templates`.
+- KG-1 Each processed file gives exactly one outbox file, one row and one `done/` move.
+- KG-2 A gateway outage leaves the inbox unchanged and writes no outbox file or row.
+- KG-3 Every written row passes `rowProblems` with no problems.
+- KG-4 A second poll over the same inbox makes no gateway call.
+- KG-5 Net-log totals equal the sum of their parts, and consecutive windows tile the traffic with no overlap and no skipped row (`crew/test/netlog.test.mjs`).
+
+## Net log
+- `src/netlog.mjs` counts rows into one entry; `src/net-log-run.mjs` and `scripts/net-log.py` run it from the hourly script cron `net-log`; `skills/net-log/SKILL.md` tells the keeper agent to read `data/net-log.txt` (R7).
+- The reader skips torn lines, and `budgetForMode` reads `QSOLINK_MODE` against a table that a test compares with `src/budget.ts`.
+

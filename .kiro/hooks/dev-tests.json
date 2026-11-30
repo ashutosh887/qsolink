@@ -6,7 +6,10 @@
       "description": "The dictionary is the published compression table (Part 97, 97.309(a)(4)). Run the compression and round-trip properties when it or its README changes.",
       "trigger": "PostFileSave",
       "matcher": "(^|/)dict/(dictionary\\.json|README\\.md)$",
-      "action": { "type": "command", "command": "node .kiro/hooks/scripts/dev-test.mjs test/compress.test.ts" },
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/scripts/dev-test.mjs test/compress.test.ts"
+      },
       "timeout": 55
     },
     {
@@ -14,7 +17,10 @@
       "description": "Run the parser, ghost line and repair properties when the template parser changes.",
       "trigger": "PostFileSave",
       "matcher": "(^|/)src/templates\\.ts$",
-      "action": { "type": "command", "command": "node .kiro/hooks/scripts/dev-test.mjs test/templates.test.ts" },
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/scripts/dev-test.mjs test/templates.test.ts"
+      },
       "timeout": 55
     },
     {
@@ -22,7 +28,54 @@
       "description": "Run the byte budget and UTF-8 cut properties when the per-mode budget table changes.",
       "trigger": "PostFileSave",
       "matcher": "(^|/)src/budget\\.ts$",
-      "action": { "type": "command", "command": "node .kiro/hooks/scripts/dev-test.mjs test/budget.test.ts" },
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/scripts/dev-test.mjs test/budget.test.ts"
+      },
+      "timeout": 55
+    },
+    {
+      "name": "Drill tests on save",
+      "description": "Run the drill-mode properties (27, 28) when the exercise marker code changes.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)src/drill\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/scripts/dev-test.mjs test/drill.test.ts"
+      },
+      "timeout": 55
+    },
+    {
+      "name": "Winlink export tests on save",
+      "description": "Run the B2F export properties (29, 30) when the export code changes.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)src/winlink\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/scripts/dev-test.mjs test/winlink.test.ts"
+      },
+      "timeout": 55
+    },
+    {
+      "name": "Gateway tests on save",
+      "description": "Run the gateway properties (11 to 14) when the gateway or delivery code changes.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)src/(gateway|deliver)\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/scripts/dev-test.mjs test/gateway.test.ts"
+      },
+      "timeout": 55
+    },
+    {
+      "name": "Model-step tests on save",
+      "description": "Run the model-step properties (15 to 21, MS-1 to MS-7) when the model client changes.",
+      "trigger": "PostFileSave",
+      "matcher": "(^|/)src/adaption\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "node .kiro/hooks/scripts/dev-test.mjs test/model-steps.test.ts"
+      },
       "timeout": 55
     }
   ]

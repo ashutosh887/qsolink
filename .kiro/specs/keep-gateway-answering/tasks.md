@@ -10,3 +10,6 @@
 - [x] 8. Install into a running Kiro Crew 0.13.1 gateway, confirm the cron fires, the page mounts and an outage notifies (`docs/dashboard.png`, `docs/dashboard-down.png`)
 - [x] 9. Replace the agent poll cron with a script cron; move the mailbox into `data/`; verify the gateway proxy signature (R1.1, R6.3)
 - [x] 10. Move the app into `crew/` of the QSOLink repo, run its tests with the root `npm test`, install it with `kirocrew app install ./crew`
+- [x] 11. Hourly net-log script, dashboard panel and keeper summary (R7) — `crew/test/netlog.test.mjs`, `crew/test/dashboard.test.mjs`, `crew/test/manifest.test.mjs`
+- [ ] 12. Run the net-log cron inside a live Crew gateway (only the manifest test and a local run cover it)
+

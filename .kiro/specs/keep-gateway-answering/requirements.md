@@ -43,3 +43,13 @@ The QSOLink Crew app runs the QSOLink gateway unattended. A Crew cron job polls 
 2. WHEN the poll fails, THE agent SHALL report the failing URL and one command to fix it.
 3. THE agent SHALL NOT write replies, delete inbox files or edit `data/traffic.jsonl`. THE manifest SHALL list `data` in `agentReadOnlyDirs`.
 4. WHEN the poll finds the gateway down, THE cron script SHALL notify the owner and fail the run.
+
+## R7 Net log
+1. THE app SHALL declare a script cron job that runs every 3600 seconds without a model call.
+2. WHEN it runs, THE script SHALL read the traffic rows written since the last entry and append one JSON entry to `data/net-log.jsonl` with the window start and end, messages per template, ghost lines, the ghost-line rate, reply bytes against the byte budget, cached weather replies and the most frequent failure reason.
+3. THE windows of two consecutive entries SHALL NOT overlap and SHALL NOT skip a row.
+4. THE script SHALL write a plain-text summary to `data/net-log.txt` that carries the same numbers as the entry.
+5. WHEN `data/net-log.jsonl` holds a torn line, THE reader SHALL skip it. WHEN a window is empty, THE entry SHALL hold zeros and no top failure.
+6. THE failure reason SHALL drop the trailing callsign and the EXERCISE marker, so a drill ghost line and a normal one count as one reason.
+7. THE dashboard SHALL show the latest entry and its history, and THE keeper agent SHALL quote the summary as written.
+

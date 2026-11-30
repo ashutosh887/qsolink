@@ -1,6 +1,6 @@
 # Requirements: model-steps
 
-The gateway can call Adaption Labs models for four optional steps: translate a reply (LANG), squeeze a long reply to fit the byte budget, suggest a template line for free text, and check an HFAsk rewrite for claims the source does not state. The steps are off by default. A model output reaches the operator only after a code check passes. When a step fails or is refused, the reply is the one the gateway sends without model steps. The first spec, `qsolink-templates`, defines the steps at the reply level (R6 to R10); this spec covers how the steps are limited, selected and kept safe.
+The gateway can call hosted models for four optional steps: translate a reply (LANG), squeeze a long reply to fit the byte budget, suggest a template line for free text, and check an HFAsk rewrite for claims the source does not state. The steps are off by default. A model output reaches the operator only after a code check passes. When a step fails or is refused, the reply is the one the gateway sends without model steps. The first spec, `qsolink-templates`, defines the steps at the reply level (R6 to R10); this spec covers how the steps are limited, selected and kept safe.
 
 ## Glossary
 - **Step**: one of `translate`, `squeeze`, `suggest`, `flaggedClaims` on the `Adaption` interface in `src/adaption.ts`.
@@ -47,4 +47,4 @@ The gateway can call Adaption Labs models for four optional steps: translate a r
 3. THE gateway SHALL NOT send ghost lines or refusals to a model.
 
 ## R7 Counters across instances
-1. WHERE the gateway runs as several instances, each instance SHALL keep its own counters, and the account budget at Adaption SHALL be the hard limit on spend.
+1. WHERE the gateway runs as several instances, each instance SHALL keep its own counters, and the account budget with the model provider SHALL be the hard limit on spend.

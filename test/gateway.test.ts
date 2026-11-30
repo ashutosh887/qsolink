@@ -17,7 +17,7 @@ const validLine = fc.oneof(
   fc.constantFrom("POS:W1AW", "POS:K7ABC", "MSG:W1AW:HELLO", "EMAIL:a@b.org:S:B", "HFAsk:WHERE IS SHELTER"),
 );
 
-test("P1/P2/P4: any string yields one reply within budget ending with the callsign", async () => {
+test("G1: any string yields one reply within budget ending with the callsign", async () => {
   for (const agent of [long, echo, none, boom]) {
     await fc.assert(
       fc.asyncProperty(fc.string({ unit: "binary" }), async (line) => {
@@ -31,7 +31,7 @@ test("P1/P2/P4: any string yields one reply within budget ending with the callsi
   }
 });
 
-test("P3: any malformed line gets exactly one ghost whose KEY line parses", async () => {
+test("G2: any malformed line gets exactly one ghost whose KEY line parses", async () => {
   await fc.assert(
     fc.asyncProperty(fc.string(), async (line) => {
       fc.pre(!parse(line).ok);
@@ -55,7 +55,7 @@ test("valid lines reach the agent; agent failure gives ERR:NO SOURCE with the li
   );
 });
 
-test("P5: finalize cuts with the mark and keeps the callsign", () => {
+test("G3: finalize cuts with the mark and keeps the callsign", () => {
   const r = finalize("x".repeat(1000), CS);
   assert.ok(r.includes("…TX CUT"));
   assert.ok(r.endsWith(" " + CS));

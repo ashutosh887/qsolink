@@ -28,7 +28,7 @@ Check: `node --test --experimental-strip-types test/templates.test.ts`. Properti
 ## 3. Agents
 
 1. `src/agents.ts`: add a `case "NEWT"` to `directAgent`. The `switch` over `req.template` has no default, and there is no type checker in the repo, so a missing case returns `undefined` and the gateway sends `ERR:NO SOURCE`. Test the new line through `directAgent` to catch this.
-2. If the template needs a data source, put the lookup in its own module under `src/` and add a stdio tool under `mcp/` (see `mcp/noaa.mjs` for the shape). Declare the server only in `.kiro/agents/qsolink.json` and add `@server` to `tools` and `allowedTools`. Do not create `.kiro/settings/mcp.json`: that would load the product tools in development chats.
+2. If the template needs a data source, put the lookup in its own module under `src/` and add a stdio tool under `mcp/` (see `mcp/noaa.mjs` for the shape). Declare the server only in `.kiro/agents/qsolink.json` add `@server` to `tools`, and add `<server>/*` to the `mcp` allow rule in `permissions.rules`. Do not create `.kiro/settings/mcp.json`: that would load the product tools in development chats.
 3. Add the new template to the sentence in the agent `prompt` that says which tool each template uses. Do the same in `.kiro/agents/qsolink-redteam.json`, and add the `--trust-tools` entry if there is a new server (also in `src/agents.ts` and `.github/workflows/ci.yml`).
 
 ## 4. Byte budget

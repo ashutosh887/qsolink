@@ -12,4 +12,4 @@
 - WHEN the `qsolink` agent receives a malformed line THEN the system SHALL CONTINUE TO put the ghost line into context.
 
 ## Fix
-The hooks moved from the workspace file `.kiro/hooks/qsolink.json` into the `hooks` field of `.kiro/agents/qsolink.json`, which scopes them to that agent. Verified live: a headless `qsolink` run on `wx:97035` logged the template, budget and Part 97 hooks and replied `ERR:CASE KEY:WX:97035 N0CALL`.
+The hooks moved from the workspace file `.kiro/hooks/qsolink.json` (since removed) into the `hooks` field of `.kiro/agents/qsolink.json`, which scopes them to that agent. Verified live: a headless `qsolink` run on `wx:97035` logged the template, budget and Part 97 hooks and replied `ERR:CASE KEY:WX:97035 N0CALL`.
