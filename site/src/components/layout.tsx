@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 export const REPO = "https://github.com/ashutosh887/qsolink";
 export const BLOB = `${REPO}/blob/main`;
 export const TREE = `${REPO}/tree/main`;
+export const VIDEO = "https://www.youtube.com/watch?v=lTUVzJzVmjY";
 
 export function GitHubMark({ className }: { className?: string }) {
   return (

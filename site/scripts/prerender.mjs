@@ -16,11 +16,13 @@ if (!template.includes(marker)) throw new Error("dist/index.html has no empty #r
 
 if (!Array.isArray(FAQ_ITEMS)) throw new Error("entry-server.tsx must export FAQ_ITEMS from @/pages");
 
-// The static JSON-LD in index.html holds the SoftwareApplication node; every page replaces that block with its own graph.
+// The static JSON-LD in index.html holds the SoftwareApplication and VideoObject nodes; every page replaces that block with its own graph.
 const LD_BLOCK = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/;
 const ldMatch = template.match(LD_BLOCK);
 if (!ldMatch) throw new Error("dist/index.html has no JSON-LD block");
-const app = JSON.parse(ldMatch[1])["@graph"].find((n) => n["@type"] === "SoftwareApplication");
+const staticGraph = JSON.parse(ldMatch[1])["@graph"];
+const app = staticGraph.find((n) => n["@type"] === "SoftwareApplication");
+const video = staticGraph.find((n) => n["@type"] === "VideoObject");
 // A page changed when its source file last changed in git, not when the site was built.
 const lastCommit = (file) => {
   try { return execFileSync("git", ["log", "-1", "--format=%cs", "--", file], { encoding: "utf8" }).trim() || null; } catch { return null; }
@@ -46,6 +48,7 @@ function graphFor(p) {
   if (p.path === "/") {
     return [
       app,
+      ...(video ? [video] : []),
       page,
       { "@type": "FAQPage", mainEntity: FAQ_ITEMS.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
     ];

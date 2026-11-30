@@ -8,7 +8,7 @@
 [![Kiro Crew](https://img.shields.io/badge/Kiro%20Crew-0.13%2B-8b5cf6.svg)](https://kiro.dev/docs/crew/apps)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.18-339933.svg)](package.json)
 
-[App page](https://qsolink.vercel.app/crew) · [Gateway](https://github.com/ashutosh887/qsolink) · [Live demo](https://qsolink.vercel.app/demo) · [Install](#install) · [How it works](#how-it-works) · [Configuration](#configuration) · [Verified](#verified)
+[App page](https://qsolink.vercel.app/crew) · [Gateway](https://github.com/ashutosh887/qsolink) · [Live demo](https://qsolink.vercel.app/demo) · [Video](https://www.youtube.com/watch?v=lTUVzJzVmjY) · [Install](#install) · [How it works](#how-it-works) · [Configuration](#configuration) · [Verified](#verified)
 
 <img src="docs/dashboard.png" alt="QSOLink Crew dashboard inside Kiro Crew, showing five messages and two ghost lines" width="860">
 

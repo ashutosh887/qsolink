@@ -13,6 +13,10 @@ The public demo answers with the direct agent (no model) and live NOAA and Wikip
 - [Kiro](https://qsolink.vercel.app/kiro): the spec, hooks, steering, MCP servers, skill and power, the fuzz tests that found six bugs, and the headless kiro-cli agent that answers each line
 - [Crew](https://qsolink.vercel.app/crew): the Kiro Crew app that polls the gateway mailbox every minute, writes an hourly net log, shows traffic on a dashboard and notifies the owner when the gateway is down
 
+## Video
+
+- [QSOLink on YouTube](https://www.youtube.com/watch?v=lTUVzJzVmjY) (2:50): the radio room, the hooks blocking a red-team reply, Part 97, the specs and tests, the results and the Crew app
+
 ## Full text
 
 - [llms-full.txt](https://qsolink.vercel.app/llms-full.txt): the whole project as one plain-text file: templates, ghost lines, hooks, results, Kiro features, the Crew app, Part 97 and how to run it

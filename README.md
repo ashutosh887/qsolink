@@ -9,15 +9,17 @@
 [![ci](https://github.com/ashutosh887/qsolink/actions/workflows/ci.yml/badge.svg)](https://github.com/ashutosh887/qsolink/actions/workflows/ci.yml)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-green.svg)](LICENSE)
 ![node](https://img.shields.io/badge/node-%E2%89%A522.18-blue.svg)
-![tests](https://img.shields.io/badge/tests-475%20pass-brightgreen.svg)
+![tests](https://img.shields.io/badge/tests-476%20pass-brightgreen.svg)
 ![properties](https://img.shields.io/badge/properties-49-informational.svg)
 ![built with Kiro](https://img.shields.io/badge/built%20with-Kiro-7c3aed.svg)
 
-[Site](https://qsolink.vercel.app) · [Try it](https://qsolink.vercel.app/demo) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Templates](#the-five-templates) · [Part 97](#fcc-part-97) · [Results](#results) · [Built with Kiro](#built-with-kiro) · [Crew app](#kiro-crew-app) · [API](#api-reference) · [Configuration](#configuration) · [Docs](#docs)
+[Site](https://qsolink.vercel.app) · [Try it](https://qsolink.vercel.app/demo) · [Video](https://www.youtube.com/watch?v=lTUVzJzVmjY) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Templates](#the-five-templates) · [Part 97](#fcc-part-97) · [Results](#results) · [Built with Kiro](#built-with-kiro) · [Crew app](#kiro-crew-app) · [API](#api-reference) · [Configuration](#configuration) · [Docs](#docs)
 
 <br>
 
 [![A recorded exchange where a slip gets a ghost line and the corrected line is queued](docs/demo.gif)](https://qsolink.vercel.app/demo)
+
+[Watch the 2:50 video on YouTube](https://www.youtube.com/watch?v=lTUVzJzVmjY)
 
 </div>
 
@@ -127,6 +129,8 @@ A source that is down, with the line to try again. This is what a self-hosted ga
 `N0CALL` is the default placeholder callsign. Set `QSOLINK_CALLSIGN` to your own.
 
 ## Try it
+
+The 2:50 video at https://www.youtube.com/watch?v=lTUVzJzVmjY walks through the radio room, the hooks, Part 97, the specs, the results and the Crew app.
 
 Open the radio room at https://qsolink.vercel.app/demo. It sends each line to the live gateway and shows the reply on a 300-baud link model with fades and drops. Answers use live NOAA and Wikipedia data.
 
@@ -717,7 +721,7 @@ echo "WX:97035" > ~/.kiro/crew/apps/qsolink-crew/data/inbox/W1AW.txt
 
 The next poll answers it. Without Crew, run `cd crew && npm run poll` and `npm run dashboard` (http://127.0.0.1:8790).
 
-**Tests.** The app has 53 of the 475 tests (`node --test crew/test/*.test.mjs`), including a property test that the net-log totals equal the sum of their parts.
+**Tests.** The app has 53 of the 476 tests (`node --test crew/test/*.test.mjs`), including a property test that the net-log totals equal the sum of their parts.
 
 **Live run, 30 Nov 2026.** On a Kiro Crew 0.13.1 gateway (throwaway home), driven only through `kirocrew cron trigger`, Crew's notification file and cron history, and the dashboard proxy:
 
@@ -836,11 +840,11 @@ api/        the Vercel function for the demo
 ## Testing
 
 ```sh
-npm test         # 475 tests: test/*.test.ts and crew/test/*.test.mjs
+npm test         # 476 tests: test/*.test.ts and crew/test/*.test.mjs
 npm run proof    # the 200-request proof run, writes proof/results.md
 ```
 
-`npm test` runs 475 tests, 53 of them in `crew/test/`. The Crew tests alone run with `node --test crew/test/*.test.mjs`. Tests use `node:test`. Property tests use fast-check. There is one test file per module, plus fuzz, hardening and edge-case files.
+`npm test` runs 476 tests, 53 of them in `crew/test/`. The Crew tests alone run with `node --test crew/test/*.test.mjs`. Tests use `node:test`. Property tests use fast-check. There is one test file per module, plus fuzz, hardening and edge-case files.
 
 ## CI
 
@@ -862,7 +866,7 @@ After each deploy, check the live `/api/key` and CI, and keep one deployment. On
 
 ## Status
 
-What runs today: the gateway with its five templates, ghost lines with mechanical repair, the Part 97 checks including encoded text, the radio room, the model steps under caps, the Crew app, drill mode, the Winlink export, the after-action report and the proof run. The suite passes (475 tests) and CI is green.
+What runs today: the gateway with its five templates, ghost lines with mechanical repair, the Part 97 checks including encoded text, the radio room, the model steps under caps, the Crew app, drill mode, the Winlink export, the after-action report and the proof run. The suite passes (476 tests) and CI is green.
 
 Not yet done: a run of the KISS transport against a TNC and a radio, an import test of the Winlink export in Winlink Express or Pat, a Crew gateway run of the `keeper-check` turn that quotes the net log, and serving the trained adapter for the squeeze step. The link in the public demo is a model, so nothing from it transmits. The public demo sets no mailbox, so MSG and EMAIL are acknowledged and nothing is stored or sent. It has an aprs.fi key, so `POS:` answers with a live position. A self-hosted gateway without `APRS_FI_KEY` answers `POS:` with a ghost line. Set your own callsign in `QSOLINK_CALLSIGN` before you transmit.
 

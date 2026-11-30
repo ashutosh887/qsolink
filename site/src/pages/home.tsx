@@ -2,7 +2,7 @@
 import type { CSSProperties } from "react";
 import { HeroReplay } from "@/components/hero-replay";
 import { HomeOperator } from "@/components/home-operator";
-import { REPO } from "@/components/layout";
+import { REPO, VIDEO } from "@/components/layout";
 import { FAQ } from "@/components/faq";
 import { HomeFeatures } from "@/components/home-features";
 import { HomeProblem } from "@/components/home-problem";
@@ -26,6 +26,7 @@ export function HomePage() {
           <div style={{ "--d": "140ms" } as CSSProperties} className="rise mt-8 flex flex-wrap items-center gap-3">
             <a href="/demo" className={PRIMARY}>Try it</a>
             <a href={REPO} rel="noopener" className={SECONDARY}>View source</a>
+            <a href={VIDEO} rel="noopener" className={SECONDARY}>Watch the video</a>
           </div>
           <p className="mt-4 max-w-md text-[14px] leading-relaxed text-muted-foreground">No radio needed. Try a real line in <a href="#operator" className="underline underline-offset-4">the operator card below</a>.</p>
         </div>

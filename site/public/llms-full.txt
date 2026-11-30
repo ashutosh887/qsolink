@@ -131,6 +131,10 @@ The demo at /demo is a radio room. A Start here strip offers four missions (get 
 
 Pages: /how (templates, ghost lines, hooks replay, Part 97), /results, /kiro (the Kiro parts with the real hook JSON), /crew, /demo.
 
+## Video
+
+A 2:50 walkthrough is on YouTube: https://www.youtube.com/watch?v=lTUVzJzVmjY. It shows the radio room, the hooks blocking a red-team reply, the Part 97 steering, the specs and tests, the results and the Crew app.
+
 ## Kiro Crew app
 
 crew/ is a Kiro Crew app (qsolink-crew) that keeps the gateway answering unattended. It needs Kiro Crew 0.13.0 or later.
