@@ -120,7 +120,7 @@ const CHECKLIST: { name: string; where: ReactNode; changed: ReactNode; open: Rea
     name: "IDE, CLI, Web, Crew",
     where: <>CLI: the runtime and development agents. Crew: <C>crew/</C>, a mailbox poller and an hourly keeper.</>,
     changed: <>The CLI runs each operator line headless, which is what makes agent-scoped hooks possible. Crew runs the gateway unattended.</>,
-    open: <>No IDE session or Kiro Web use is recorded. The Crew keeper-check agent turn has not been run inside a live Crew gateway yet.</>,
+    open: <>No IDE session or Kiro Web use is recorded. The Crew keeper-check turn ran only on a throwaway Crew home, not with the manifest's default paths, and its keeper-down branch has not run.</>,
   },
 ];
 

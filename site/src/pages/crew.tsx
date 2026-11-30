@@ -52,7 +52,7 @@ const INSTALL: { step: string; cmd: string; note?: string }[] = [
   { step: "Put a line in the mailbox. The next poll answers it.", cmd: "mkdir -p ~/.kiro/crew/apps/qsolink-crew/data/inbox\necho \"WX:97035\" > ~/.kiro/crew/apps/qsolink-crew/data/inbox/W1AW.txt" },
 ];
 
-// From crew/README.md, Verified: checked on 28 and 29 November 2026 against Kiro Crew 0.13.1.
+// From crew/README.md, Verified: checked on 28, 29 and 30 November 2026 against Kiro Crew 0.13.1.
 const CHECKED = [
   "The app installed and enabled, and registered the crons, the gateway-keeper agent and the backend. kirocrew cron list shows poll-mailbox every 1m and keeper-check every 1h.",
   "A triggered poll answered WX, POS, HFAsk and EMAIL lines, and gave each bad line a ghost line.",
@@ -60,7 +60,8 @@ const CHECKED = [
   "The hourly net log ran on 29 November 2026 against a local gateway with its NOAA access cut off. Seven lines gave the counts in the net log above, and the next window started where the first ended and counted none of the earlier rows.",
   "The backend returned 401 to an unsigned request and 200 through the Crew proxy.",
   "A keeper-check turn ran on 29 November 2026. The first run could not find the app folder, because the agent starts in an empty folder. After the cron message and agent prompt named the full path, the second run read status.json and replied: \"Gateway is up (http://localhost:8791), the status is 1 minute old, and 0 lines are pending.\"",
-  "40 tests pass in crew/test/, including a property test that the net-log totals equal the sum of their parts. The poller tests use a fake gateway and a fake clock.",
+  "On 30 November 2026 the keeper-check turn ran inside a live Crew 0.13.1 gateway. It read status.json and net-log.txt and answered: \"Gateway is up, with 0 lines pending. Net log says: ghost-line rate 0%, top failure: none.\" Both numbers match the file as written.",
+  "53 tests pass in crew/test/, including a property test that the net-log totals equal the sum of their parts. The poller tests use a fake gateway and a fake clock.",
 ];
 
 function Shot({ src, alt, caption, className }: { src: string; alt: string; caption: string; className?: string }) {

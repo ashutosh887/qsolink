@@ -730,7 +730,7 @@ The next poll answers it. Without Crew, run `cd crew && npm run poll` and `npm r
 - The `net-log` cron wrote `net-log.jsonl` and `net-log.txt` (4 messages, ghost-line rate 50%, 29.9% of the 256-byte budget). A second trigger with no new traffic was skipped.
 - The dashboard loaded through the Crew proxy and showed the traffic table and the net-log tiles.
 
-Earlier, on 29 Nov 2026, `keeper-check` ran twice. The first run failed because the agent starts in an empty folder and the cron message did not give the data path. The message and prompt now name `~/.kiro/crew/apps/qsolink-crew/data/status.json`, and `crew/test/manifest.test.mjs` checks it. The second run read the file and reported the gateway up with 0 lines pending. Commands, times and output are in [docs/live-runs.md](docs/live-runs.md). Not run: the `keeper-check` turn that quotes `net-log.txt`, and a default Crew home with the manifest's default paths. The [Crew page](https://qsolink.vercel.app/crew) shows the dashboard.
+Earlier, on 29 Nov 2026, `keeper-check` ran twice. The first run failed because the agent starts in an empty folder and the cron message did not give the data path. The message and prompt now name `~/.kiro/crew/apps/qsolink-crew/data/status.json`, and `crew/test/manifest.test.mjs` checks it. The second run read the file and reported the gateway up with 0 lines pending. Commands, times and output are in [docs/live-runs.md](docs/live-runs.md). On 30 Nov 2026 the `keeper-check` turn ran inside the live Crew gateway, read `status.json` and `net-log.txt`, and answered "Gateway is up, with 0 lines pending. Net log says: ghost-line rate 0%, top failure: none.", both numbers as written in the file. Not run: the keeper-down branch, and a default Crew home with the manifest's default paths. The [Crew page](https://qsolink.vercel.app/crew) shows the dashboard.
 
 ## API reference
 
@@ -868,7 +868,7 @@ After each deploy, check the live `/api/key` and CI, and keep one deployment. On
 
 What runs today: the gateway with its five templates, ghost lines with mechanical repair, the Part 97 checks including encoded text, the radio room, the model steps under caps, the Crew app, drill mode, the Winlink export, the after-action report and the proof run. The suite passes (476 tests) and CI is green.
 
-Not yet done: a run of the KISS transport against a TNC and a radio, an import test of the Winlink export in Winlink Express or Pat, a Crew gateway run of the `keeper-check` turn that quotes the net log, and serving the trained adapter for the squeeze step. The link in the public demo is a model, so nothing from it transmits. The public demo sets no mailbox, so MSG and EMAIL are acknowledged and nothing is stored or sent. It has an aprs.fi key, so `POS:` answers with a live position. A self-hosted gateway without `APRS_FI_KEY` answers `POS:` with a ghost line. Set your own callsign in `QSOLINK_CALLSIGN` before you transmit.
+Not yet done: a run of the KISS transport against a TNC and a radio, an import test of the Winlink export in Winlink Express or Pat, a Crew run on a default Crew home with the manifest's default paths, and serving the trained adapter for the squeeze step. The link in the public demo is a model, so nothing from it transmits. The public demo sets no mailbox, so MSG and EMAIL are acknowledged and nothing is stored or sent. It has an aprs.fi key, so `POS:` answers with a live position. A self-hosted gateway without `APRS_FI_KEY` answers `POS:` with a ghost line. Set your own callsign in `QSOLINK_CALLSIGN` before you transmit.
 
 ## Docs
 
