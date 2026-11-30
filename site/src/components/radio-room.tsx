@@ -5,7 +5,7 @@ import { GhostMark } from "@/components/ghost-mark";
 import { ConsoleChips } from "@/components/console-chips";
 import { DemoInfo } from "@/components/demo-info";
 import { trapTab, useImmersive, useInertBackground } from "@/components/console-immersive";
-import { Composer, FOCUS } from "@/components/composer";
+import { Composer, FOCUS, PANEL_TITLE } from "@/components/composer";
 import { DemoRail, type Link } from "@/components/demo-rail";
 import { MissionStrip } from "@/components/missions";
 import { SoundConsent, useSound } from "@/components/radio-room-sound";
@@ -448,7 +448,15 @@ export function RadioRoom() {
   const rawBytes = utf8.encode(raw).length;
   const locked = busy || scripting;
 
+  const chips = (
+    <div className={cn(full ? "mt-5 border-t border-term-line pt-3" : "border-t border-term-line px-4 py-4 sm:px-5")}>
+      <h2 className={cn(PANEL_TITLE, "mb-2")}>Example lines: radiograms, languages, mistakes</h2>
+      <ConsoleChips onPick={fillRaw} />
+    </div>
+  );
+
   return (
+    <div className="mx-auto max-w-6xl px-5 pt-8 pb-4 sm:px-6">
     <section
       ref={rootRef}
       id="room"
@@ -459,14 +467,14 @@ export function RadioRoom() {
       style={full && height ? { height } : undefined}
       className={cn(
         "flex flex-col bg-term text-term-ink",
-        full ? "fixed inset-0 z-40 h-[100dvh]" : "lg:h-[calc(100dvh-4rem)] lg:min-h-[620px]",
+        full ? "fixed inset-0 z-40 h-[100dvh]" : "overflow-hidden rounded-xl border border-term-line",
       )}
     >
       <a href="#line-builder" className={cn("sr-only rounded-md bg-term-ghost px-3 py-2 font-sans text-[14px] font-semibold text-term focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50", FOCUS)}>Skip to the line builder</a>
       <div className="border-b border-term-line px-4 py-2 sm:px-5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <GhostMark eye="var(--term)" className="h-[22px] w-[19px] shrink-0 text-term-ghost" />
-          <h1 id="room-title" className="m-0 shrink-0 font-sans text-[15px] font-semibold">Radio room</h1>
+          <h2 id="room-title" className="m-0 shrink-0 font-sans text-[15px] font-semibold">Radio room</h2>
           <p className="m-0 min-w-0 flex-1 font-sans text-[13px] max-sm:hidden">
             <span className={cn("block truncate", TONE_TEXT[state.tone])}>{state.text}</span>
           </p>
@@ -494,7 +502,7 @@ export function RadioRoom() {
               className={cn("inline-flex min-h-11 items-center gap-2 rounded-md bg-term-ghost max-sm:ml-auto px-3.5 font-sans text-[14px] font-semibold whitespace-nowrap text-term transition-[filter] hover:brightness-110 lg:min-h-9", FOCUS, "focus-visible:ring-offset-2 focus-visible:ring-offset-term")}
             >
               {full ? <Minimize2 className="size-4" aria-hidden="true" /> : <Maximize2 className="size-4" aria-hidden="true" />}
-              {full ? <>Exit<span className="max-sm:hidden"> full screen (Esc)</span></> : <><span className="sm:hidden">Full screen</span><span className="max-sm:hidden">Enter the radio room full screen</span></>}
+              {full ? <>Exit<span className="max-sm:hidden"> full screen (Esc)</span></> : "Full screen"}
             </button>
           </div>
         </div>
@@ -503,29 +511,20 @@ export function RadioRoom() {
 
       <MissionStrip progress={progress} onLoad={loadGuided} scripting={scripting} disabled={busy} onScript={() => void playScript()} />
 
-      <div className="grid min-h-0 flex-1 max-lg:overflow-y-auto lg:grid-cols-[19rem_minmax(0,1fr)_16rem] xl:grid-cols-[22rem_minmax(0,1fr)_18rem]">
-        <section id="line-builder" tabIndex={-1} aria-label="Line builder" className="outline-none min-h-0 overflow-y-auto border-b border-term-line px-4 py-4 sm:px-5 lg:border-r lg:border-b-0">
+      <div className={cn("grid min-h-0 flex-1", full ? "max-lg:overflow-y-auto lg:grid-cols-[19rem_minmax(0,1fr)_16rem] xl:grid-cols-[22rem_minmax(0,1fr)_18rem]" : "lg:grid-cols-[22rem_minmax(0,1fr)]")}>
+        <section id="line-builder" tabIndex={-1} aria-label="Line builder" className={cn("min-h-0 border-b border-term-line px-4 py-4 outline-none sm:px-5 lg:border-r lg:border-b-0", full ? "overflow-y-auto" : "lg:row-span-2")}>
           <Composer locked={locked} onKey={(l) => void key(l)} posNote={posNote(posReply)} />
-          <details className="group mt-5 border-t border-term-line pt-3">
-            <summary className={cn("flex min-h-11 cursor-pointer list-none items-center rounded-md font-sans text-[13px] font-medium text-term-ink [&::-webkit-details-marker]:hidden", FOCUS)}>
-              <span aria-hidden="true" className="mr-2 font-mono text-term-dim group-open:hidden">+</span>
-              <span aria-hidden="true" className="mr-2 hidden font-mono text-term-dim group-open:inline">-</span>
-              Example lines: radiograms, languages, mistakes
-            </summary>
-            <div className="mt-2">
-              <ConsoleChips onPick={fillRaw} />
-            </div>
-          </details>
+          {full && chips}
         </section>
 
-        <div ref={logBoxRef} className="flex min-h-0 flex-col">
+        <div ref={logBoxRef} className="flex min-h-0 flex-col lg:col-start-2">
           <div
             ref={logRef}
             role="log"
             aria-live="off"
             aria-label="Link log"
             tabIndex={0}
-            className={cn("h-[46dvh] min-h-[260px] flex-1 overflow-y-auto px-4 py-4 font-mono text-[13.5px] leading-[1.7] break-words sm:px-6 sm:text-sm lg:h-auto lg:min-h-0", FOCUS, "focus-visible:ring-inset")}
+            className={cn("h-[46dvh] min-h-[260px] flex-1 overflow-y-auto px-4 py-4 font-mono text-[13.5px] leading-[1.7] break-words sm:px-6 sm:text-sm lg:min-h-0", full ? "lg:h-auto" : "lg:h-[28rem] lg:flex-none", FOCUS, "focus-visible:ring-inset")}
           >
             {lines.map((l) => <Row key={l.id} kind={l.kind} text={l.text} />)}
           </div>
@@ -577,10 +576,12 @@ export function RadioRoom() {
           </form>
         </div>
 
-        <DemoRail meaning={meaning} checks={checks} wide={desktop} bytes={bytes} settled={settled} budget={budget} link={link} callsign={callsign} airMs={airMs} />
+        <DemoRail contained={!full} meaning={meaning} checks={checks} wide={desktop} bytes={bytes} settled={settled} budget={budget} link={link} callsign={callsign} airMs={airMs} />
       </div>
+      {!full && chips}
 
       <SoundConsent open={sound.asking} onOpenChange={sound.setAsking} onConfirm={sound.confirm} returnFocus={() => soundBtnRef.current?.focus()} />
     </section>
+    </div>
   );
 }

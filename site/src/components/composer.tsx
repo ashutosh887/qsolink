@@ -2,7 +2,7 @@
 import { useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { CornerDownLeft } from "lucide-react";
 import { buildLine, PRIORITIES, TEMPLATES, type TemplateId, type Values } from "@/lib/compose";
-import { airSeconds } from "@/lib/console";
+import { airSeconds, LANG_CODES } from "@/lib/console";
 import { cn } from "@/lib/utils";
 
 export const FOCUS = "focus-visible:ring-2 focus-visible:ring-term-ghost/70 focus-visible:outline-none";
@@ -16,11 +16,12 @@ const utf8 = new TextEncoder();
 export function Composer({ locked, onKey, posNote }: { locked: boolean; onKey: (line: string) => void; posNote: string | null }) {
   const [tpl, setTpl] = useState<TemplateId>("WX");
   const [values, setValues] = useState<Record<string, Values>>({ WX: { zip: "97035" } });
-  const [extras, setExtras] = useState({ pri: "", ics: false });
+  const [extras, setExtras] = useState({ pri: "", ics: false, lang: "" });
   const pickRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const template = TEMPLATES.find((t) => t.id === tpl) ?? TEMPLATES[0]!;
   const mine = values[tpl] ?? {};
+  const rg = !!template.radiogram;
   const built = buildLine(template, mine, extras);
   const bytes = utf8.encode(built.line).length;
 
@@ -94,22 +95,32 @@ export function Composer({ locked, onKey, posNote }: { locked: boolean; onKey: (
             </div>
           );
         })}
-        {template.radiogram && (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-            <div>
-              <label htmlFor="pri" className={LABEL}>Priority, if any</label>
-              <select id="pri" value={extras.pri} aria-disabled={locked} onChange={(e) => { if (!locked) setExtras((x) => ({ ...x, pri: e.target.value })); }} className={FIELD}>
-                <option value="">None</option>
-                {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
-              </select>
-            </div>
-            <label className="flex min-h-11 items-center gap-2.5 font-sans text-[13px] text-term-ink">
-              <input type="checkbox" checked={extras.ics} aria-disabled={locked} onChange={(e) => { if (!locked) setExtras((x) => ({ ...x, ics: e.target.checked })); }} className="size-4 accent-[var(--term-ghost)]" />
-              Use the ICS-213 message layout
-            </label>
-          </div>
-        )}
       </div>
+
+      <fieldset className="m-0 grid min-w-0 gap-3 rounded-md border border-term-line p-3">
+        <legend className={cn(PANEL_TITLE, "px-1")}>Add to the line</legend>
+        <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+          <div>
+            <label htmlFor="pri" className={LABEL}>Priority (PRI)</label>
+            <select id="pri" value={rg ? extras.pri : ""} disabled={!rg} aria-disabled={locked} onChange={(e) => { if (!locked) setExtras((x) => ({ ...x, pri: e.target.value })); }} className={cn(FIELD, "disabled:opacity-60")}>
+              <option value="">None</option>
+              {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </div>
+          <div>
+            <label htmlFor="lang" className={LABEL}>Reply language (LANG)</label>
+            <select id="lang" value={extras.lang} aria-disabled={locked} onChange={(e) => { if (!locked) setExtras((x) => ({ ...x, lang: e.target.value })); }} className={FIELD}>
+              <option value="">English</option>
+              {LANG_CODES.map((c) => <option key={c} value={c}>{c}</option>)}
+            </select>
+          </div>
+          <label className={cn("flex min-h-11 items-center gap-2.5 self-end font-sans text-[13px]", rg ? "text-term-ink" : "text-term-dim")}>
+            <input type="checkbox" checked={rg && extras.ics} disabled={!rg} aria-disabled={locked} onChange={(e) => { if (!locked) setExtras((x) => ({ ...x, ics: e.target.checked })); }} className="size-4 accent-[var(--term-ghost)]" />
+            ICS-213 layout (FMT)
+          </label>
+        </div>
+        <p className="m-0 font-sans text-xs text-term-dim">{rg ? "Priority and the ICS-213 layout go on messages and emails. A language works on every template." : "Priority and the ICS-213 layout are for Message and Email. Pick one of those to turn them on."}</p>
+      </fieldset>
 
       <div>
         <p className={PANEL_TITLE}>The line you will key</p>

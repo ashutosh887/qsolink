@@ -1,4 +1,5 @@
-// Demo: the radio room fills the first screen; the reference tables for line formats and keys sit below it.
+// Demo: a short page head, then the radio room inside the page width; the reference tables for line formats and keys sit below it.
+import { PageHead } from "@/components/layout";
 import { RadioRoom } from "@/components/radio-room";
 import { LANG_CODES } from "@/lib/console";
 
@@ -26,6 +27,9 @@ const COMMANDS = [
 export function DemoPage() {
   return (
     <>
+      <PageHead eyebrow="Try it" title="Key one line, get one reply.">
+        Build a line from the five templates, add a priority, the ICS-213 layout or a reply language, and send it through the gateway.
+      </PageHead>
       <RadioRoom />
       <div id="reference" className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-5 pt-14 pb-8 sm:px-6">
         <div>

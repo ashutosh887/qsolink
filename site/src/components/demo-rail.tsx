@@ -11,6 +11,7 @@ const LINK_TONE: Record<Link, string> = { idle: "text-term-ink", transmitting: "
 const MEANING_TONE: Record<Meaning["tone"], string> = { ok: "border-term-rx/40", ghost: "border-term-warn/50", lost: "border-term-bad/50" };
 
 interface Props {
+  contained: boolean;
   meaning: { m: Meaning; line: string; reply: string } | null;
   checks: readonly Decision[];
   wide: boolean;
@@ -22,7 +23,7 @@ interface Props {
   airMs: number | null;
 }
 
-export function DemoRail({ meaning, checks, wide, bytes, settled, budget, link, callsign, airMs }: Props) {
+export function DemoRail({ contained, meaning, checks, wide, bytes, settled, budget, link, callsign, airMs }: Props) {
   const [open, setOpen] = useState<boolean | null>(null);
   const showChecks = open ?? wide;
   const ratio = Math.min(1, bytes / budget);
@@ -30,8 +31,8 @@ export function DemoRail({ meaning, checks, wide, bytes, settled, budget, link, 
   const expanded = meaning ? expandReading(meaning.reply) : null;
 
   return (
-    <aside aria-label="What happened" className="grid content-start gap-5 border-t border-term-line px-4 py-4 sm:px-5 lg:min-h-0 lg:overflow-y-auto lg:border-t-0 lg:border-l">
-      <section aria-labelledby="rail-meaning" className={cn("rounded-lg border bg-term-2 px-3.5 py-3", meaning ? MEANING_TONE[meaning.m.tone] : "border-term-line")}>
+    <aside aria-label="What happened" className={cn("grid content-start gap-5 border-t border-term-line px-4 py-4 sm:px-5", contained ? "lg:col-start-2 lg:grid-cols-2" : "lg:min-h-0 lg:overflow-y-auto lg:border-t-0 lg:border-l")}>
+      <section aria-labelledby="rail-meaning" className={cn("rounded-lg border bg-term-2 px-3.5 py-3", meaning ? MEANING_TONE[meaning.m.tone] : "border-term-line", contained && "lg:col-span-2")}>
         <h2 id="rail-meaning" className={PANEL_TITLE}>What the last reply meant</h2>
         <div className="mt-1.5 font-sans">
           {meaning ? (
@@ -84,7 +85,7 @@ export function DemoRail({ meaning, checks, wide, bytes, settled, budget, link, 
         <p className="mt-1 mb-0 font-sans text-xs text-term-dim">The budget is this demo's setting for 300-baud packet. A longer reply is cut to fit.</p>
       </div>
 
-      <dl aria-label="Link status" className="m-0 grid grid-cols-2 gap-x-4 gap-y-3 font-mono text-xs lg:grid-cols-1">
+      <dl aria-label="Link status" className={cn("m-0 grid grid-cols-2 gap-x-4 gap-y-3 font-mono text-xs", contained ? "lg:col-span-2 lg:grid-cols-5" : "lg:grid-cols-1")}>
         {([
           ["Band", "40 m, 7.070 MHz"],
           ["Speed", "300 baud"],

@@ -27,7 +27,7 @@ export const TEMPLATES: readonly Template[] = [
 
 export const PRIORITIES = ["EMERGENCY", "PRIORITY", "WELFARE", "ROUTINE"] as const;
 export type Values = Record<string, string>;
-interface Extras { pri: string; ics: boolean }
+export interface Extras { pri: string; ics: boolean; lang?: string }
 
 // A colon would end the field early, so it becomes a space. Text goes to capitals, the way operators key it.
 export function clean(f: Field, raw: string): string {
@@ -42,6 +42,7 @@ export function buildLine(t: Template, values: Values, extras: Extras): { line: 
   let line = [t.id, ...parts].join(":");
   if (t.radiogram && extras.pri) line += ` PRI:${extras.pri}`;
   if (t.radiogram && extras.ics) line += " FMT:ICS213";
+  if (extras.lang) line += ` LANG:${extras.lang}`;
   return { line, missing };
 }
 

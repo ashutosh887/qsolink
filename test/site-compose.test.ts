@@ -97,3 +97,9 @@ test("ghostHint: no KEY: line offers nothing, and a missing aprs key points to H
 test("ghostHint without a server nextLine strips the trailing callsign", () => {
   assert.equal(ghostHint("ERR:CASE KEY:WX:97035 K1ABC", null).line, "WX:97035");
 });
+
+test("LANG goes last, on every template, and the gateway parser accepts the full line", () => {
+  assert.equal(buildLine(byId.WX, { zip: "97035" }, { pri: "", ics: false, lang: "TL" }).line, "WX:97035 LANG:TL");
+  const { line } = buildLine(byId.MSG, { to: "N4HUR", text: "hi" }, { pri: "EMERGENCY", ics: true, lang: "ES" });
+  assert.equal(line, "MSG:N4HUR:HI PRI:EMERGENCY FMT:ICS213 LANG:ES");
+});
