@@ -1,5 +1,6 @@
 // Optional KISS-over-TCP transport: AX.25 UI frames to a TNC such as Direwolf. Off unless QSOLINK_TRANSPORT=kiss.
 import net from "node:net";
+import { timingSafeEqual } from "node:crypto";
 import { budgetFor, byteLength, DEFAULT_MODE, type Mode } from "./budget.ts";
 import type { SendResult, Transport } from "./transport.ts";
 
@@ -151,6 +152,27 @@ export interface KissOptions {
   tncPort?: number;
   baud?: number;
   connectTimeoutMs?: number;
+  maxQueue?: number; // frames waiting for the TNC; past it the oldest is dropped, default 4
+}
+
+// Who may key the transmitter through the HTTP server. With QSOLINK_KISS_TOKEN set, only a matching bearer token. Without
+// it, only a direct loopback client with a loopback Host (a forwarded request or a rebound hostname is refused), so a
+// station that exposes the server on a network keys nothing for strangers: the control operator is whoever is at the station.
+export function mayKey(
+  remote: string | undefined,
+  headers: { authorization?: string; host?: string; "x-forwarded-for"?: string | string[]; forwarded?: string },
+  env: Record<string, string | undefined> = process.env,
+): boolean {
+  const token = env.QSOLINK_KISS_TOKEN;
+  if (token) {
+    const got = Buffer.from(headers.authorization ?? "");
+    const want = Buffer.from(`Bearer ${token}`);
+    return got.length === want.length && timingSafeEqual(got, want);
+  }
+  if (headers["x-forwarded-for"] !== undefined || headers.forwarded !== undefined) return false;
+  const host = (headers.host ?? "").replace(/:\d+$/, "").toLowerCase();
+  return (host === "localhost" || host === "127.0.0.1" || host === "[::1]")
+    && (remote === "127.0.0.1" || remote === "::1" || remote === "::ffff:127.0.0.1");
 }
 
 // Sends each payload as one AX.25 UI frame through a KISS TNC on TCP. Refuses to key without a station callsign.
@@ -163,7 +185,9 @@ export class KissTransport implements Transport {
   private tncPort: number;
   private connectTimeoutMs: number;
   private sock: net.Socket | null = null;
-  private tail: Promise<unknown> = Promise.resolve();
+  private maxQueue: number;
+  private queue: { payload: string; resolve: (r: SendResult) => void; reject: (e: unknown) => void }[] = [];
+  private draining = false;
 
   constructor(opts: KissOptions = {}) {
     if (!isKeyableCallsign(opts.callsign)) {
@@ -176,14 +200,34 @@ export class KissTransport implements Transport {
     this.dest = opts.dest ?? "QSOLNK";
     this.tncPort = opts.tncPort ?? 0;
     this.connectTimeoutMs = opts.connectTimeoutMs ?? 5000;
+    this.maxQueue = Math.max(1, opts.maxQueue ?? 4);
     parseCallsign(this.dest);
   }
 
-  // Queued: one frame at a time, in call order. A failed send does not block the ones behind it.
+  // Queued: one frame at a time, in call order. A failed send does not block the ones behind it. The queue holds at most
+  // maxQueue waiting frames; past that the oldest waiting frame is dropped, logged, and its promise rejects.
   send(payload: string): Promise<SendResult> {
-    const run = this.tail.then(() => this.transmit(payload));
-    this.tail = run.catch(() => undefined);
-    return run;
+    return new Promise((resolve, reject) => {
+      this.queue.push({ payload, resolve, reject });
+      while (this.queue.length > this.maxQueue) {
+        const old = this.queue.shift()!;
+        console.error(`radio: queue full (${this.maxQueue}), oldest frame dropped`);
+        old.reject(new Error("KISS queue full: oldest frame dropped"));
+      }
+      void this.drain();
+    });
+  }
+
+  private async drain(): Promise<void> {
+    if (this.draining) return;
+    this.draining = true;
+    try {
+      for (let job = this.queue.shift(); job; job = this.queue.shift()) {
+        try { job.resolve(await this.transmit(job.payload)); } catch (e) { job.reject(e); }
+      }
+    } finally {
+      this.draining = false;
+    }
   }
 
   close(): void {
@@ -195,7 +239,7 @@ export class KissTransport implements Transport {
     const max = budgetFor(this.mode);
     const size = byteLength(payload);
     if (size > max) throw new Error(`KISS transport refused: ${size} bytes is over the ${max}-byte ${this.mode} budget`);
-    if (!payload.endsWith(this.callsign)) {
+    if (payload !== this.callsign && !payload.endsWith(` ${this.callsign}`)) {
       throw new Error("KISS transport refused: reply does not end with the station callsign (47 CFR 97.119)");
     }
     const frame = kissFrame(buildUiFrame(this.dest, this.callsign, new TextEncoder().encode(payload)), this.tncPort);

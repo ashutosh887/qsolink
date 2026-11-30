@@ -59,7 +59,7 @@ const callsign = fc
   )
   .map(([p, d, s]) => `${p}${d}${s}`);
 const upper = fc.stringMatching(/^[A-Z0-9][A-Z0-9 ]{0,18}[A-Z0-9]$/);
-const noColon = fc.string({ unit: "grapheme", minLength: 1, maxLength: 20 }).filter((s) => !s.includes(":") && s === s.trim() && s.length > 0 && !/[\s@]/.test(s));
+const localPart = fc.stringMatching(/^[A-Za-z0-9_%+-]{1,12}$/);
 const trimmed = fc.string({ minLength: 1, maxLength: 40 }).filter((s) => s === s.trim() && s.length > 0);
 const zip = fc.stringMatching(/^[0-9]{5}$/);
 
@@ -67,7 +67,7 @@ const request = fc.oneof(
   zip.map((z) => ({ line: `WX:${z}`, want: { ok: true, template: "WX", zip: z } as Parsed })),
   callsign.map((c) => ({ line: `POS:${c}`, want: { ok: true, template: "POS", callsign: c } as Parsed })),
   fc.tuple(callsign, trimmed).map(([c, t]) => ({ line: `MSG:${c}:${t}`, want: { ok: true, template: "MSG", callsign: c, text: t } as Parsed })),
-  fc.tuple(noColon, trimmed).map(([u, b]) => ({
+  fc.tuple(localPart, trimmed).map(([u, b]) => ({
     line: `EMAIL:${u}@x.org:SUBJ:${b}`,
     want: { ok: true, template: "EMAIL", to: `${u}@x.org`, subject: "SUBJ", body: b } as Parsed,
   })),
@@ -178,7 +178,7 @@ test("P25: any slip on a request with no ';' or ':' in free text repairs to the 
     zip.map((z) => `WX:${z}`),
     callsign.map((c) => `POS:${c}`),
     fc.tuple(callsign, upper).map(([c, t]) => `MSG:${c}:${t}`),
-    fc.tuple(noColon.filter((s) => !s.includes(";")), upper).map(([u, b]) => `EMAIL:${u}@x.org:SUBJ:${b}`),
+    fc.tuple(localPart, upper).map(([u, b]) => `EMAIL:${u}@x.org:SUBJ:${b}`),
     upper.map((q) => `HFAsk:${q}`),
   );
   fc.assert(

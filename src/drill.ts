@@ -1,5 +1,5 @@
 // Drill mode for emergency exercises: marks every reply and every stored message as an exercise.
-import { byteLength, budgetFor, fitToBudget, DEFAULT_MODE, type Mode } from "./budget.ts";
+import { byteLength, budgetFor, fitToBudget, clipBytes, CUT_MARK, DEFAULT_MODE, type Mode } from "./budget.ts";
 import { budgetDecision, finalize, part97Decision, type Agent, type Decision, type Handled } from "./gateway.ts";
 import type { Parsed } from "./templates.ts";
 
@@ -29,8 +29,12 @@ export function markReply(reply: string, callsign: string, mode: Mode = DEFAULT_
     const head = body.slice(0, key);
     const rest = body.slice(key);
     const room = budget - byteLength(rest + tail + MARK);
-    // Cut the reason, never the line to key. A key line too long for even that falls through to the plain cut below.
-    if (room >= byteLength("ERR:")) return fitToBudget(head, mode, room) + MARK + rest + tail;
+    // Cut the reason, never the line to key. With no room for the cut mark the reason is clipped to its first bytes, so the
+    // reply still starts with ERR:. A key line too long for even that falls through to the plain cut below.
+    if (room >= byteLength("ERR:")) {
+      const reason = room >= byteLength("ERR:") + byteLength(CUT_MARK) ? fitToBudget(head, mode, room) : clipBytes(head, room);
+      return reason + MARK + rest + tail;
+    }
   } else if (body.endsWith(MARK) || body === EXERCISE) {
     return signed;
   }

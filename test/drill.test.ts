@@ -93,9 +93,10 @@ test("Crew and the net log still read a drill ghost line and a drill refusal", (
   const row = makeRow({ time: 0, file: "W1AW.txt", line: "MSG N4HUR:BRIDGE OUT", reply: g });
   assert.equal(row.status, "ghost");
   assert.equal(row.ghost, "MSG:N4HUR:BRIDGE OUT");
-  assert.equal(failureReason(g), "SEPARATOR EXERCISE");
+  assert.equal(failureReason(g), "SEPARATOR");
   const refusal = markReply("ERR:PART97:NO BUSINESS TRAFFIC", "N0CALL");
   assert.equal(refusal, "ERR:PART97:NO BUSINESS TRAFFIC EXERCISE N0CALL");
+  assert.equal(failureReason(refusal), "PART97:NO BUSINESS TRAFFIC");
 });
 
 test("stored MSG text is marked EXERCISE EXERCISE EXERCISE", async () => {

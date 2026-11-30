@@ -1,6 +1,6 @@
 // Turns one operator line into exactly one reply that fits the budget and ends with the callsign.
-import { byteLength, budgetFor, fitToBudget, DEFAULT_MODE, type Mode } from "./budget.ts";
-import { ghost, parse, splitLang, type Parsed } from "./templates.ts";
+import { byteLength, budgetFor, fitToBudget, clipBytes, modeFromEnv, type Mode } from "./budget.ts";
+import { ghost, parse, splitLang, EXAMPLES, type Parsed, type Template } from "./templates.ts";
 import type { Adaption } from "./adaption.ts";
 import { checkReply, isBusiness, stationCallsign } from "./part97.ts";
 
@@ -30,7 +30,7 @@ async function attempt<T>(step: () => Promise<T | null>): Promise<T | null> {
 const CONTROLS = /[\u0000-\u0008\u000E-\u001F\u007F-\u009F]/g;
 const stripControls = (s: string) => s.replace(CONTROLS, "");
 
-export function finalize(text: string, callsign: string, mode: Mode = DEFAULT_MODE): string {
+export function finalize(text: string, callsign: string, mode: Mode = modeFromEnv()): string {
   const tail = ` ${callsign}`;
   const room = budgetFor(mode) - byteLength(tail);
   let body = stripControls(text).replace(/\s+/g, " ").trim();
@@ -38,13 +38,14 @@ export function finalize(text: string, callsign: string, mode: Mode = DEFAULT_MO
   return fitToBudget(body, mode, room) + tail;
 }
 
-function clip(s: string, max: number): string {
-  let out = "";
-  for (const ch of s) {
-    if (byteLength(out + ch) > max) break;
-    out += ch;
-  }
-  return out;
+// The ghost line for a source that could not answer. The KEY is the operator's whole line when the ghost fits the budget.
+// A line too long for that is never cut silently: the ghost says ERR:TOO LONG and keys a shorter line that ends in "..."
+// where it was cut, so the operator sees what was dropped. A cut line that no longer parses falls back to the template's example.
+function sourceGhost(head: string, line: string, template: Template, callsign: string, mode: Mode): string {
+  const room = (prefix: string) => budgetFor(mode) - byteLength(`${prefix} KEY: ${callsign}`);
+  if (byteLength(line) <= room(head)) return `${head} KEY:${line}`;
+  const cut = `${clipBytes(line, room("ERR:TOO LONG") - 3).trimEnd()}...`;
+  return `ERR:TOO LONG KEY:${parse(cut).ok ? cut : EXAMPLES[template]}`;
 }
 
 const FREE_TEXT_GHOST = /^ERR:((?:NO|UNKNOWN) TEMPLATE) KEY:/;
@@ -68,7 +69,9 @@ async function squeezeIfCut(text: string, adaption: Adaption, callsign: string, 
   return (await attempt(() => adaption.squeeze(body, room))) ?? text;
 }
 
-const isAnswer = (reply: string) => !reply.startsWith("ERR:") && !reply.startsWith("NO SOURCE");
+// Only an answer is translated. A receipt (QUEUED, STORED, SENT), a ghost line and a NO SOURCE reply carry tokens the operator and
+// the Crew poller read as written.
+const isAnswer = (reply: string) => !/^(?:ERR:|NO SOURCE|QUEUED\b|STORED\b|SENT\b)/.test(reply);
 
 export type CheckName = "template" | "budget" | "part97";
 // One check the gateway ran on a line or its reply; bytes and budget are set on the budget check only.
@@ -78,7 +81,7 @@ export interface NoSource { reason: string; permanent: boolean }
 export interface Handled { reply: string; decisions: Decision[]; noSource?: NoSource }
 
 // The budget decision for an outgoing reply: allow only when its bytes fit the mode's budget.
-export function budgetDecision(reply: string, mode: Mode = DEFAULT_MODE): Decision {
+export function budgetDecision(reply: string, mode: Mode = modeFromEnv()): Decision {
   const bytes = byteLength(reply);
   const budget = budgetFor(mode);
   return bytes <= budget
@@ -106,8 +109,8 @@ export async function handle(line: string, opts: GatewayOptions): Promise<string
 
 // The same reply plus the ordered checks (template, budget, part97) that decided it.
 export async function handleDetailed(line: string, opts: GatewayOptions): Promise<Handled> {
-  const mode = opts.mode ?? DEFAULT_MODE;
-  const callsign = opts.callsign ?? stationCallsign();
+  const mode = opts.mode ?? modeFromEnv();
+  const callsign = opts.callsign?.trim() || stationCallsign(); // an empty callsign would sign nothing
   const adaption = opts.adaption ?? null;
   // Checks on the outgoing reply run once, on the final text. A Part 97 block found earlier is passed in.
   const done = (reply: string, template: Decision, part97?: Decision): Handled =>
@@ -134,12 +137,12 @@ export async function handleDetailed(line: string, opts: GatewayOptions): Promis
   } catch {
     text = null;
   }
-  if (!text || !stripControls(text).trim()) return done(finalize(`ERR:NO SOURCE KEY:${clip(line.trim(), 120)}`, callsign, mode), parsedOk);
+  if (!text || !stripControls(text).trim()) return done(finalize(sourceGhost("ERR:NO SOURCE", line.trim(), parsed.template, callsign, mode), callsign, mode), parsedOk);
   // A data source that answered "NO SOURCE: <reason>" is a failure too, so it gets a ghost line.
   const missing = /^NO SOURCE:?\s*(.*)$/.exec(text.trim());
   if (missing) {
     const reason = stripControls(missing[1]).toUpperCase();
-    const out = done(finalize(`ERR:NO SOURCE${reason ? ` ${reason}` : ""} KEY:${clip(line.trim(), 120)}`, callsign, mode), parsedOk);
+    const out = done(finalize(sourceGhost(`ERR:NO SOURCE${reason ? ` ${reason}` : ""}`, line.trim(), parsed.template, callsign, mode), callsign, mode), parsedOk);
     return { ...out, noSource: { reason, permanent: /\bNOT SET\b/.test(reason) } };
   }
 
@@ -147,7 +150,7 @@ export async function handleDetailed(line: string, opts: GatewayOptions): Promis
   const verdict = part97Decision(reply, callsign);
   if (verdict.decision === "block") return done(finalize(`ERR:PART97:${verdict.reason}`, callsign, mode), parsedOk, verdict);
   const lang = split.lang;
-  if (adaption && lang && isAnswer(reply)) {
+  if (adaption && lang && parsed.template !== "MSG" && parsed.template !== "EMAIL" && isAnswer(reply)) {
     return done((await attempt(() => adaption.translate(reply, lang, callsign, budgetFor(mode)))) ?? reply, parsedOk);
   }
   return done(reply, parsedOk);

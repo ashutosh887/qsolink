@@ -1,11 +1,13 @@
 // After-action report: markdown counts and an ICS-213 style message list from the traffic log and the MSG mailbox.
-import { readFile } from "node:fs/promises";
-import { budgetFor } from "./budget.ts";
+import { open } from "node:fs/promises";
+import { budgetFor, modeFromEnv } from "./budget.ts";
 import { isBusiness } from "./part97.ts";
 
 export const MAX_REPORT_LINE = 120; // bytes per line, so the report reads on a narrow terminal or a slow link
 export const DEFAULT_LIMIT = 200;
 export const MAX_LIMIT = 1000;
+const ROW_BYTES = 2048; // generous size of one traffic row, so `limit` rows fit the tail that is read
+const MAILBOX_BYTES = 1_048_576;
 const TEMPLATES = ["WX", "POS", "EMAIL", "MSG", "HFAsk", "UNKNOWN"];
 const MAX_MESSAGES = 25;
 
@@ -57,7 +59,7 @@ function ics213(text: string): { nr: string; precedence: string; to: string; fro
 
 // Builds the report. Never throws; every line is at most MAX_REPORT_LINE bytes; the last line ends with the callsign.
 export function buildReport(input: ReportInput): string {
-  const budget = input.budget ?? budgetFor();
+  const budget = input.budget ?? budgetFor(modeFromEnv());
   const call = clean(input.callsign, 16).replace(/ /g, "") || "N0CALL";
   const byTemplate: Record<string, number> = Object.fromEntries(TEMPLATES.map((t) => [t, 0]));
   let total = 0, ok = 0, ghosts = 0, rejected = 0, part97 = 0, fit = 0, bytes = 0, max = 0, skipped = 0;
@@ -123,9 +125,21 @@ export function buildReport(input: ReportInput): string {
   return `${lines.join("\n")}\n73 DE ${call}`;
 }
 
-async function readJsonl(file: string | undefined): Promise<unknown[]> {
+// Only the last `maxBytes` of the file are read, so a log that grows for months costs the same to report on. A cut first
+// line is dropped.
+async function readJsonl(file: string | undefined, maxBytes: number): Promise<unknown[]> {
   if (!file) return [];
-  const text = await readFile(file, "utf8").catch(() => "");
+  const fh = await open(file, "r").catch(() => null);
+  if (!fh) return [];
+  let text = "";
+  try {
+    const { size } = await fh.stat();
+    const start = Math.max(0, size - maxBytes);
+    const buf = Buffer.alloc(size - start);
+    await fh.read(buf, 0, buf.length, start);
+    text = buf.toString("utf8");
+    if (start > 0) text = text.slice(text.indexOf("\n") + 1);
+  } catch { text = ""; } finally { await fh.close(); }
   return text.split("\n").filter(Boolean).flatMap((l) => {
     try { return [JSON.parse(l) as unknown]; } catch { return []; }
   });
@@ -134,6 +148,6 @@ async function readJsonl(file: string | undefined): Promise<unknown[]> {
 // Reads the newest `limit` traffic rows and the mailbox, then builds the report. Missing files give an empty report.
 export async function readReport(opts: { traffic?: string; mailbox?: string; callsign: string; limit?: number }): Promise<string> {
   const limit = Math.min(Math.max(Math.floor(opts.limit ?? DEFAULT_LIMIT) || DEFAULT_LIMIT, 1), MAX_LIMIT);
-  const [rows, messages] = await Promise.all([readJsonl(opts.traffic), readJsonl(opts.mailbox)]);
+  const [rows, messages] = await Promise.all([readJsonl(opts.traffic, limit * ROW_BYTES), readJsonl(opts.mailbox, MAILBOX_BYTES)]);
   return buildReport({ rows: rows.slice(-limit), messages, callsign: opts.callsign });
 }

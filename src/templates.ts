@@ -24,7 +24,9 @@ export const EXAMPLES: Record<Template, string> = {
 
 const CALLSIGN = /^[A-Z0-9]{1,3}[0-9][A-Z0-9]{0,3}[A-Z](?:\/[A-Z0-9]{1,4})?$/;
 const ZIP = /^\d{5}$/;
-const EMAIL_ADDR = /^[^\s:@]+@[^\s:@]+\.[^\s:@]+$/;
+// One @, a local part of letters, digits and ._%+- with no leading, trailing or doubled dot, and a dotted domain of
+// letter-digit-hyphen labels ending in a 2+ letter label. No "<", ">", quotes, spaces or control characters can reach SMTP.
+const EMAIL_ADDR = /^(?!\.)(?!.*\.\.)[A-Za-z0-9._%+-]{1,64}(?<!\.)@(?:[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}[A-Za-z0-9])?\.)+[A-Za-z]{2,24}$/;
 
 function isCallsign(s: string): boolean {
   return CALLSIGN.test(s);
@@ -56,7 +58,7 @@ function parseStrict(line: string): Parsed | Failure {
         : { ok: false, ghost: ghost("BAD CALLSIGN", "POS") };
     case "EMAIL": {
       const [to, subject, ...body] = rest.split(":");
-      if (!to || !EMAIL_ADDR.test(to)) return { ok: false, ghost: ghost("BAD ADDRESS", "EMAIL") };
+      if (!to || to.length > 254 || !EMAIL_ADDR.test(to)) return { ok: false, ghost: ghost("BAD ADDRESS", "EMAIL") };
       if (!subject || body.join(":").length === 0) return { ok: false, ghost: ghost("MISSING FIELD", "EMAIL") };
       return { ok: true, template, to, subject, body: body.join(":") };
     }

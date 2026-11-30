@@ -33,6 +33,17 @@ export function byteLength(s: string): number {
   return new TextEncoder().encode(s).length;
 }
 
+// The station's mode from QSOLINK_MODE. Unset or unknown gives the default; an unknown value is logged once, since the
+// hook scripts read the same variable and would otherwise enforce a different budget than the gateway.
+let warned = false;
+export function modeFromEnv(env: Record<string, string | undefined> = process.env): Mode {
+  const m = env.QSOLINK_MODE?.trim();
+  if (!m) return DEFAULT_MODE;
+  if (Object.hasOwn(BUDGETS, m)) return m as Mode;
+  if (!warned) { warned = true; console.error(`QSOLINK_MODE=${m} is not one of ${Object.keys(BUDGETS).join(", ")}; using ${DEFAULT_MODE}`); }
+  return DEFAULT_MODE;
+}
+
 export function budgetFor(mode: Mode = DEFAULT_MODE): number {
   return BUDGETS[mode];
 }
@@ -41,14 +52,23 @@ export function withinBudget(reply: string, mode: Mode = DEFAULT_MODE): boolean 
   return byteLength(reply) <= budgetFor(mode);
 }
 
-// Cut a reply to fit, marking the cut. The result is always within budget and never splits a UTF-8 character.
+// The longest prefix of `s` within `max` bytes that does not split a UTF-8 character.
+export function clipBytes(s: string, max: number): string {
+  let out = "";
+  let used = 0;
+  for (const ch of s) {
+    used += byteLength(ch);
+    if (used > max) break;
+    out += ch;
+  }
+  return out;
+}
+
+// Cut a reply to fit, marking the cut. The result is always within `max` bytes and never splits a UTF-8 character.
+// When `max` has no room for the cut mark, the reply is cut without it.
 export function fitToBudget(reply: string, mode: Mode = DEFAULT_MODE, max: number = budgetFor(mode)): string {
   if (byteLength(reply) <= max) return reply;
   const room = max - byteLength(CUT_MARK);
-  let out = "";
-  for (const ch of reply) {
-    if (byteLength(out + ch) > room) break;
-    out += ch;
-  }
-  return out + CUT_MARK;
+  if (room < 0) return clipBytes(reply, Math.max(max, 0));
+  return clipBytes(reply, room) + CUT_MARK;
 }

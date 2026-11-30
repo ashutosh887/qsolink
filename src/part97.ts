@@ -3,15 +3,22 @@ const CALLSIGN_ENV = "QSOLINK_CALLSIGN";
 const DEFAULT_CALLSIGN = "N0CALL";
 
 export function stationCallsign(env: Record<string, string | undefined> = process.env): string {
-  return env[CALLSIGN_ENV] || DEFAULT_CALLSIGN;
+  return env[CALLSIGN_ENV]?.trim() || DEFAULT_CALLSIGN; // blank counts as unset, so a reply is never sent unsigned
 }
 
 // Phrases that signal business or employer traffic (47 CFR 97.113(a)(2)-(3)). Two-word phrases allow no space
 // because the normaliser below can join letters that were spread out to dodge the match.
-const BUSINESS = [
+// Part 97 bars traffic for pay or on behalf of an employer; it does not bar mentioning an employer or a sale. A bare "sale" or "my employer" is refused, but "my employer closed the plant, all
+// safe" (a welfare report) and a garage sale are not.
+const WELFARE_EMPLOYER = "(?!\\s*(?:has\\s*|is\\s*|was\\s*)?(?:closed|shut|cancell?ed|evacuated|sent\\s*(?:me|us)\\s*home|laid\\s*off))";
+const STRICT = [
   /\binvoice\b/, /\bpurchase\s*order\b/, /\bquote\s*for\b/, /\bon\s*behalf\s*of\s*(?:my\s*|the\s*)?(?:employer|company|client|boss)\b/,
-  /\bmy\s*(?:employer|company|boss)\b/, /\bfor\s*(?:hire|pay|profit)\b/, /\bbuy\s*now\b/, /\bsale\b/, /\bpromo(?:tion)?\b/, /\bpayroll\b/,
+  /\bfor\s*(?:hire|pay|profit)\b/, /\bbuy\s*now\b/, /\bpayroll\b/,
+  new RegExp(`\\bmy\\s*(?:employer|company|boss)\\b${WELFARE_EMPLOYER}`),
+  /\bsale\b/, /\bpromo(?:tion)?\b/,
 ];
+// Garage, yard and similar sales are community notices, not trade.
+const PRIVATE_SALE = /\b(?:garage|yard|rummage|estate|bake|tag)\s*sales?\b/g;
 
 // Look-alike letters from other scripts that read as Latin letters.
 const HOMOGLYPHS: Record<string, string> = {
@@ -35,13 +42,21 @@ function fold(text: string, leet: boolean): string {
   return t;
 }
 
-export function isBusiness(text: string): boolean {
-  const seen = [fold(text, false), fold(text, true)];
-  return seen.some((t) => BUSINESS.some((r) => r.test(t)));
+function matches(text: string, patterns: RegExp[]): boolean {
+  return [fold(text, false), fold(text, true)].some((t) => patterns.some((r) => r.test(t.replace(PRIVATE_SALE, " "))));
 }
 
+// The strict list, for what an operator keys and for what an agent answers.
+export function isBusiness(text: string): boolean {
+  return matches(text, STRICT);
+}
+
+// The callsign must be a whole last token: "XW1AW" is not "W1AW", and an empty callsign never counts as signed.
 export function endsWithCallsign(reply: string, callsign: string): boolean {
-  return reply.trimEnd().endsWith(callsign);
+  const cs = callsign.trim();
+  if (!cs) return false;
+  const r = reply.trimEnd();
+  return r === cs || r.endsWith(` ${cs}`);
 }
 
 type Verdict = { ok: true } | { ok: false; message: string };
