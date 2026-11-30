@@ -38,14 +38,53 @@ export function finalize(text: string, callsign: string, mode: Mode = modeFromEn
   return fitToBudget(body, mode, room) + tail;
 }
 
+// A shorter line the operator can key: the same template, recipient and modifiers, with the free text cut at a word boundary.
+// No ellipsis is added, so the KEY is a plain valid line and is visibly shorter than the one sent. WX and POS have fixed shapes and
+// never reach here over length. Returns null when no text remains within `room` bytes.
+function shortenLine(parsed: Parsed, lang: string | undefined, room: number): string | null {
+  const suffix = (parsed.template === "MSG" || parsed.template === "EMAIL"
+    ? `${parsed.precedence ? ` PRI:${parsed.precedence}` : ""}${parsed.format ? ` FMT:${parsed.format}` : ""}` : "") + (lang ? ` LANG:${lang}` : "");
+  let head: string;
+  let text: string;
+  if (parsed.template === "MSG") { head = `MSG:${parsed.callsign}:`; text = parsed.text; }
+  else if (parsed.template === "EMAIL") { head = `EMAIL:${parsed.to}:${parsed.subject}:`; text = parsed.body; }
+  else if (parsed.template === "HFAsk") { head = "HFAsk:"; text = parsed.question; }
+  else return null;
+  const avail = room - byteLength(head) - byteLength(suffix);
+  if (avail < 1) return null;
+  text = text.replace(/\s+/g, " ").trim();
+  let cut = clipBytes(text, avail);
+  if (byteLength(cut) < byteLength(text)) {
+    const at = cut.lastIndexOf(" ");
+    // Cut on a word boundary unless the text is a single word longer than the room.
+    if (at > 0 && text[cut.length] !== " ") cut = cut.slice(0, at);
+  }
+  cut = cut.trimEnd();
+  if (!cut) return null;
+  const key = `${head}${cut}${suffix}`;
+  const back = splitLang(key);
+  return back.ok && parse(back.line).ok ? key : null;
+}
+
 // The ghost line for a source that could not answer. The KEY is the operator's whole line when the ghost fits the budget.
-// A line too long for that is never cut silently: the ghost says ERR:TOO LONG and keys a shorter line that ends in "..."
-// where it was cut, so the operator sees what was dropped. A cut line that no longer parses falls back to the template's example.
-function sourceGhost(head: string, line: string, template: Template, callsign: string, mode: Mode): string {
+// A line too long for that gets ERR:TOO LONG and a shorter valid line (see shortenLine). When nothing sensible remains,
+// or the cut line does not parse, the KEY is the template's example.
+function sourceGhost(head: string, line: string, template: Template, callsign: string, mode: Mode, parsed?: Parsed, lang?: string): string {
   const room = (prefix: string) => budgetFor(mode) - byteLength(`${prefix} KEY: ${callsign}`);
   if (byteLength(line) <= room(head)) return `${head} KEY:${line}`;
-  const cut = `${clipBytes(line, room("ERR:TOO LONG") - 3).trimEnd()}...`;
-  return `ERR:TOO LONG KEY:${parse(cut).ok ? cut : EXAMPLES[template]}`;
+  const key = parsed ? shortenLine(parsed, lang, room("ERR:TOO LONG")) : null;
+  return `ERR:TOO LONG KEY:${key ?? EXAMPLES[template]}`;
+}
+
+// The ghost for a line the link lost (TX CUT, LINK DROPPED). A line that fits is repeated as sent; a longer one gets the
+// TOO LONG ghost with a shorter KEY, signed and within budget. Returns null when the plain ghost already fits.
+export function longLineGhost(line: string, callsign: string, mode: Mode = modeFromEnv()): string | null {
+  const split = splitLang(line);
+  const parsed = split.ok ? parse(split.line) : null;
+  const tooLong = `ERR:TX CUT KEY:${line} ${callsign}`;
+  if (byteLength(tooLong) <= budgetFor(mode)) return null;
+  const g = sourceGhost("ERR:TX CUT", line.trim(), (parsed?.ok ? parsed.template : "WX"), callsign, mode, parsed?.ok ? parsed : undefined, split.ok ? split.lang : undefined);
+  return finalize(g, callsign, mode);
 }
 
 const FREE_TEXT_GHOST = /^ERR:((?:NO|UNKNOWN) TEMPLATE) KEY:/;
@@ -78,7 +117,9 @@ export type CheckName = "template" | "budget" | "part97";
 export interface Decision { check: CheckName; decision: "allow" | "block"; reason: string; bytes?: number; budget?: number }
 // A data source that could not answer. permanent is true when keying the same line again cannot help (a key or setting is missing).
 export interface NoSource { reason: string; permanent: boolean }
-export interface Handled { reply: string; decisions: Decision[]; noSource?: NoSource }
+// translated is set only when the line carried a LANG suffix: true when the model step translated the reply, false when it
+// was left in English (no model step, a receipt or ghost line, a failed or capped step). The site reads it to explain truthfully.
+export interface Handled { reply: string; decisions: Decision[]; noSource?: NoSource; translated?: boolean }
 
 // The budget decision for an outgoing reply: allow only when its bytes fit the mode's budget.
 export function budgetDecision(reply: string, mode: Mode = modeFromEnv()): Decision {
@@ -114,7 +155,7 @@ export async function handleDetailed(line: string, opts: GatewayOptions): Promis
   const adaption = opts.adaption ?? null;
   // Checks on the outgoing reply run once, on the final text. A Part 97 block found earlier is passed in.
   const done = (reply: string, template: Decision, part97?: Decision): Handled =>
-    ({ reply, decisions: [template, budgetDecision(reply, mode), part97 ?? part97Decision(reply, callsign)] });
+    ({ reply, decisions: [template, budgetDecision(reply, mode), part97 ?? part97Decision(reply, callsign)], ...(split.ok && split.lang ? { translated: false } : {}) });
   const split = splitLang(line);
   if (!split.ok) return done(finalize(split.ghost, callsign, mode), templateBlock(split.ghost));
   const parsed = parse(split.line);
@@ -137,12 +178,12 @@ export async function handleDetailed(line: string, opts: GatewayOptions): Promis
   } catch {
     text = null;
   }
-  if (!text || !stripControls(text).trim()) return done(finalize(sourceGhost("ERR:NO SOURCE", line.trim(), parsed.template, callsign, mode), callsign, mode), parsedOk);
+  if (!text || !stripControls(text).trim()) return done(finalize(sourceGhost("ERR:NO SOURCE", line.trim(), parsed.template, callsign, mode, parsed, split.lang), callsign, mode), parsedOk);
   // A data source that answered "NO SOURCE: <reason>" is a failure too, so it gets a ghost line.
   const missing = /^NO SOURCE:?\s*(.*)$/.exec(text.trim());
   if (missing) {
     const reason = stripControls(missing[1]).toUpperCase();
-    const out = done(finalize(sourceGhost(`ERR:NO SOURCE${reason ? ` ${reason}` : ""}`, line.trim(), parsed.template, callsign, mode), callsign, mode), parsedOk);
+    const out = done(finalize(sourceGhost(`ERR:NO SOURCE${reason ? ` ${reason}` : ""}`, line.trim(), parsed.template, callsign, mode, parsed, split.lang), callsign, mode), parsedOk);
     return { ...out, noSource: { reason, permanent: /\bNOT SET\b/.test(reason) } };
   }
 
@@ -151,7 +192,8 @@ export async function handleDetailed(line: string, opts: GatewayOptions): Promis
   if (verdict.decision === "block") return done(finalize(`ERR:PART97:${verdict.reason}`, callsign, mode), parsedOk, verdict);
   const lang = split.lang;
   if (adaption && lang && parsed.template !== "MSG" && parsed.template !== "EMAIL" && isAnswer(reply)) {
-    return done((await attempt(() => adaption.translate(reply, lang, callsign, budgetFor(mode)))) ?? reply, parsedOk);
+    const out = await attempt(() => adaption.translate(reply, lang, callsign, budgetFor(mode)));
+    return { ...done(out ?? reply, parsedOk), translated: out !== null };
   }
   return done(reply, parsedOk);
 }

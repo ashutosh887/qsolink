@@ -3,7 +3,7 @@ import { createServer as httpServer, type IncomingMessage, type Server, type Ser
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { handleDetailed, type Agent } from "./gateway.ts";
+import { handleDetailed, longLineGhost, type Agent } from "./gateway.ts";
 import { directAgentWith, kiroAgent } from "./agents.ts";
 import { adaptionFromEnv, limitAdaption, quotaFromEnv, type Adaption, type Quota } from "./adaption.ts";
 import { ThrottledLink, createRadio } from "./transport.ts";
@@ -188,12 +188,14 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
         if (up.status !== "delivered") {
           const cut = up.status === "cut";
           timeline.push({ t: up.ms, event: cut ? "tx-cut" : "tx-dropped" });
-          const plain = `ERR:${cut ? "TX CUT" : "LINK DROPPED"} KEY:${line}`;
+          // A line too long to repeat within the budget gets the TOO LONG ghost with a shorter valid KEY instead of itself.
+          const short = longLineGhost(line, callsign, mode);
+          const plain = short ?? `ERR:${cut ? "TX CUT" : "LINK DROPPED"} KEY:${line}`;
           const reply = drill ? markReply(plain, callsign, mode) : plain;
           return send(200, {
             status: cut ? "cut-up" : "lost-up",
             up: { ms: up.ms, bytes: cut ? byteLength(up.payload) : upBytes },
-            reply, down: { ms: 0, bytes: 0 }, ghost: true, nextLine: line, timeline,
+            reply, down: { ms: 0, bytes: 0 }, ghost: true, nextLine: (short && nextLineFrom(reply, callsign)) || line, timeline,
             ...(drill ? { drill: true } : {}),
           });
         }
@@ -202,7 +204,7 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
         const base = sharedAgent ?? directAgentWith(guard?.adaption ?? null);
         const agent = drill ? drillAgent(base) : base;
         const handled = await handleDetailed(line, { agent, callsign, mode, adaption: guard?.adaption ?? null });
-        const { reply, decisions, noSource } = drill ? markHandled(handled, callsign, mode) : handled;
+        const { reply, decisions, noSource, translated } = drill ? markHandled(handled, callsign, mode) : handled;
         const use = guard?.use() ?? null;
         const onAir = await transmit(reply, mayKey(req.socket?.remoteAddress, req.headers));
         const radioField = onAir ? { radio: onAir } : {};
@@ -221,6 +223,7 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
             nextLine: (ghost && nextLineFrom(reply, callsign)) || line, timeline, decisions,
             ...(drill ? { drill: true } : {}),
             ...(noSource ? { noSource } : {}),
+          ...(translated !== undefined ? { translated } : {}),
             ...radioField,
             ...(use ? { adaption: use } : {}),
           });
@@ -234,6 +237,7 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
           budget: budgetFor(mode), callsign, timeline, decisions,
           ...(drill ? { drill: true } : {}),
           ...(noSource ? { noSource } : {}),
+          ...(translated !== undefined ? { translated } : {}),
           ...radioField,
           ...(use ? { adaption: use } : {}),
         });

@@ -78,7 +78,7 @@ test("a NO SOURCE ghost keeps a long EMAIL line whole when it fits, and says TOO
   const over = `EMAIL:ops@example.org:ALL SAFE:${"B".repeat(400)}`;
   const b = await handleDetailed(over, { agent: none, callsign: "N0CALL" });
   assert.ok(b.reply.startsWith("ERR:TOO LONG KEY:EMAIL:ops@example.org:ALL SAFE:"), b.reply);
-  assert.ok(b.reply.endsWith("... N0CALL"), b.reply);
+  assert.ok(b.reply.endsWith(" N0CALL") && !b.reply.includes("..."), b.reply);
   assert.ok(byteLength(b.reply) <= 256);
   const key = b.reply.slice("ERR:TOO LONG KEY:".length, -" N0CALL".length);
   assert.equal(parse(key).ok, true);
