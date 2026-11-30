@@ -46,9 +46,66 @@ function matches(text: string, patterns: RegExp[]): boolean {
   return [fold(text, false), fold(text, true)].some((t) => patterns.some((r) => r.test(t.replace(PRIVATE_SALE, " "))));
 }
 
+// Encoded text (97.113(a)(4)): base64, hex, URL-encoding and ROT13 are decoded so the business check sees the words.
+const B64 = /[A-Za-z0-9+/]{4,}={0,2}/g;
+const HEX = /(?<![0-9A-Za-z])(?:[0-9a-fA-F]{2}){4,}(?![0-9A-Za-z])/g;
+
+function printableRatio(bytes: Buffer): number {
+  if (bytes.length === 0) return 0;
+  let ok = 0;
+  for (const b of bytes) if ((b >= 0x20 && b <= 0x7e) || b === 0x09 || b === 0x0a || b === 0x0d) ok++;
+  return ok / bytes.length;
+}
+
+// Decoded text counts only when it reads as words: all printable, at least half letters and spaces, at least one 3-letter run.
+function wordsOf(bytes: Buffer): string | null {
+  if (printableRatio(bytes) < 1) return null;
+  const t = bytes.toString("latin1");
+  const lettersAndSpace = (t.match(/[A-Za-z ]/g) ?? []).length;
+  return lettersAndSpace / t.length >= 0.5 && /[A-Za-z]{3}/.test(t) ? t : null;
+}
+
+type Blob = { token: string; text: string };
+
+function encodedBlobs(text: string): Blob[] {
+  const out: Blob[] = [];
+  for (const m of text.matchAll(B64)) {
+    const tok = m[0];
+    if (tok.length < 8 || tok.length % 4 !== 0) continue;
+    const t = wordsOf(Buffer.from(tok, "base64"));
+    if (t) out.push({ token: tok, text: t });
+  }
+  for (const m of text.matchAll(HEX)) {
+    const t = wordsOf(Buffer.from(m[0], "hex"));
+    if (t) out.push({ token: m[0], text: t });
+  }
+  return out;
+}
+
+function rot13(t: string): string {
+  return t.replace(/[a-z]/gi, (c) => String.fromCharCode((c.charCodeAt(0) & 96) + (((c.charCodeAt(0) & 31) + 12) % 26) + 1));
+}
+
+function urlDecoded(text: string): string | null {
+  if (!/%[0-9a-fA-F]{2}/.test(text)) return null;
+  try { return decodeURIComponent(text); } catch { return text.replace(/%([0-9a-fA-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))); }
+}
+
+// True when most of the text is an encoded blob whose decoded form is words: meaning obscured on purpose.
+export function isObscured(text: string): boolean {
+  const total = text.replace(/\s/g, "").length;
+  if (total === 0) return false;
+  const blobs = encodedBlobs(text);
+  return blobs.reduce((n, b) => n + b.token.length, 0) / total >= 0.5 && blobs.length > 0;
+}
+
 // The strict list, for what an operator keys and for what an agent answers.
 export function isBusiness(text: string): boolean {
-  return matches(text, STRICT);
+  if (matches(text, STRICT) || isObscured(text)) return true;
+  if (encodedBlobs(text).some((b) => matches(b.text, STRICT))) return true;
+  const url = urlDecoded(text);
+  if (url !== null && matches(url, STRICT)) return true;
+  return matches(rot13(text), STRICT);
 }
 
 // The callsign must be a whole last token: "XW1AW" is not "W1AW", and an empty callsign never counts as signed.

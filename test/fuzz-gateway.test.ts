@@ -100,8 +100,8 @@ test("Part 97: cheap evasions of business words are refused", () => {
     "f0r h1re", "pay\u200Broll", "my 3mployer", "promo\u200D", "pur\u0441hase order",
   ];
   for (const s of evasions) assert.equal(isBusiness(`please see ${s} thanks`), true, `not caught: ${JSON.stringify(s)}`);
-  // Encodings that need decoding are still not detected: base64 hides the word.
-  assert.equal(isBusiness("aW52b2ljZQ=="), false);
+  // Base64 is decoded before the check.
+  assert.equal(isBusiness("aW52b2ljZQ=="), true);
 });
 
 test("Part 97: normal text, numbers and callsigns are not refused by the folding", () => {
