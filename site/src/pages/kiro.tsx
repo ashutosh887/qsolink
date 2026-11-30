@@ -154,7 +154,7 @@ export function KiroPage() {
       <div className="relative">
         <Rail />
 
-      <Section id="h-checklist" anchor="checklist" title="Kiro features at a glance" lead="Each Kiro feature: where it lives in the repo, what it changed, and what has not been run yet.">
+      <Section id="h-checklist" anchor="checklist" title="Kiro features at a glance" lead="Each Kiro feature: where it lives in the repo, what it changed, and how far it has been run.">
         <ul className="max-w-3xl divide-y border-y">
           {CHECKLIST.map((c) => (
             <li key={c.name} className="py-5">
@@ -162,7 +162,7 @@ export function KiroPage() {
               <dl className="mt-2 grid gap-y-2 text-[16px] leading-relaxed sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-x-6">
                 <dt className="font-medium">In the repo</dt><dd className="text-muted-foreground">{c.where}</dd>
                 <dt className="font-medium">What it changed</dt><dd className="text-muted-foreground">{c.changed}</dd>
-                <dt className="font-medium">Not yet run</dt><dd className="text-muted-foreground">{c.open}</dd>
+                <dt className="font-medium">Status</dt><dd className="text-muted-foreground">{c.open}</dd>
               </dl>
             </li>
           ))}
