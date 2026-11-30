@@ -11,6 +11,8 @@ import type { KissTransport } from "./kiss.ts";
 import { budgetFor, byteLength } from "./budget.ts";
 import { stationCallsign } from "./part97.ts";
 import { readReport } from "./report.ts";
+import { drillAgent, drillFromEnv, markHandled, markReply } from "./drill.ts";
+import { exportAllowed, exportWinlink, readStored } from "./winlink.ts";
 
 const SITE = resolve(fileURLToPath(new URL("../site/dist", import.meta.url)));
 const MAX_LINE = 300;
@@ -38,6 +40,7 @@ interface ServerOptions {
   webDir?: string; // static files to serve; defaults to the built site
   trafficLog?: string; // traffic.jsonl for GET /api/report; defaults to QSOLINK_TRAFFIC, then data/traffic.jsonl
   mailbox?: string; // MSG mailbox for the report; defaults to QSOLINK_MAILBOX
+  drill?: boolean; // exercise mode: replies and stored messages are marked EXERCISE; defaults to QSOLINK_DRILL=1
   radio?: KissTransport | null; // KISS transport for replies; defaults to createRadio() (QSOLINK_TRANSPORT=kiss, never on Vercel)
 }
 
@@ -78,6 +81,7 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
   // The direct agent holds the model steps, so each request builds its own with its quota-limited copy.
   const sharedAgent = opts.agent ?? (process.env.QSOLINK_AGENT === "kiro" || !adaption ? pickAgent(adaption) : null);
   const callsign = opts.callsign ?? process.env.QSOLINK_CALLSIGN ?? stationCallsign();
+  const drill = opts.drill ?? drillFromEnv();
   const limit = opts.rateLimit ?? 20;
   const dropRate = opts.dropRate ?? envRate("QSOLINK_DROP_RATE", 0.05);
   const fadeRate = opts.fadeRate ?? envRate("QSOLINK_FADE_RATE", 0.08);
@@ -122,6 +126,16 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
         });
         return send(200, req.method === "HEAD" ? "" : md, "text/markdown; charset=utf-8");
       }
+      if (url.pathname === "/api/export/winlink") {
+        if (req.method !== "GET" && req.method !== "HEAD") return send(405, { error: "GET only" });
+        if (!exportAllowed(req.socket.remoteAddress, req.headers)) return send(403, { error: "export is for the station's own operator" });
+        const file = opts.mailbox ?? process.env.QSOLINK_MAILBOX;
+        if (!file) return send(404, { error: "QSOLINK_MAILBOX is not set" });
+        const id = url.searchParams.get("id") ?? undefined;
+        const text = exportWinlink(readStored(file), callsign, id);
+        if (id !== undefined && !text) return send(404, { error: "no such message" });
+        return send(200, req.method === "HEAD" ? "" : text, "text/plain; charset=us-ascii");
+      }
       if (url.pathname === "/api/key") {
         if (req.method !== "POST") return send(405, { error: "POST only" });
         const ip = clientIp(req.headers, req.socket.remoteAddress);
@@ -150,17 +164,21 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
         if (up.status !== "delivered") {
           const cut = up.status === "cut";
           timeline.push({ t: up.ms, event: cut ? "tx-cut" : "tx-dropped" });
-          const reply = `ERR:${cut ? "TX CUT" : "LINK DROPPED"} KEY:${line}`;
+          const plain = `ERR:${cut ? "TX CUT" : "LINK DROPPED"} KEY:${line}`;
+          const reply = drill ? markReply(plain, callsign) : plain;
           return send(200, {
             status: cut ? "cut-up" : "lost-up",
             up: { ms: up.ms, bytes: cut ? byteLength(up.payload) : upBytes },
             reply, down: { ms: 0, bytes: 0 }, ghost: true, nextLine: line, timeline,
+            ...(drill ? { drill: true } : {}),
           });
         }
         timeline.push({ t: up.ms, event: "tx-end" });
         const guard = adaption ? limitAdaption(adaption, quota, ip) : null;
-        const agent = sharedAgent ?? directAgentWith(guard?.adaption ?? null);
-        const { reply, decisions, noSource } = await handleDetailed(line, { agent, callsign, adaption: guard?.adaption ?? null });
+        const base = sharedAgent ?? directAgentWith(guard?.adaption ?? null);
+        const agent = drill ? drillAgent(base) : base;
+        const handled = await handleDetailed(line, { agent, callsign, adaption: guard?.adaption ?? null });
+        const { reply, decisions, noSource } = drill ? markHandled(handled, callsign) : handled;
         const use = guard?.use() ?? null;
         const onAir = await transmit(reply);
         const radioField = onAir ? { radio: onAir } : {};
@@ -177,6 +195,7 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
             // A lost ghost reply still names the corrected line, not the operator's own malformed one.
             reply: part, down: { ms: down.ms, bytes: byteLength(part) }, ghost: true,
             nextLine: (ghost && nextLineFrom(reply, callsign)) || line, timeline, decisions,
+            ...(drill ? { drill: true } : {}),
             ...(noSource ? { noSource } : {}),
             ...radioField,
             ...(use ? { adaption: use } : {}),
@@ -189,6 +208,7 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
           reply, down: { ms: down.ms, bytes: byteLength(reply) }, ghost,
           nextLine: ghost ? nextLineFrom(reply, callsign) : null,
           budget: budgetFor(), callsign, timeline, decisions,
+          ...(drill ? { drill: true } : {}),
           ...(noSource ? { noSource } : {}),
           ...radioField,
           ...(use ? { adaption: use } : {}),
