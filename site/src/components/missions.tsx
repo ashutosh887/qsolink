@@ -23,7 +23,7 @@ export function MissionStrip({ progress, onLoad, scripting, disabled, onScript }
           {scripting ? "Stop Disaster day" : "Not sure? Run Disaster day"}
         </button>
       </div>
-      <ol aria-label="Missions" className="relative m-0 flex min-w-0 list-none gap-2 overflow-x-auto p-0 pb-0.5 [scrollbar-width:thin] lg:flex-1">
+      <ol aria-label="Missions" className="relative m-0 flex min-w-0 list-none gap-2 overflow-x-auto p-0 pb-0.5 [scrollbar-width:thin] lg:flex-1 lg:flex-wrap lg:overflow-visible">
         {MISSIONS.map((m, i) => {
           const done = progress.done.has(m.id);
           const waiting = m.id === "recover" && progress.pending !== null && !done;
