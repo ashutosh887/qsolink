@@ -4,8 +4,7 @@ import { cn } from "@/lib/utils";
 
 type Tone = "plain" | "tint" | "dark";
 
-// `n` and `label` are accepted so existing callers compile; neither is shown.
-export function Chapter({ id, anchor, tone = "plain", children }: { id: string; anchor?: string; n?: string; label?: string; tone?: Tone; compact?: boolean; children: ReactNode }) {
+export function Chapter({ id, anchor, tone = "plain", children }: { id: string; anchor?: string; tone?: Tone; children: ReactNode }) {
   return (
     <section
       id={anchor}

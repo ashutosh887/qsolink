@@ -25,8 +25,8 @@ export function HomeProblem() {
         <Reveal as="dl" stagger className="mt-12 grid gap-x-10 gap-y-10 md:grid-cols-3">
           {OUTAGES.map((f) => (
             <div key={f.value} className="border-t border-foreground/25 pt-6">
-              <dt className="sr-only">{f.text}</dt>
-              <dd className={BIG}><CountUp value={f.value} /></dd>
+              <dt className="sr-only">{f.value}</dt>
+              <dd className={BIG} aria-hidden="true"><CountUp value={f.value} /></dd>
               <dd className="mt-4 max-w-[30ch] text-[16px] leading-relaxed text-pretty">{f.text}</dd>
             </div>
           ))}
@@ -37,7 +37,7 @@ export function HomeProblem() {
 
         <Reveal stagger className="mt-16 grid gap-x-10 gap-y-8 border-t border-foreground/25 pt-10 md:grid-cols-3">
           <div>
-            <p className={BIG}><CountUp value="366,243" /></p>
+            <p className={BIG}><span className="sr-only">366,243</span><span aria-hidden="true"><CountUp value="366,243" /></span></p>
             <p className="mt-4 max-w-[30ch] text-[16px] leading-relaxed">US amateur radio operators hold HF privileges.</p>
             <p className="mt-3 text-[14px] text-muted-foreground">Source: FCC data via ARRL, 26 Nov 2026.</p>
           </div>

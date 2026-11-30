@@ -42,7 +42,10 @@ export function HeroReplay() {
     let live = true;
     const hold = async (ms: number) => { await sleep(ms); while (live && pausedRef.current) await sleep(150); };
     void (async () => {
+      let first = true;
       while (live) {
+        // The prerendered transcript stays readable for a few seconds after hydration before the first replay starts.
+        if (first) { await hold(4500); first = false; if (!live) return; }
         setRows([]);
         setBytes(0);
         for (const [id, s] of STEPS.entries()) {

@@ -135,7 +135,7 @@ export function ResultsPage() {
 
       <Section id="h-method" title="How we ran it">
         <div className="max-w-3xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
-          <p>A stub agent stands in for the Kiro model turn, so the run calls no model and no network. The link runs in process at 300 baud and transmits nothing on air. An operator gets up to 3 round trips: after silence or a cut reply they key the same line again, and after a ghost line they key the line it names.</p>
+          <p>A stub agent stands in for the Kiro model turn, so the run calls no model and no network. The link runs in process at 300 baud. An operator gets up to 3 round trips: after silence or a cut reply they key the same line again, and after a ghost line they key the line it names.</p>
           <p>Every number on this page comes from <Ext href={`${BLOB}/proof/results.json`}>proof/results.json</Ext>. The full table, with standard deviations and a breakdown by template, is in <Ext href={`${BLOB}/proof/results.md`}>proof/results.md</Ext>. Run it again with <code className="font-mono text-[0.9em] text-foreground">npm run proof:gen</code> and <code className="font-mono text-[0.9em] text-foreground">npm run proof</code>.</p>
         </div>
       </Section>

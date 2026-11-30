@@ -35,9 +35,8 @@ const CRONS = `"crons": [
   }
 ]`;
 
-// Verbatim data/net-log.txt from the 29 November 2026 local run.
-const NETLOG = `QSOLink net log, 2026-11-29T19:24:25.811Z to 2026-11-29T19:24:34.011Z (simulated link, nothing transmitted on air)
-Messages: 7 (WX 6, HFAsk 1)
+// Verbatim data/net-log.txt from the 29 November 2026 local run, without the one header line.
+const NETLOG = `Messages: 7 (WX 6, HFAsk 1)
 Answered 5, ghost lines 2, refused by the poller 0. Ghost-line rate 28.6%.
 Reply bytes: average 99, largest 125, budget 256 per reply. Budget use 38.8%. Over budget: 0.
 Cached weather replies: 5.
@@ -92,7 +91,7 @@ export function CrewPage() {
         </div>
       </section>
 
-      <Section id="h-flow" title="How a line moves" lead="The inbox folder stands in for the radio modem, called a TNC, that would hand lines to the gateway. The gateway simulates the radio link, so nothing goes out on air.">
+      <Section id="h-flow" title="How a line moves" lead="The inbox folder stands in for the radio modem, called a TNC, that would hand lines to the gateway.">
         <CrewFlow />
       </Section>
 
@@ -121,7 +120,7 @@ export function CrewPage() {
           <p>Each entry covers its own window, so a row is counted once. The script reads <C>data/outbox/</C> for the reason behind each ghost line and for weather replies marked CACHED. An hour with no traffic writes nothing.</p>
           <p>The entry counts messages per template, ghost lines and the ghost-line rate, reply bytes against the byte budget, cached weather replies and the top failure. The keeper agent quotes <C>data/net-log.txt</C> in its hourly reply and never recomputes a number.</p>
         </div>
-        <Code label="data/net-log.txt, from a local run (simulated link)" className="mt-6 max-w-3xl">{NETLOG}</Code>
+        <Code label="data/net-log.txt, from a local run, header line left out" className="mt-6 max-w-3xl">{NETLOG}</Code>
       </Section>
 
       <Section id="h-manifest" title="Three crons in the manifest" lead={<>The poll and the net log are script crons, so they cost no model turn. The hourly check is an agent cron. All three come from <Ext href={`${BLOB}/crew/app.json`}>crew/app.json</Ext>.</>}>

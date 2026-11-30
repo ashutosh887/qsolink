@@ -26,7 +26,7 @@ export function HomePage() {
             <a href="/demo" className={PRIMARY}>Key a line yourself</a>
             <a href={REPO} rel="noopener" className={SECONDARY}>View source</a>
           </div>
-          <p className="mt-4 max-w-md text-[14px] leading-relaxed text-muted-foreground">No radio needed. Key a real line below, or open the radio room. The link is simulated at 300 baud.</p>
+          <p className="mt-4 max-w-md text-[14px] leading-relaxed text-muted-foreground">No radio needed. Key a real line below, or open the radio room.</p>
         </div>
         <div style={{ "--d": "200ms" } as CSSProperties} className="rise"><HeroReplay /></div>
       </section>

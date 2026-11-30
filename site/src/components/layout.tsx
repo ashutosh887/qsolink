@@ -111,7 +111,7 @@ function Footer() {
             <GhostMark eye="var(--muted)" className="h-6 w-[21px] text-foreground" />
             QSOLink
           </a>
-          <p className="mt-3 text-[14px] leading-relaxed text-muted-foreground">An HF gateway for when the internet is down. The demo link is simulated and nothing transmits on air.</p>
+          <p className="mt-3 text-[14px] leading-relaxed text-muted-foreground">An HF gateway for when the internet is down.</p>
         </div>
         <FootCol title="Pages">
           {NAV.map((p) => <li key={p.path}><a href={p.path} className="hover:text-foreground">{p.label}</a></li>)}

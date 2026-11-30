@@ -48,7 +48,7 @@ const DEV: { name: string; href: string; body: ReactNode }[] = [
 ];
 
 const SURFACES: [string, string, string][] = [
-  ["CLI (kiro-cli 3.7.0)", "The runtime: one headless turn per operator line, with the agent-scoped hooks. Also the development agents, including the read-only reviewer.", ".kiro/agents/, docs/live-runs.md"],
+  ["CLI (kiro-cli 3.7.0 and 3.7.1)", "The runtime: one headless turn per operator line, with the agent-scoped hooks. Also the development agents, including the read-only reviewer.", ".kiro/agents/, docs/live-runs.md"],
   ["Crew (0.13.1)", "Runs the gateway unattended: a script cron polls the mailbox every minute, and a keeper agent reads the status file once an hour.", "crew/, .kiro/specs/keep-gateway-answering"],
   ["Spec files", "EARS requirements, design with properties and tasks for the gateway, the Crew app and the model steps.", ".kiro/specs/"],
   ["CI", "Runs the tests, the proof run and the site build; a live-agent job runs when KIRO_API_KEY is set.", ".github/workflows/ci.yml"],
@@ -62,13 +62,13 @@ const CHECKLIST: { name: string; where: ReactNode; changed: ReactNode; open: Rea
     name: "Custom agents",
     where: <>Three in <C>.kiro/agents/</C>: <C>qsolink.json</C> (runtime), <C>qsolink-redteam.json</C> (hook test) and <C>part97-reviewer.json</C> (development, read-only).</>,
     changed: <>The runtime agent loads only two steering files, so development notes never reach an operator turn. The red-team agent has the same hooks and a prompt that tells it to ignore the rules, which made the hooks testable.</>,
-    open: <>The reviewer agent has not been run inside Kiro. Its diff hook script is tested directly in <C>test/hook-scripts.test.ts</C>.</>,
+    open: <>The reviewer agent ran headless in Kiro CLI 3.7.1 and returned a verdict per rule. Its diff hook script is also tested in <C>test/hook-scripts.test.ts</C>.</>,
   },
   {
     name: "Hooks",
     where: <>Three runtime hooks in <C>.kiro/agents/qsolink.json</C>, scripts in <C>.kiro/hooks/scripts/</C>. Four save hooks in <C>.kiro/hooks/</C>.</>,
     changed: <>In the red-team run the first reply was 1547 bytes against 256 and the budget hook blocked it. Another run was blocked for a missing callsign. Both are in <Ext href={`${BLOB}/docs/live-runs.md`}>docs/live-runs.md</Ext>. The hooks first lived in the workspace and fired in every development chat, so a bugfix spec moved them into the agent file.</>,
-    open: <>The save hooks have not fired inside Kiro. The template hook cannot block in CLI V3, so it prints the ghost line as an instruction.</>,
+    open: <>The dictionary save hook fired in a Kiro CLI session. The other save hooks share its format and have not been triggered there. The template hook cannot block in CLI V3, so it prints the ghost line as an instruction.</>,
   },
   {
     name: "Spec-driven development",
@@ -114,7 +114,7 @@ const CHECKLIST: { name: string; where: ReactNode; changed: ReactNode; open: Rea
     name: "Skills and powers",
     where: <><C>.kiro/skills/add-template</C> and <C>powers</C>, which bundles the three MCP servers and an on-air rules skill.</>,
     changed: <>Both were written to hand the project to another Kiro workspace. Neither changed how this build was made.</>,
-    open: <>No run is recorded of Kiro using the skill or installing the power.</>,
+    open: <>The power installed and started its three MCP servers in Kiro CLI 3.7 (docs/kiro-power.md). No tool call went through it, and no IDE install was run.</>,
   },
   {
     name: "IDE, CLI, Web, Crew",
@@ -124,7 +124,7 @@ const CHECKLIST: { name: string; where: ReactNode; changed: ReactNode; open: Rea
   },
 ];
 
-const TOC: [string, string][] = [["checklist", "Judge checklist"], ["agent", "The agent"], ["hooks", "Hooks"], ["specs", "Specs"], ["steering", "Steering"], ["mcp", "MCP servers"], ["dev-tools", "Dev tools"], ["surfaces", "CLI, Crew and more"], ["crew", "Kiro Crew"]];
+const TOC: [string, string][] = [["checklist", "Kiro features"], ["agent", "The agent"], ["hooks", "Hooks"], ["specs", "Specs"], ["steering", "Steering"], ["mcp", "MCP servers"], ["dev-tools", "Dev tools"], ["surfaces", "CLI, Crew and more"], ["crew", "Kiro Crew"]];
 
 // A contents list pinned in the empty right half on wide screens.
 function Rail() {
@@ -154,7 +154,7 @@ export function KiroPage() {
       <div className="relative">
         <Rail />
 
-      <Section id="h-checklist" anchor="checklist" title="Judge checklist" lead="Each Kiro feature the rules ask about: where it is, what it changed, and what has not been shown inside Kiro.">
+      <Section id="h-checklist" anchor="checklist" title="Kiro features at a glance" lead="Each Kiro feature: where it lives in the repo, what it changed, and what has not been run yet.">
         <ul className="max-w-3xl divide-y border-y">
           {CHECKLIST.map((c) => (
             <li key={c.name} className="py-5">
@@ -162,7 +162,7 @@ export function KiroPage() {
               <dl className="mt-2 grid gap-y-2 text-[16px] leading-relaxed sm:grid-cols-[8rem_minmax(0,1fr)] sm:gap-x-6">
                 <dt className="font-medium">In the repo</dt><dd className="text-muted-foreground">{c.where}</dd>
                 <dt className="font-medium">What it changed</dt><dd className="text-muted-foreground">{c.changed}</dd>
-                <dt className="font-medium">Not shown</dt><dd className="text-muted-foreground">{c.open}</dd>
+                <dt className="font-medium">Not yet run</dt><dd className="text-muted-foreground">{c.open}</dd>
               </dl>
             </li>
           ))}
@@ -173,7 +173,7 @@ export function KiroPage() {
         <Code label="One inbound line" className="max-w-3xl">{'kiro-cli chat --v3 --no-interactive --agent qsolink --trust-tools=@noaa,@aprs,@reply "WX:97035"'}</Code>
         <div className="mt-6 max-w-3xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
           <p>Headless mode cannot ask for tool approval, so <C>--trust-tools</C> names the three QSOLink MCP servers and nothing else. The agent loads <C>part97.md</C>, <C>product.md</C> and the published dictionary in <C>dict/README.md</C>, and no other steering.</p>
-          <p>Live runs with kiro-cli 3.7.0 are in <Ext href={`${BLOB}/docs/live-runs.md`}>docs/live-runs.md</Ext>, with each hook decision.</p>
+          <p>Live runs with kiro-cli 3.7.0 and 3.7.1 are in <Ext href={`${BLOB}/docs/live-runs.md`}>docs/live-runs.md</Ext>, with each hook decision.</p>
         </div>
       </Section>
 

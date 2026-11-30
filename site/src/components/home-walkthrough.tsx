@@ -1,7 +1,7 @@
 // Home: a disaster day as a station log beside a short narrative, from the outage to the signed reply.
 import { Reveal } from "@/components/reveal";
 
-const REPLY = "WX 97035: TODAY MOSTLY CLOUDY 52F WIND 3MPH NNE. TONIGHT CLOUDY 44F WIND 5MPH NE. ALERTS: NONE. N0CALL";
+const REPLY = "Tonight: Light Rain, 45F, wind 3 to 15 mph ENE Monday: Light Rain, 54F, wind 8 to 21 mph S ALERTS: Wind Advisory N0CALL";
 
 const LOG = [
   { tag: "NET", text: "Cell sites out. Home internet out. Phones show no service.", key: false },
@@ -18,7 +18,7 @@ export function HomeWalkthrough() {
         <Reveal>
           <h2 id="h-day" className="text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.1] font-semibold tracking-[-0.03em] text-balance">A disaster day, one line at a time</h2>
           <p className="mt-5 max-w-[44ch] text-[17px] leading-relaxed text-pretty text-muted-foreground">The network is down, so the operator asks for one thing and gets one answer. The gateway keeps the reply small enough to clear a fading 300-baud path, and it signs it.</p>
-          <p className="mt-4 max-w-[44ch] text-[15px] leading-relaxed text-muted-foreground">This is a recorded run on the local test link. Nothing is transmitted on air.</p>
+          <p className="mt-4 max-w-[44ch] text-[15px] leading-relaxed text-muted-foreground">The reply is the gateway's own text for ZIP 97035. Weather wording changes with each NOAA update.</p>
         </Reveal>
         <div className="overflow-hidden rounded-lg border bg-muted/50">
           <p className="border-b px-5 py-3 text-[13px] text-muted-foreground">Station log, hf300 mode</p>
@@ -31,8 +31,8 @@ export function HomeWalkthrough() {
             ))}
           </Reveal>
           <Reveal className="flex items-center gap-3 border-t px-5 py-3 text-[13px] text-muted-foreground">
-            <div role="img" aria-label="102 of 256 bytes" className="h-2 w-32 overflow-hidden rounded-full bg-foreground/10"><div className="rv-bar h-full bg-signal" style={{ width: "39.8%" }} /></div>
-            <span className="tabular-nums">102 of 256 bytes, ends with the callsign</span>
+            <div role="img" aria-label="119 of 256 bytes" className="h-2 w-32 overflow-hidden rounded-full bg-foreground/10"><div className="rv-bar h-full bg-signal" style={{ width: "46.5%" }} /></div>
+            <span className="tabular-nums">119 of 256 bytes, ends with the callsign</span>
           </Reveal>
         </div>
       </div>

@@ -101,7 +101,6 @@
   --color-term-bad: var(--term-bad);
   --color-term-ghost: var(--term-ghost);
   --animate-scared: scared 0.45s ease-out;
-  --animate-blink: blink 1s steps(2, start) infinite;
 }
 
 @keyframes scared {
@@ -110,13 +109,11 @@
   60% { transform: translateY(0) rotate(6deg); }
   100% { transform: translateY(0) rotate(0); }
 }
-@keyframes blink { to { visibility: hidden; } }
 
 @layer base {
   * { @apply border-border outline-ring/50; }
-  /* The sticky header is 3.5rem tall: anything scrolled or focused to the top edge stops below it. */
-  html { scroll-behavior: smooth; scroll-padding-top: 3.5rem; -webkit-text-size-adjust: 100%; }
-  #demo { scroll-margin-top: 0; }
+  /* The sticky header is 4rem tall: anything scrolled or focused to the top edge stops below it. */
+  html { scroll-behavior: smooth; scroll-padding-top: 4rem; -webkit-text-size-adjust: 100%; }
   /* Tailwind v4 resets buttons to the default cursor. */
   button:not(:disabled), [role="button"]:not([aria-disabled="true"]), summary, select { cursor: pointer; }
   button:disabled, [aria-disabled="true"] { cursor: not-allowed; }

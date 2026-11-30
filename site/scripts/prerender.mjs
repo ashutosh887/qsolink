@@ -2,6 +2,7 @@
 import { readFile, writeFile, rm } from "node:fs/promises";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
+import { execFileSync } from "node:child_process";
 
 const SITE = "https://qsolink.vercel.app";
 const ssrDir = resolve("dist-ssr");
@@ -20,7 +21,12 @@ const LD_BLOCK = /<script type="application\/ld\+json">([\s\S]*?)<\/script>/;
 const ldMatch = template.match(LD_BLOCK);
 if (!ldMatch) throw new Error("dist/index.html has no JSON-LD block");
 const app = JSON.parse(ldMatch[1])["@graph"].find((n) => n["@type"] === "SoftwareApplication");
-const modified = new Date().toISOString().slice(0, 10);
+// A page changed when its source file last changed in git, not when the site was built.
+const lastCommit = (file) => {
+  try { return execFileSync("git", ["log", "-1", "--format=%cs", "--", file], { encoding: "utf8" }).trim() || null; } catch { return null; }
+};
+const SRC = { "/": "src/pages/home.tsx", "/demo": "src/pages/demo.tsx", "/how": "src/pages/how.tsx", "/results": "src/pages/results.tsx", "/kiro": "src/pages/kiro.tsx", "/crew": "src/pages/crew.tsx" };
+const modifiedOf = (p) => (SRC[p.path] && lastCommit(SRC[p.path])) || lastCommit("src/pages.ts");
 const home = PAGES.find((p) => p.path === "/");
 
 function graphFor(p) {
@@ -33,7 +39,7 @@ function graphFor(p) {
     ...(p.kind === "TechArticle" ? { headline: p.title } : {}),
     description: p.description,
     inLanguage: "en",
-    dateModified: modified,
+    ...(modifiedOf(p) ? { dateModified: modifiedOf(p) } : {}),
     isPartOf: { "@type": "WebSite", name: "QSOLink", url: SITE + "/" },
     author: { "@type": "Person", name: "ashutosh887", url: "https://github.com/ashutosh887" },
   };
@@ -59,14 +65,14 @@ const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g
 for (const p of PAGES) {
   const url = SITE + p.path;
   const html = template
-    .replace(/<title>[^<]*<\/title>/, `<title>${esc(p.title)}</title>`)
-    .replace(/(<meta (?:name|property)="(?:description|og:description|twitter:description)" content=")[^"]*"/g, `$1${esc(p.description)}"`)
-    .replace(/(<meta (?:property|name)="(?:og:title|twitter:title)" content=")[^"]*"/g, `$1${esc(p.title)}"`)
-    .replace(/(<link rel="canonical" href=")[^"]*"/, `$1${url}"`)
-    .replace(/(<meta property="og:url" content=")[^"]*"/, `$1${url}"`)
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${esc(p.title)}</title>`)
+    .replace(/(<meta (?:name|property)="(?:description|og:description|twitter:description)" content=")[^"]*"/g, (_, a) => `${a}${esc(p.description)}"`)
+    .replace(/(<meta (?:property|name)="(?:og:title|twitter:title)" content=")[^"]*"/g, (_, a) => `${a}${esc(p.title)}"`)
+    .replace(/(<link rel="canonical" href=")[^"]*"/, (_, a) => `${a}${url}"`)
+    .replace(/(<meta property="og:url" content=")[^"]*"/, (_, a) => `${a}${url}"`)
     .replace(LD_BLOCK, () => ld(p))
-    .replace(marker, `<div id="root">${render(p.path)}</div>`);
+    .replace(marker, () => `<div id="root">${render(p.path)}</div>`);
   await writeFile(resolve("dist", p.file), html);
 }
-await writeFile(resolve("dist/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PAGES.map((p) => `  <url><loc>${SITE}${p.path}</loc><lastmod>${modified}</lastmod></url>`).join("\n")}\n</urlset>\n`);
+await writeFile(resolve("dist/sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${PAGES.map((p) => `  <url><loc>${SITE}${p.path}</loc>${modifiedOf(p) ? `<lastmod>${modifiedOf(p)}</lastmod>` : ""}</url>`).join("\n")}\n</urlset>\n`);
 await rm(ssrDir, { recursive: true, force: true });
