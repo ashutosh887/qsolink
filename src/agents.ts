@@ -1,8 +1,9 @@
 // Agents that turn a parsed request into reply text: a no-model baseline and the headless Kiro runtime.
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, existsSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync, rmSync, mkdirSync, copyFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Agent } from "./gateway.ts";
 import { weatherFor, positionFor } from "./weather.ts";
 import { deliverEmail, deliverMessage } from "./deliver.ts";
@@ -26,14 +27,31 @@ export function directAgentWith(adaption: Adaption | null): Agent {
 
 export const directAgent: Agent = directAgentWith(null);
 
+const REPO = resolve(fileURLToPath(import.meta.url), "../..");
+
+// kiro-cli V3 loads every always-on or frontmatter-less steering file of its working folder into a custom agent,
+// whatever the agent's resources say. The runtime agent therefore runs in a clean folder holding only what it needs;
+// MCP servers and hook scripts stay in the repo and are referenced by absolute path.
+export function buildRuntimeWorkspace(dir: string, repo: string = REPO): string {
+  const ws = join(dir, "workspace");
+  for (const d of [".kiro/agents", ".kiro/steering", "dict"]) mkdirSync(join(ws, d), { recursive: true });
+  const agent = JSON.parse(readFileSync(join(repo, ".kiro/agents/qsolink.json"), "utf8"));
+  for (const s of Object.values<{ args: string[] }>(agent.mcpServers)) s.args = s.args.map((a) => join(repo, a));
+  for (const h of agent.hooks) h.action.command = h.action.command.replace(/\.kiro\/hooks\/scripts\/\S+/, (m: string) => join(repo, m));
+  writeFileSync(join(ws, ".kiro/agents/qsolink.json"), JSON.stringify(agent, null, 2));
+  for (const f of ["part97.md", "product.md"]) copyFileSync(join(repo, ".kiro/steering", f), join(ws, ".kiro/steering", f));
+  copyFileSync(join(repo, "dict/README.md"), join(ws, "dict/README.md"));
+  return ws;
+}
+
 // Runtime: one headless Kiro turn per message. The agent answers by calling send_reply, which writes the outbox.
 export function kiroAgent(opts: { timeoutMs?: number; cwd?: string } = {}): Agent {
   return (_req, line) =>
     new Promise((resolve) => {
       const dir = mkdtempSync(join(tmpdir(), "qsolink-"));
       const outbox = join(dir, "outbox.jsonl");
-      const p = spawn("kiro-cli", ["chat", "--v3", "--no-interactive", "--agent", "qsolink", "--trust-tools=@noaa,@aprs,@reply", line], {
-        cwd: opts.cwd ?? process.cwd(),
+      const p = spawn("kiro-cli", ["chat", "--v3", "--no-interactive", "--agent", "qsolink", "--trust-tools=@noaa,@aprs,@reply", "--trust-workspace", line], {
+        cwd: opts.cwd ?? buildRuntimeWorkspace(dir),
         env: { ...process.env, QSOLINK_OUTBOX: outbox, QSOLINK_REQUEST: join(dir, "request.json") },
         stdio: ["ignore", "ignore", "ignore"],
         detached: true, // its own process group, so a timeout can stop the MCP servers it started too

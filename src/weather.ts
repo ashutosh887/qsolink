@@ -1,11 +1,14 @@
 // Data sources behind WX and POS: api.weather.gov forecasts (with a last-good replay for outages) and aprs.fi positions.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname } from "node:path";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const USER_AGENT = "qsolink/0.1 (https://qsolink.vercel.app)";
 type Fetch = typeof fetch;
+// Anchored to the repo, not the working folder: the runtime agent runs from a clean workspace.
+const ZCTA = resolve(fileURLToPath(import.meta.url), "../../data/zcta.tsv");
 
-function zipToLatLon(zip: string, file = "data/zcta.tsv"): { lat: number; lon: number } | null {
+function zipToLatLon(zip: string, file = ZCTA): { lat: number; lon: number } | null {
   let text: string;
   try {
     text = readFileSync(file, "utf8");
