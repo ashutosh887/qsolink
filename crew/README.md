@@ -237,7 +237,7 @@ On 29 November 2026 I ran the net log locally, without Crew, against a gateway o
 ## Related
 
 - [QSOLink gateway](../README.md) is the gateway this app polls. Live page: [qsolink.vercel.app](https://qsolink.vercel.app). App page: [qsolink.vercel.app/crew](https://qsolink.vercel.app/crew).
-- [Spec](../.kiro/specs/keep-gateway-answering/requirements.md) and [steering](../.kiro/steering/crew-product.md) for this app.
+- [Spec](../.kiro/specs/keep-gateway-answering/requirements.md) (five properties, KG-1 to KG-5) and [steering](../.kiro/steering/crew-product.md) for this app.
 
 ## Licence
 

@@ -18,7 +18,7 @@ Published dictionary change under 47 CFR 97.309(a)(4). The entries below are in 
 
 The script saved 5,056 bytes (12.7%). On the 170 valid lines, `compress()` from `src/compress.ts` saved 5,032 bytes (13.6%). The first figure was measured before the entries were written, the second after, through the shipped `compress()`.
 
-The proof numbers in `proof/results.json` did not change. A before and after run of `runProof()` gave the same resolved share (98.8%) and the same bytes on air per request (288.1). Only HFAsk replies pass through the dictionary at run time, and those replies are already cut to the byte budget. The stub text in the proof set is also the main source of these entries, so the saving shows the filter works and does not predict savings on real traffic.
+The proof numbers in `proof/results.json` did not change. A before and after run of `runProof()` on 29 Nov 2026 gave the same resolved share (98.8%) and the same bytes on air per request (288.1 in that run). The current `proof/results.json` holds 98.8% and 288.8. Only HFAsk replies pass through the dictionary at run time, and those replies are already cut to the byte budget. The stub text in the proof set is also the main source of these entries, so the saving shows the filter works and does not predict savings on real traffic.
 
 ## Kept (18)
 
@@ -61,4 +61,4 @@ An earlier run, before the 4-word and 3-occurrence rules, kept all 25 proposals 
 
 ## Checks
 
-`npm test` at the time of this run: 165 tests passed, including `test/dict-grow.test.ts` and the existing dictionary tests (token shorter than phrase, no token equal to a phrase word, P8 idempotence and no lengthening, P9 round trip).
+`npm test` on 29 Nov 2026, at the time of this run: 165 tests passed, including `test/dict-grow.test.ts` and the existing dictionary tests (token shorter than phrase, no token equal to a phrase word, P8 idempotence and no lengthening, P9 round trip).

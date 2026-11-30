@@ -45,4 +45,4 @@ No adapter is in use. The provider does not host trained checkpoints, so serving
 
 ## Proof run
 
-The proof run covers these steps with a stub model. It measures what the checks let through and says nothing about model quality. The rules are in `src/adaption.ts`, the templates spec (R6 to R10, Properties 15 to 21) and the model-steps spec (seven properties, numbered 22 to 28 in its own design file).
+The proof run covers these steps with a stub model. It measures what the checks let through and says nothing about model quality. The rules are in `src/adaption.ts`, the templates spec (R6 to R10, Properties 15 to 21) and the model-steps spec (seven properties, MS-1 to MS-7).

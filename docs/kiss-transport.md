@@ -1,6 +1,6 @@
 # KISS transport
 
-`src/kiss.ts` lets a licensed station send QSOLink replies through a TNC that speaks KISS over TCP, such as Direwolf. It is off by default. Without configuration the gateway uses the simulated 300-baud link, and nothing transmits.
+`src/kiss.ts` lets a licensed station send QSOLink replies through a TNC that speaks KISS over TCP, such as Direwolf. It is off by default. Without configuration the gateway uses the 300-baud link model, and nothing is keyed.
 
 ## Turn it on
 
@@ -11,7 +11,9 @@ QSOLINK_KISS_HOST=127.0.0.1   # default
 QSOLINK_KISS_PORT=8001        # default, Direwolf's KISS TCP port
 ```
 
-`createTransport()` in `src/transport.ts` reads these. Any other value of `QSOLINK_TRANSPORT`, or none, returns the simulated link.
+`QSOLINK_KISS_TOKEN` is optional. The HTTP server keys the transmitter only for a loopback client. A client that sends that value as a bearer token may key it too, and anyone else gets the reply with `radio: "refused"`.
+
+`createTransport()` in `src/transport.ts` reads these. Any other value of `QSOLINK_TRANSPORT`, or none, returns the link model.
 
 ## What it does
 
@@ -36,7 +38,7 @@ Tested with `node:test` and fast-check, with no radio and no TNC:
 - Property: an AX.25 UI frame round-trips callsign, SSID and information bytes.
 - Property: frames sent through the transport never carry more information bytes than the mode budget, and over-budget replies are rejected.
 - A fake TCP server that decodes KISS frames checks one frame per reply, send order, and that nothing is written for a refused reply.
-- Tests for the callsign guard and for the default transport being the simulated link.
+- Tests for the callsign guard and for the default transport being the link model.
 
 ## What was not tested
 

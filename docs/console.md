@@ -1,18 +1,22 @@
-# Demo console
+# Demo: the radio room
 
-The demo page at https://qsolink.vercel.app/demo sends a line to the live gateway over a simulated 300-baud link with fades and drops. It uses live NOAA and Wikipedia data. The public function has no SMTP server and no mailbox, so EMAIL and MSG are acknowledged and nothing is stored or sent.
+The demo page at https://qsolink.vercel.app/demo is the radio room. It sends each line to the live gateway and shows the reply on a 300-baud link model with fades and drops. Answers use live NOAA and Wikipedia data. The info button in the room header lists the demo notes: how the link model behaves, that MSG and EMAIL are acknowledged and nothing is stored or sent, whether POS has an aprs.fi key, and the caps on model steps. The home page has only a one-line card that opens the room and shares its session log.
 
-The console has these parts. The demo page is being redesigned, so check the page for the current layout.
+The room has these parts:
 
-- **Example chips.** A chip fills the input and never sends, so you can edit the line first. Examples cover weather, position, ask, message, email, radiogram, language and mistakes to try.
-- **Status strip.** Band, mode, baud, byte budget, link state (idle, transmitting, receiving, fade, drop), station callsign and the airtime of the last exchange. Airtime is bytes x 10 bits (start, 8 data, stop) over the baud rate, from `airtimeSeconds` in `src/budget.ts`.
-- **Tab accepts the ghost line.** After a ghost line, press Tab on an empty input to fill the line it names, then Enter to send it.
-- **History.** Up and Down recall the lines you keyed earlier.
-- **Local commands.** `HELP` lists the templates with examples, `CLEAR` empties the output and `HISTORY` lists the lines keyed in this session. They run in the browser and never reach the gateway.
-- **Full screen.** Fills the display with the console. Esc leaves it. Where a browser has no Fullscreen API, a fixed overlay stands in.
-- **Checks.** Under each reply, the three decisions the gateway made: template (parsed or blocked), budget (bytes against the budget) and Part 97 (signed, or the reason it was blocked).
-- **Disaster day.** Keys five scripted lines (WX, HFAsk, MSG, POS and one mistake) to the live gateway. A line the simulated link loses is keyed again, up to three tries. The last line ends in a ghost line that the script accepts with Tab.
+- **Start here.** A strip of four missions: get a forecast, make a mistake and fix it, send an emergency radiogram, and ask a question. Each mission loads one line and ticks only when a real gateway reply satisfies it. The fix mission needs the corrected line keyed after a real ghost line.
+- **Composer.** Builds a line from a template and its labelled fields, or takes a whole line typed in the raw field. A line is sent only when you press Send. A line over the byte budget shows its size and airtime before you send it.
+- **What the last reply meant.** A rail panel that reads the last reply in plain words, including what to key next after a ghost line, a refusal, or a line the link lost.
+- **Checks.** Under that reading, the three decisions the gateway made on the last reply: template (parsed or blocked), budget (bytes against the budget) and Part 97 (signed, or the reason it was blocked). The list is open on wide screens and collapsed on phones.
+- **Ghost line hint.** After a ghost reply, Use fills the corrected line. Tab on an empty input does the same, then Enter sends it.
+- **History and commands.** Up and Down recall earlier lines. `HELP` lists the templates, `CLEAR` empties the log and `HISTORY` lists the lines keyed in this session. They run in the browser and never reach the gateway.
+- **Disaster day.** Keys five scripted lines (WX, HFAsk, MSG, POS and one mistake) to the live gateway. A line the link loses is keyed again, up to three tries. The last line ends in a ghost line that the script accepts.
+- **Full screen.** The primary button in the room header. It fills the display with the room, and keeps keyboard focus inside it. Esc leaves it. Where a browser has no Fullscreen API, a fixed overlay stands in.
 - **Sound.** Off until you turn it on and confirm a dialog. It then plays one Bell 103 style FSK burst per reply, 300 baud, 2025 and 2225 Hz. The burst is short by default, and Full reply plays the whole reply.
+
+The session keeps at most 20 exchanges in `sessionStorage`. The first line a browser keys gets one automatic second try when the link spoils it.
+
+The room is specified in `.kiro/specs/try-it-room/`. Its six properties are TR-1 to TR-6.
 
 ## Site
 

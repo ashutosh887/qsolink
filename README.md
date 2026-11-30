@@ -9,7 +9,7 @@
 [![ci](https://github.com/ashutosh887/qsolink/actions/workflows/ci.yml/badge.svg)](https://github.com/ashutosh887/qsolink/actions/workflows/ci.yml)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-green.svg)](LICENSE)
 ![node](https://img.shields.io/badge/node-%E2%89%A522.18-blue.svg)
-![tests](https://img.shields.io/badge/tests-337%20pass-brightgreen.svg)
+![tests](https://img.shields.io/badge/tests-457%20pass-brightgreen.svg)
 ![built with Kiro](https://img.shields.io/badge/built%20with-Kiro-7c3aed.svg)
 
 [Site](https://qsolink.vercel.app) · [Demo](https://qsolink.vercel.app/demo) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Results](#results) · [Built with Kiro](#built-with-kiro) · [Crew app](#kiro-crew-app) · [Part 97](#fcc-part-97) · [Docs](#docs)
@@ -40,7 +40,7 @@ The agent gets one turn. It cannot ask "what did you mean?", because the operato
 
 ## Try it
 
-Open https://qsolink.vercel.app/demo and send a line over a simulated link with fades and drops. It answers from live NOAA and Wikipedia data. Nothing transmits on air. See [docs/console.md](docs/console.md).
+Open https://qsolink.vercel.app/demo, the radio room. Build a line in the composer, key it and read the reply in plain words. A Start here strip offers four missions, Disaster day keys five scripted lines, and full screen is the primary button. The answers come from live NOAA and Wikipedia data. See [docs/console.md](docs/console.md).
 
 ## Quick start
 
@@ -66,7 +66,7 @@ The CLI prints the reply, then the uplink time, the downlink time and the reply 
 
 ```mermaid
 flowchart LR
-  Op[Operator] -->|one line| Link[Simulated 300-baud link]
+  Op[Operator] -->|one line| Link[300-baud link]
   Link --> Parse[templates.ts parser]
   Parse -->|valid| Agent[Agent: direct or Kiro]
   Parse -->|malformed| Ghost[Ghost line]
@@ -111,7 +111,7 @@ In the proof run, the line named by the ghost line for all 30 malformed requests
 
 ## Results
 
-`npm run proof` replays 200 requests, 30 of them malformed on purpose, as operator sessions of up to 3 round trips over the simulated link (300 baud, 5% drop rate, per-byte fade). The baseline sends the raw source text with no budget, no callsign and no ghost lines. QSOLink runs with a stub agent, so the run is offline and repeatable. Values are mean ± standard deviation over 5 seeded runs, from `proof/results.json`.
+`npm run proof` replays 200 requests, 30 of them malformed on purpose, as operator sessions of up to 3 round trips over a 300-baud link model (5% drop rate, per-byte fade). The baseline sends the raw source text with no budget, no callsign and no ghost lines. QSOLink runs with a stub agent, so the run is offline and repeatable. Values are mean ± standard deviation over 5 seeded runs, from `proof/results.json`.
 
 | Measure | Baseline | QSOLink |
 | --- | --- | --- |
@@ -131,25 +131,25 @@ Kiro built QSOLink and runs it. Headless `kiro-cli` answers each message.
 
 | Kiro feature | Where and what |
 | --- | --- |
-| Specs | `.kiro/specs/qsolink-templates/` (26 properties), `.kiro/specs/model-steps/` (7 more) and `.kiro/specs/keep-gateway-answering/` (the Crew app). Each property has a fast-check test. |
+| Specs | Four specs. `qsolink-templates` has 31 properties, numbered 1 to 31. `model-steps` (MS-1 to MS-7), `keep-gateway-answering` (KG-1 to KG-5, the Crew app) and `try-it-room` (TR-1 to TR-6) number their own. Each property has a fast-check test. |
 | Hooks | `.kiro/agents/qsolink.json` holds the runtime hooks: template check, byte budget and Part 97. Scripts are in `.kiro/hooks/scripts/`. |
-| Development hooks | `.kiro/hooks/dev-tests.json` runs the matching test after a save. `.kiro/hooks/proof-on-save.json` replays the offline proof set. |
-| Steering | `.kiro/steering/`. The runtime agent loads only `part97.md`, `product.md` and `dict/README.md`. |
+| Development hooks | `.kiro/hooks/dev-tests.json` runs the matching test after a save. `.kiro/hooks/proof-on-save.json` replays the offline proof set. The dictionary save hook fired in Kiro CLI 3.7.1. |
+| Steering | `.kiro/steering/`. The runtime agent loads only `part97.md`, `product.md` and `dict/README.md`. `.kiroignore` keeps `.env`, `data/` and build output out of Kiro's reads. |
 | Skills | `.kiro/skills/add-template/` lists the steps for adding a template without breaking the parser, budget, Part 97 check, spec, tests or proof set. |
-| Powers | `powers/` holds a `plugin.json` manifest, the `on-air-rules` and `dev-workflow` skills and an `mcp.json` for the servers in `mcp/`. Install it with `kiro-cli powers install ./powers`. The install has not been run. |
-| Custom agents | `qsolink` (three MCP servers, no shell or web), `qsolink-redteam` (told to break the rules) and `part97-reviewer` (read-only diff review). |
+| Powers | `powers/` holds a `plugin.json` manifest, the `on-air-rules` and `dev-workflow` skills and an `mcp.json` for the servers in `mcp/`. Install it from a checkout with `export QSOLINK_HOME="$PWD"` and `kiro-cli powers install ./powers`. The install ran in Kiro CLI 3.7, the skills loaded and the three MCP servers connected. No tool call went through the power. See [docs/kiro-power.md](docs/kiro-power.md). |
+| Custom agents | `qsolink` (three MCP servers, no shell or web), `qsolink-redteam` (told to break the rules) and `part97-reviewer` (read-only diff review, run headless in Kiro CLI 3.7.1). Tool access is set with `permissions` rules in each agent file. |
 | MCP | `mcp/` has stdio servers for NOAA, aprs.fi and the reply (`send_reply`, `send_email`, `store_message`). |
-| Property-based tests | `test/*.test.ts` use fast-check for the parser, budget, dictionary, ghost lines, model-step checks and KISS framing. Fuzz tests in `test/fuzz-*.test.ts` found six bugs, all fixed. |
-| Kiro CLI | `kiro-cli` 3.7.0 runs the runtime agent headless (`src/agents.ts`) and hosts the development agents. |
+| Property-based tests | `test/*.test.ts` use fast-check for the parser, budget, dictionary, ghost lines, model-step checks and KISS framing. Fuzz tests in `test/fuzz-*.test.ts` found six bugs, and review found more, among them SMTP header injection. All are fixed. |
+| Kiro CLI | `kiro-cli` 3.7.0 and 3.7.1 run the runtime agent headless (`src/agents.ts`) and host the development agents. |
 | Kiro Crew | `crew/`. See below. |
 | Kiro IDE, Kiro Web | Not used. |
-| Not proven inside Kiro | The development hooks and `part97-reviewer` have not been shown to fire inside the Kiro IDE or CLI. Their scripts are tested directly in `test/hook-scripts.test.ts`. |
+| Not shown inside Kiro | The `src/templates.ts`, `src/budget.ts` and proof-on-save hooks did not fire in a recorded run, and no hook exit code was captured. Their scripts are tested in `test/hook-scripts.test.ts`. See [docs/live-runs.md](docs/live-runs.md). |
 
 The live runtime caught three problems the unit tests could not: an agent config the CLI rejected, tool calls headless mode could not approve, and a callsign the agent could not see. See [docs/live-runs.md](docs/live-runs.md).
 
 ## Kiro Crew app
 
-`crew/` is a Kiro Crew app that runs the gateway unattended. A cron script reads `data/inbox/*.txt` every 60 seconds and sends each line to the gateway. A dashboard lists the traffic and the ghost lines, and a failed poll sends a notification. An hourly net log counts traffic and writes a plain-text after-action summary. The app has 40 of the 337 tests. The net-log cron has not run inside a live Crew gateway. See [crew/README.md](crew/README.md).
+`crew/` is a Kiro Crew app that runs the gateway unattended. A cron script reads `data/inbox/*.txt` every 60 seconds and sends each line to the gateway. A dashboard lists the traffic and the ghost lines, and a failed poll sends a notification. An hourly net log counts traffic and writes a plain-text after-action summary. The app has 53 of the 457 tests. The net-log cron has not run inside a live Crew gateway. See [crew/README.md](crew/README.md).
 
 ```sh
 kirocrew app install ./crew
@@ -163,23 +163,20 @@ kirocrew app enable qsolink-crew
 - 97.113(a)(4) and 97.309(a)(4): no encoding that obscures meaning, and any publicly documented technique is allowed. The compression dictionary is published in `dict/` and changes only through a commit.
 - 97.113(a)(5): QSOLink is for emergencies and internet-down use. Regular traffic that other services carry belongs on those services.
 
-## Limits
+## Status
 
-- The radio link is simulated. Nothing transmits unless you set `QSOLINK_TRANSPORT=kiss` on a station you are licensed to operate. The KISS code was tested only against a fake TNC. See [docs/kiss-transport.md](docs/kiss-transport.md).
-- The proof run uses a stub agent and stub source text. It measures parsing, budget fit, signing and ghost lines, not model answers or live data.
-- Kiro CLI V3 cannot block on the template hook, so the gateway parses the line before any agent runs and sends the ghost line itself.
-- The public demo delivers neither EMAIL nor MSG. `POS:` needs an aprs.fi key and answers with a ghost line without one.
-- Model steps on the public site are capped per server instance, not per site. A LoRA adapter is trained but not served or measured, so no adapter is in use. See [docs/model-steps.md](docs/model-steps.md).
-- The default callsign `N0CALL` is a placeholder. Transmitting needs a licence and your own callsign.
+What runs today: the gateway, the five templates, ghost lines, the Part 97 checks, the radio room demo, the Crew app and the proof run. Drill mode (`QSOLINK_DRILL=1`) marks every reply and stored message `EXERCISE`, as [docs/drill-mode.md](docs/drill-mode.md) describes. `GET /api/export/winlink` returns stored MSG traffic as Winlink B2F text, and `GET /api/report` returns an after-action report. Both are for the station's own operator: the server binds `127.0.0.1` unless `QSOLINK_HOST` says otherwise, and both answer only loopback clients unless `QSOLINK_EXPORT_TOKEN` is set. See [docs/winlink-export.md](docs/winlink-export.md).
+
+Next: a run of the KISS transport against a TNC and a radio (it has only met a fake TNC, see [docs/kiss-transport.md](docs/kiss-transport.md)), an import test of the Winlink export in Winlink Express or Pat, and serving the trained LoRA adapter for the squeeze step (no adapter is in use today, see [docs/model-steps.md](docs/model-steps.md)). The public demo has no mailbox and no aprs.fi key set, so MSG and EMAIL are acknowledged and `POS:` answers with a ghost line. Set your own callsign in `QSOLINK_CALLSIGN` before you transmit.
 
 ## Docs
 
-[Configuration](docs/configuration.md) · [Model steps](docs/model-steps.md) · [Demo console](docs/console.md) · [API](docs/api.md) · [KISS transport](docs/kiss-transport.md) · [Outage replay](docs/outage-replay.md) · [Live runs](docs/live-runs.md) · [Dictionary growth](docs/dict-growth.md) · [Gemma adapter](docs/gemma-adapter.md)
+[Configuration](docs/configuration.md) · [Model steps](docs/model-steps.md) · [Demo console](docs/console.md) · [API](docs/api.md) · [KISS transport](docs/kiss-transport.md) · [Outage replay](docs/outage-replay.md) · [Live runs](docs/live-runs.md) · [Dictionary growth](docs/dict-growth.md) · [Gemma adapter](docs/gemma-adapter.md) · [Drill mode](docs/drill-mode.md) · [Winlink export](docs/winlink-export.md) · [Kiro power](docs/kiro-power.md)
 
 ## Testing
 
 ```sh
-npm test         # 337 tests: test/*.test.ts and crew/test/*.test.mjs
+npm test         # 457 tests: test/*.test.ts and crew/test/*.test.mjs
 npm run proof    # the 200-request proof run, writes proof/results.md
 ```
 

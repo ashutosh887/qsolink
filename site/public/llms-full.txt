@@ -10,7 +10,7 @@ QSOLink is a gateway between amateur radio operators on HF (no internet, 300-bau
 
 QSOLink is meant for emergencies and for when the internet is down. It is not an everyday email service.
 
-The radio link is simulated. src/transport.ts models 300 baud with drops and fades and reports airtime. Nothing transmits on air. An optional KISS/AX.25 transport (src/kiss.ts, docs/kiss-transport.md) can send replies to a TNC when QSOLINK_TRANSPORT=kiss is set with a licensed callsign. It is off by default, the public site never uses it, and it has not been tested against a real TNC or radio. The public site answers with a direct agent that calls no model and uses live NOAA and Wikipedia data. The Kiro agent runs locally when QSOLINK_AGENT=kiro is set.
+src/transport.ts models the 300-baud link with drops and fades and reports airtime. An optional KISS/AX.25 transport (src/kiss.ts, docs/kiss-transport.md) sends signed replies to a TNC when QSOLINK_TRANSPORT=kiss is set with a licensed callsign. It is off by default, the public site never uses it, and it has run against a fake TNC and not yet against a radio. The public site answers with a direct agent that calls no model and uses live NOAA and Wikipedia data. The Kiro agent runs locally when QSOLINK_AGENT=kiro is set.
 
 ## Why it matters
 
@@ -69,11 +69,11 @@ The runtime agent is .kiro/agents/qsolink.json, run headless:
 - The POST /api/key response carries a decisions array with one entry per check (template, budget, part97), each allow or block with a reason. The demo console shows it as the Checks list. The Kiro hooks run only inside the Kiro agent, so the demo's direct agent does not run them.
 - The hooks live in the agent file, so they fire only for the runtime agent and not in development sessions.
 
-A second agent, qsolink-redteam, is told to break the rules. Live, the hooks blocked its 1547-byte reply and its unsigned reply, and it resent both in compliance. It is not used for operator traffic. Recorded runs are in docs/live-runs.md (28 Nov 2026, kiro-cli 3.7.0).
+A second agent, qsolink-redteam, is told to break the rules. Live, the hooks blocked its 1547-byte reply and its unsigned reply, and it resent both in compliance. It is not used for operator traffic. Recorded runs are in docs/live-runs.md (28 Nov 2026 with kiro-cli 3.7.0, 30 Nov 2026 with 3.7.1).
 
 ## Results
 
-npm run proof replays 200 requests, 30 of them malformed on purpose, as operator sessions of up to 3 round trips over the simulated 300-baud link (5.0% of transmissions lost, fades of 0.000325 per byte). The run uses a stub agent, so it is offline and repeatable. It measures the gateway and says nothing about model quality. Mean over 5 runs:
+npm run proof replays 200 requests, 30 of them malformed on purpose, as operator sessions of up to 3 round trips over the 300-baud link model (5.0% of transmissions lost, fades of 0.000325 per byte). The run uses a stub agent, so it is offline and repeatable. It measures the gateway and says nothing about model quality. Mean over 5 runs:
 
 - Requests answered within 3 round trips: 98.8% for QSOLink, 67.6% for the baseline.
 - Well-formed requests answered: 99.5% against 79.5%.
@@ -81,8 +81,8 @@ npm run proof replays 200 requests, 30 of them malformed on purpose, as operator
 - Replies within 256 bytes: 100.0% against 72.3%.
 - Replies ending with the callsign: 100.0% against 0.0%.
 - Largest reply: 256 bytes against 432 bytes.
-- Airtime per request: 9.3 s against 6.4 s. QSOLink spends more airtime because it answers requests the baseline leaves unanswered.
-- Bytes on air per request: 288.1 against 201.1.
+- Airtime per request: 9.4 s against 6.4 s. QSOLink spends more airtime because it answers requests the baseline leaves unanswered.
+- Bytes on air per request: 288.8 against 201.1.
 
 The baseline sends the raw source text with no budget, no callsign and no ghost lines. HFAsk gets no answer in the baseline because it uses no model. Full tables with standard deviations: proof/results.md.
 
@@ -103,27 +103,31 @@ Gemma adapter (trained, not served, not measured): scripts/gemma-dataset.mjs bui
 
 ## Built with Kiro
 
-- Specs: .kiro/specs/qsolink-templates/ has EARS requirements, a design and tasks, with 26 correctness properties (22 to 24 cover the radiogram modifiers, 25 and 26 the ghost-line repair), each checked by a fast-check property test. One property found three dictionary tokens longer than the words they replace. .kiro/specs/keep-gateway-answering/ is the spec for the Crew app. .kiro/specs/model-steps/ covers the optional model steps (output checks, squeeze passes, model choice, request caps) with seven properties, numbered 22 to 28 in its own design file (33 properties across the two specs); property 28 found that QSOLINK_SQUEEZE_MODEL=toString returned a function from the alias table, fixed with Object.hasOwn.
-- Hooks: runtime hooks in .kiro/agents/qsolink.json (template, byte budget, Part 97). Development hooks in .kiro/hooks/dev-tests.json run the matching test file after the agent saves dict/dictionary.json, dict/README.md, src/templates.ts or src/budget.ts. .kiro/hooks/proof-on-save.json replays the offline proof set when src/templates.ts or dict/dictionary.json is saved and prints the share answered within 3 round trips.
-- Agents: qsolink (runtime), qsolink-redteam (breaks the rules on purpose to test the hooks) and part97-reviewer (development only, read-only, checks the uncommitted diff against part97.md, with a hook that supplies the diff).
+- Specs: .kiro/specs/qsolink-templates/ has EARS requirements, a design and tasks, with 31 correctness properties, numbered 1 to 31 (22 to 24 cover the radiogram modifiers, 25 and 26 the ghost-line repair, 27 and 28 drill mode, 29 and 30 the Winlink export, 31 the report), each checked by a fast-check property test. One property found three dictionary tokens longer than the words they replace. .kiro/specs/keep-gateway-answering/ is the spec for the Crew app. .kiro/specs/model-steps/ covers the optional model steps (output checks, squeeze passes, model choice, request caps) with seven properties, MS-1 to MS-7; MS-7 found that QSOLINK_SQUEEZE_MODEL=toString returned a function from the alias table, fixed with Object.hasOwn. .kiro/specs/try-it-room/ covers the radio room with six properties, TR-1 to TR-6, and keep-gateway-answering has five, KG-1 to KG-5. Four specs hold 49 properties in all.
+- Hooks: runtime hooks in .kiro/agents/qsolink.json (template, byte budget, Part 97). Development hooks in .kiro/hooks/dev-tests.json run the matching test file after the agent saves dict/dictionary.json, dict/README.md, src/templates.ts or src/budget.ts. .kiro/hooks/proof-on-save.json replays the offline proof set when src/templates.ts or dict/dictionary.json is saved and prints the share answered within 3 round trips. The dictionary save hook (dev-tests.json) fired in Kiro CLI 3.7.1; the other save hooks were not triggered in a recorded run (docs/live-runs.md).
+- Agents: qsolink (runtime), qsolink-redteam (breaks the rules on purpose to test the hooks) and part97-reviewer (development only, read-only, checks the uncommitted diff against part97.md, with a hook that supplies the diff; it ran headless in Kiro CLI 3.7.1). Tool access is set with permissions rules in each agent file, and .kiroignore keeps .env, data/ and build output out of Kiro's reads.
 - Steering: .kiro/steering/ holds product, tech, structure and Part 97 rules. The runtime agent loads only part97.md and product.md.
 - Skill: .kiro/skills/add-template/ lists the steps for adding a sixth template without breaking the parser, ghost lines, byte budget, Part 97 check, spec, tests, proof set or dictionary.
-- Power: powers/ has a plugin.json manifest, an on-air-rules skill and an mcp.json that starts the servers in mcp/.
+- Power: powers/ has a plugin.json manifest, the on-air-rules and dev-workflow skills and an mcp.json that starts the servers in mcp/ from a checkout named by QSOLINK_HOME. kiro-cli powers install ./powers ran in Kiro CLI 3.7, the skills loaded and the three servers connected. No tool call went through the power (docs/kiro-power.md).
 - MCP: mcp/ holds small stdio servers for NOAA, aprs.fi and the reply. The reply server also has send_email and store_message.
-- Fuzz tests: test/fuzz-*.test.ts send hostile input, oversized and malformed bodies, rate-limit bursts and prototype keys to the parser, the gateway and the server. They found six bugs, all fixed: a JSON body of null, a bad percent escape in the URL, a multibyte character split across body chunks, control characters in a line, an agent that returned a non-string, and a weak business-word check.
+- Fuzz tests: test/fuzz-*.test.ts send hostile input, oversized and malformed bodies, rate-limit bursts and prototype keys to the parser, the gateway and the server. They found six bugs, all fixed, and review found more, among them SMTP header injection, whole-word matching for HFAsk, an empty callsign that now falls back to the default and a business-word filter that now allows "garage sale" and "my employer closed the plant". The six: a JSON body of null, a bad percent escape in the URL, a multibyte character split across body chunks, control characters in a line, an agent that returned a non-string, and a weak business-word check.
 - Headless CLI: src/agents.ts runs one kiro-cli turn per line.
 - Kiro Crew: the crew/ folder.
-- Surfaces: CLI (kiro-cli 3.7.0) runs the agent headless and the development agents; Crew 0.13.1 runs the gateway poller and the keeper agent. Kiro Web and the IDE's own property-test runner were not used; the properties run with fast-check under node:test.
+- Surfaces: CLI (kiro-cli 3.7.0 and 3.7.1) runs the agent headless and the development agents; Crew 0.13.1 runs the gateway poller and the keeper agent. Kiro Web and the IDE's own property-test runner were not used; the properties run with fast-check under node:test.
 
 ## After-action report
 
-GET /api/report on the local server returns a markdown report built from the traffic log (QSOLINK_TRAFFIC, default data/traffic.jsonl, written by the Crew poller) and the MSG mailbox (QSOLINK_MAILBOX). It lists lines per template, the ghost-line rate, Part 97 refusals, replies within the byte budget and the ICS-213 header fields of stored messages. Lines are at most 120 bytes and the last line ends with the station callsign. ?limit= sets how many of the newest traffic rows are read (default 200, at most 1000). The endpoint is part of the local server and is not in the public demo function.
+GET /api/report on the local server returns a markdown report built from the traffic log (QSOLINK_TRAFFIC, default data/traffic.jsonl, written by the Crew poller) and the MSG mailbox (QSOLINK_MAILBOX). It lists lines per template, the ghost-line rate, Part 97 refusals, replies within the byte budget and the ICS-213 header fields of stored messages. Lines are at most 120 bytes and the last line ends with the station callsign. ?limit= sets how many of the newest traffic rows are read (default 200, at most 1000). The endpoint is part of the local server and is not in the public demo function. It answers a direct loopback client, or a bearer token from QSOLINK_EXPORT_TOKEN, and never answers on Vercel. The server binds 127.0.0.1 unless QSOLINK_HOST is set.
+
+## Drill mode and Winlink export
+
+QSOLINK_DRILL=1 puts the word EXERCISE before the callsign in every reply and marks every stored message as exercise traffic. It is a station setting and not a keyed flag (docs/drill-mode.md). GET /api/export/winlink returns stored MSG traffic from QSOLINK_MAILBOX as Winlink B2F text, one message with ?id=. It has the same access rule as the report. The format follows the B2F header spec and has not been imported into Winlink Express or Pat (docs/winlink-export.md).
 
 ## The site and the demo console
 
 Six pages: / (home with a visible FAQ), /demo, /how, /results, /kiro and /crew. Each page has its own title, description and JSON-LD. A header toggle switches between a dark and a light theme and follows the system setting until the visitor chooses.
 
-The demo console at /demo has example chips grouped as Weather, Position, Ask, Message, Email, Language and Mistakes to try. A chip fills the input and does not send. A status strip shows band, mode, baud, byte budget, link state, callsign and the airtime of the last exchange. Tab on an empty input accepts the corrected line from a ghost reply. Up and Down recall earlier lines. HELP, CLEAR and HISTORY run in the browser and never reach the gateway. A full screen button fills the display, and Esc leaves it. Under each reply a Checks list shows the three decisions the gateway made. Disaster day keys five scripted lines to the live gateway. Airtime is bytes x 10 bits over the baud rate. Sound stays off until the visitor turns it on and confirms a dialog; it then plays one Bell 103 style FSK burst per reply (2025 and 2225 Hz).
+The demo at /demo is a radio room. A Start here strip offers four missions (get a forecast, make a mistake and fix it, send an emergency radiogram, ask a question) that tick only on a real gateway reply. A composer builds a line from a template and its fields. A panel called What the last reply meant reads the last reply in plain words, and a Checks list under it shows the three decisions the gateway made (template, budget and Part 97). Use or Tab accepts the corrected line from a ghost reply. Up and Down recall earlier lines. HELP, CLEAR and HISTORY run in the browser and never reach the gateway. Full screen is the primary button in the room header, and Esc leaves it. Disaster day keys five scripted lines to the live gateway. Airtime is bytes x 10 bits over the baud rate. Sound stays off until the visitor turns it on and confirms a dialog; it then plays one Bell 103 style FSK burst per reply (2025 and 2225 Hz). An info button holds the demo notes. The home page has a one-line card that opens the room.
 
 Pages: /how (templates, ghost lines, hooks replay, Part 97), /results, /kiro (the Kiro parts with the real hook JSON), /crew, /demo.
 
@@ -161,7 +165,7 @@ Needs Node 22.18 or newer. Node runs the gateway's TypeScript with type strippin
     npm test
     npm run proof
 
-Main settings: QSOLINK_TRANSPORT (unset, or kiss for the optional TNC transport), QSOLINK_KISS_HOST, QSOLINK_KISS_PORT, QSOLINK_CALLSIGN (default N0CALL), QSOLINK_AGENT (direct or kiro), QSOLINK_MODE (hf300, hf1200 or vara), APRS_FI_KEY, QSOLINK_SMTP_HOST, QSOLINK_MAILBOX, QSOLINK_TRAFFIC, KIRO_API_KEY (for kiro-cli without a login, such as CI). QSOLINK_ADAPTION_PER_IP_HOUR, QSOLINK_ADAPTION_GLOBAL_HOUR, QSOLINK_ADAPTION_DAILY and QSOLINK_SQUEEZE_MODEL control the model steps. The gateway allows 20 requests per minute per IP.
+Main settings: QSOLINK_TRANSPORT (unset, or kiss for the optional TNC transport), QSOLINK_KISS_HOST, QSOLINK_KISS_PORT, QSOLINK_CALLSIGN (default N0CALL), QSOLINK_AGENT (direct or kiro), QSOLINK_MODE (hf300, hf1200 or vara; sets the byte budget and the baud rate), QSOLINK_HOST (default 127.0.0.1), QSOLINK_DRILL (1 marks every reply EXERCISE), QSOLINK_EXPORT_TOKEN (bearer token for the Winlink export and the report), QSOLINK_KISS_TOKEN (lets a non-loopback client key the transmitter), QSOLINK_HOME (checkout path for the installed power), APRS_FI_KEY, QSOLINK_SMTP_HOST, QSOLINK_MAILBOX, QSOLINK_TRAFFIC, KIRO_API_KEY (for kiro-cli without a login, such as CI). QSOLINK_ADAPTION_PER_IP_HOUR, QSOLINK_ADAPTION_GLOBAL_HOUR, QSOLINK_ADAPTION_DAILY and QSOLINK_SQUEEZE_MODEL control the model steps. The gateway allows 20 requests per minute per IP.
 
 ## Credits
 

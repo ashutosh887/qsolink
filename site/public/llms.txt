@@ -2,12 +2,12 @@
 
 > QSOLink is a gateway between ham radio operators on HF (no internet, 300 baud) and internet data. The operator keys one line and gets one reply of at most 256 bytes, signed with the station callsign. It is for when the internet is down.
 
-The radio link is simulated, and nothing transmits on air. The public demo answers with the direct agent (no model) and live NOAA and Wikipedia data. The Kiro agent runs locally with QSOLINK_AGENT=kiro.
+The public demo answers with the direct agent (no model) and live NOAA and Wikipedia data. The Kiro agent runs locally with QSOLINK_AGENT=kiro.
 
 ## Pages
 
-- [Home](https://qsolink.vercel.app/): what QSOLink is, the Hurricane Helene outage numbers, a disaster-day walkthrough from outage to signed reply, who it is for, and a recorded hook log from the red-team run
-- [Demo](https://qsolink.vercel.app/demo): key a line in the browser and watch the reply come back at 300 baud over a simulated link
+- [Home](https://qsolink.vercel.app/): what QSOLink is, the Hurricane Helene outage numbers, a disaster-day walkthrough from outage to signed reply, who it is for, a recorded hook log from the red-team run, and a one-line card that opens the radio room
+- [Demo](https://qsolink.vercel.app/demo): the radio room. Build a line, key it over a 300-baud link, and read what the gateway did
 - [How it works](https://qsolink.vercel.app/how): the five templates, ghost lines, a replay of the hooks blocking a red-team reply, the squeeze step, the Part 97 rules and the after-action report
 - [Results](https://qsolink.vercel.app/results): 200 requests, 30 malformed on purpose, 5 runs, with each measure against the raw-answer baseline
 - [Kiro](https://qsolink.vercel.app/kiro): the spec, hooks, steering, MCP servers, skill and power, the fuzz tests that found six bugs, and the headless kiro-cli agent that answers each line
@@ -37,20 +37,27 @@ MSG and EMAIL lines accept two modifiers at the end: PRI:EMERGENCY, PRI:PRIORITY
 - [Recorded Kiro runs](https://github.com/ashutosh887/qsolink/blob/main/docs/live-runs.md)
 - [Kiro Crew app source](https://github.com/ashutosh887/qsolink/tree/main/crew)
 - [NOAA outage replay](https://github.com/ashutosh887/qsolink/blob/main/docs/outage-replay.md): 34 of 34 ZIPs answered from the cache with NOAA stubbed as unreachable
-- [KISS transport](https://github.com/ashutosh887/qsolink/blob/main/docs/kiss-transport.md): optional and off by default, not tested against a real TNC
+- [KISS transport](https://github.com/ashutosh887/qsolink/blob/main/docs/kiss-transport.md): optional and off by default, run so far against a fake TNC
 - [Compression dictionary](https://github.com/ashutosh887/qsolink/tree/main/dict): published so anyone can expand a reply (47 CFR 97.309(a)(4))
 
-## Demo console
+## Radio room (demo)
 
-- Example chips in groups: Weather, Position, Ask, Message, Email, Language, Mistakes to try
-- Status strip: band, mode, baud, byte budget, link state, callsign, airtime (bytes x 10 bits over the baud rate)
-- Checks under each reply: the template, budget and Part 97 decisions the gateway made, from the decisions array in the POST /api/key response
+- Start here: four missions (get a forecast, make a mistake and fix it, send an emergency radiogram, ask a question) that tick only on a real gateway reply
+- Composer: builds a line from a template and its fields
+- What the last reply meant: the last reply in plain words
+- Checks for the last reply: the template, budget and Part 97 decisions the gateway made, from the decisions array in the POST /api/key response
+- An info button holds the demo notes
 - After-action report: GET /api/report on the local gateway returns markdown with lines per template, ghost-line rate, Part 97 refusals, byte-budget fit and ICS-213 header fields of stored messages, ending with the station callsign (reads QSOLINK_TRAFFIC and QSOLINK_MAILBOX)
 - Disaster day: five scripted lines (WX, HFAsk, MSG, POS and a mistake) keyed to the live gateway
 - Sound, off by default: one Bell 103 style FSK burst (2025 and 2225 Hz) per reply, after a confirm dialog
-- Tab accepts the corrected line from a ghost reply; Up and Down recall earlier lines
+- Use or Tab accepts the corrected line from a ghost reply; Up and Down recall earlier lines
 - Local commands in the browser: HELP, CLEAR, HISTORY
-- Full screen mode; dark and light theme toggle
+- Full screen is the primary button in the room header; dark and light theme toggle
+
+## Drill mode and Winlink export
+
+- QSOLINK_DRILL=1 puts the word EXERCISE before the callsign in every reply and marks every stored message as exercise traffic (docs/drill-mode.md)
+- GET /api/export/winlink returns stored MSG traffic as Winlink B2F text. It needs QSOLINK_MAILBOX, answers a loopback client or a bearer token from QSOLINK_EXPORT_TOKEN, and is never served on Vercel. The format follows the B2F header spec and has not been imported into Winlink Express or Pat (docs/winlink-export.md)
 
 ## Optional model steps
 

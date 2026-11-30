@@ -27,4 +27,4 @@ Part 97 allows any technique whose technical characteristics are publicly docume
 - The phrase has at most 4 words, occurs at least 3 times in the corpus, and contains no existing token.
 - Adding the entry lowers the corpus byte count.
 
-Each kept entry is a plain phrase-to-token line in `dictionary.json`, committed like any other change. The 18 entries added on 2026-11-29 came from `deepseek-v4-flash` on the Adaption Labs API and cut the proof corpus from 39,840 to 34,784 bytes. See `docs/dict-growth.md` for the entries and the rejected proposals.
+Each kept entry is a plain phrase-to-token line in `dictionary.json`, committed like any other change. The 18 entries added on 2026-11-29 came from `deepseek-v4-flash` on the hosted model API and cut the proof corpus from 39,840 to 34,784 bytes. See `docs/dict-growth.md` for the entries and the rejected proposals.

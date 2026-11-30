@@ -10,14 +10,14 @@ Copy `.env.example` to `.env`. Nothing in it is committed.
 | `APRS_FI_KEY` | aprs.fi API key for `POS:`. |
 | `PORT` | Web server port. Default 8787. |
 | `QSOLINK_HOST` | Address the server binds to. Default `127.0.0.1`, because the report and the export hold other people's traffic. |
-| `QSOLINK_MODE` | Byte-budget mode: `hf300` (256 bytes, default), `hf1200` (1024) or `vara` (4096). |
-| `QSOLINK_DROP_RATE`, `QSOLINK_FADE_RATE` | Simulated link losses, 0 to 1. Defaults 0.05 and 0.08. |
+| `QSOLINK_MODE` | Mode: `hf300` (256 bytes, 300 baud, default), `hf1200` (1024 bytes) or `vara` (4096 bytes). It sets the byte budget and the baud rate of the link model. An unknown value is logged once and the default is used. |
+| `QSOLINK_DROP_RATE`, `QSOLINK_FADE_RATE` | Link-model losses, 0 to 1. Defaults 0.05 and 0.08. |
 | `QSOLINK_SMTP_HOST`, `QSOLINK_SMTP_PORT` | SMTP server for `EMAIL:`, such as MailHog on 127.0.0.1 port 1025 (the default port). Unset: EMAIL is acknowledged only. |
 | `QSOLINK_MAILBOX` | JSON-lines file for `MSG:`, such as `data/mailbox.jsonl`. Unset: MSG is acknowledged only. `GET /api/report` also reads it. |
 | `QSOLINK_TRAFFIC` | JSON-lines traffic log that `GET /api/report` reads. Default `data/traffic.jsonl`. |
 | `QSOLINK_WX_CACHE` | Optional JSON file that keeps the last good forecast per ZIP across restarts. The in-memory cache works without it. |
 | `QSOLINK_HOOK_LOG` | Optional file. Each hook decision is appended as one JSON line. |
-| `QSOLINK_TRANSPORT` | Unset: the simulated link. `kiss`: also send each signed reply to a TNC over KISS. Needs a licensed `QSOLINK_CALLSIGN`. See [kiss-transport.md](kiss-transport.md). |
+| `QSOLINK_TRANSPORT` | Unset: the link model only. `kiss`: also send each signed reply to a TNC over KISS. Needs a licensed `QSOLINK_CALLSIGN`. See [kiss-transport.md](kiss-transport.md). |
 | `QSOLINK_KISS_HOST`, `QSOLINK_KISS_PORT` | TNC address for the KISS transport. Defaults 127.0.0.1 and 8001. |
 | `QSOLINK_KISS_TOKEN` | Bearer token that lets a non-loopback client key the transmitter through the HTTP server. Unset: loopback clients only. |
 | `ADAPTION_API_KEY`, `QSOLINK_ADAPTION` | Model steps run only when the key is set and `QSOLINK_ADAPTION=1`. See [model-steps.md](model-steps.md). |
@@ -27,7 +27,8 @@ Copy `.env.example` to `.env`. Nothing in it is committed.
 | `QSOLINK_SQUEEZE_MODEL` | Squeeze model. Unset: `glm-5.3-flash`. `gemma`: hosted `gemma-4-31b-it`. Any other value is used as a model id. |
 | `QSOLINK_MODEL_DEADLINE_MS` | Longest one request may spend in model steps. Default 20000. At the deadline the running call is aborted and the model-free reply goes out. |
 | `QSOLINK_DRILL` | `1` or `true`: exercise mode. Replies and stored messages are marked `EXERCISE`. See [drill-mode.md](drill-mode.md). |
-| `QSOLINK_EXPORT_TOKEN` | Bearer token for the Winlink export. Unset: only a direct loopback client may export. Never served on Vercel. See [winlink-export.md](winlink-export.md). |
+| `QSOLINK_EXPORT_TOKEN` | Bearer token for the Winlink export and `GET /api/report`. Unset: only a direct loopback client may use them. Never served on Vercel. See [winlink-export.md](winlink-export.md). |
+| `QSOLINK_HOME` | Path to a checkout. The installed power's `mcp.json` uses it to start the servers in `mcp/`. See [kiro-power.md](kiro-power.md). |
 | `QSOLINK_BUDGET_BYTES` | Byte budget the Crew net log counts against. Default 256, the `hf300` value. |
 | `QSOLINK_URL` | Crew poller: gateway address. Default `http://localhost:8787`. |
 | `DATA_DIR`, `INBOX_DIR`, `OUTBOX_DIR` | Crew: data folder, inbox and outbox. Defaults `data`, `data/inbox` and `data/outbox` under the app. |
