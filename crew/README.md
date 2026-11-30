@@ -16,7 +16,7 @@
 
 ## What it does
 
-[QSOLink](../README.md) links amateur radio operators on HF (no internet, 300-baud packet) to internet data. An operator sends one line, such as `WX:97035`, and gets one reply that fits a 256-byte budget and ends with the station callsign. The [app page](https://qsolink.vercel.app/crew) shows the app in action.
+[QSOLink](https://github.com/ashutosh887/qsolink/blob/main/README.md) links amateur radio operators on HF (no internet, 300-baud packet) to internet data. An operator sends one line, such as `WX:97035`, and gets one reply that fits a 256-byte budget and ends with the station callsign. The [app page](https://qsolink.vercel.app/crew) shows the app in action.
 
 This app runs that gateway unattended inside [Kiro Crew](https://kiro.dev/docs/crew):
 
@@ -241,11 +241,11 @@ On 30 November 2026 I ran the app inside a live Crew 0.13.1 gateway (throwaway h
 - The `net-log` cron wrote `net-log.jsonl` and `net-log.txt` (4 messages, ghost-line rate 50%, 29.9% of the 256-byte budget). A second trigger with no new traffic was skipped.
 - The dashboard page loaded through the Crew proxy and showed the traffic table and the net-log tiles.
 
-Commands, times and outputs are in [docs/live-runs.md](../docs/live-runs.md). Still not run: the `keeper-check` agent turn that quotes `net-log.txt`, and a default Crew home with the manifest's default paths.
+Commands, times and outputs are in [docs/live-runs.md](https://github.com/ashutosh887/qsolink/blob/main/docs/live-runs.md). Still not run: the `keeper-check` agent turn that quotes `net-log.txt`, and a default Crew home with the manifest's default paths.
 
 ## Related
 
-- [QSOLink gateway](../README.md) is the gateway this app polls. Live page: [qsolink.vercel.app](https://qsolink.vercel.app). App page: [qsolink.vercel.app/crew](https://qsolink.vercel.app/crew).
+- [QSOLink gateway](https://github.com/ashutosh887/qsolink/blob/main/README.md) is the gateway this app polls. Live page: [qsolink.vercel.app](https://qsolink.vercel.app). App page: [qsolink.vercel.app/crew](https://qsolink.vercel.app/crew).
 - [Spec](../.kiro/specs/keep-gateway-answering/requirements.md) (five properties, KG-1 to KG-5) and [steering](../.kiro/steering/crew-product.md) for this app.
 
 ## Licence
