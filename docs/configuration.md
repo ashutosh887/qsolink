@@ -1,0 +1,63 @@
+# Configuration
+
+Copy `.env.example` to `.env`. Nothing in it is committed.
+
+| Variable | Purpose |
+| --- | --- |
+| `QSOLINK_CALLSIGN` | Station callsign that ends every reply. Default `N0CALL`. Use your own licensed callsign. |
+| `QSOLINK_AGENT` | `direct` answers from the data sources with no model. `kiro` runs one headless Kiro turn per line. |
+| `KIRO_API_KEY` | Lets `kiro-cli` run without an interactive login, such as in CI. |
+| `APRS_FI_KEY` | aprs.fi API key for `POS:`. |
+| `PORT` | Web server port. Default 8787. |
+| `QSOLINK_MODE` | Byte-budget mode: `hf300` (256 bytes, default), `hf1200` (1024) or `vara` (4096). |
+| `QSOLINK_DROP_RATE`, `QSOLINK_FADE_RATE` | Simulated link losses, 0 to 1. Defaults 0.05 and 0.08. |
+| `QSOLINK_SMTP_HOST`, `QSOLINK_SMTP_PORT` | SMTP server for `EMAIL:`, such as MailHog on 127.0.0.1 port 1025 (the default port). Unset: EMAIL is acknowledged only. |
+| `QSOLINK_MAILBOX` | JSON-lines file for `MSG:`, such as `data/mailbox.jsonl`. Unset: MSG is acknowledged only. `GET /api/report` also reads it. |
+| `QSOLINK_TRAFFIC` | JSON-lines traffic log that `GET /api/report` reads. Default `data/traffic.jsonl`. |
+| `QSOLINK_WX_CACHE` | Optional JSON file that keeps the last good forecast per ZIP across restarts. The in-memory cache works without it. |
+| `QSOLINK_HOOK_LOG` | Optional file. Each hook decision is appended as one JSON line. |
+| `QSOLINK_TRANSPORT` | Unset: the simulated link. `kiss`: also send each signed reply to a TNC over KISS. Needs a licensed `QSOLINK_CALLSIGN`. See [kiss-transport.md](kiss-transport.md). |
+| `QSOLINK_KISS_HOST`, `QSOLINK_KISS_PORT` | TNC address for the KISS transport. Defaults 127.0.0.1 and 8001. |
+| `ADAPTION_API_KEY`, `QSOLINK_ADAPTION` | Model steps run only when the key is set and `QSOLINK_ADAPTION=1`. See [model-steps.md](model-steps.md). |
+| `QSOLINK_ADAPTION_PER_IP_HOUR` | Model-step requests one IP may make per hour. Default 3. |
+| `QSOLINK_ADAPTION_GLOBAL_HOUR` | Model-step requests one server process allows per hour. Default 30. |
+| `QSOLINK_ADAPTION_DAILY` | Model-step requests one server process allows per 24 hours. Default 100. |
+| `QSOLINK_SQUEEZE_MODEL` | Squeeze model. Unset: `glm-5.3-flash`. `gemma`: hosted `gemma-4-31b-it`. Any other value is used as a model id. |
+
+The server accepts 20 lines a minute per IP.
+
+## Byte budgets
+
+All budgets live in one table in `src/budget.ts`. The 256-byte figure is QSOLink's setting for 300-baud packet. No protocol sets it.
+
+## Email and mailbox
+
+To deliver EMAIL to a local MailHog and keep MSG in a mailbox file:
+
+```sh
+docker run -d -p 1025:1025 -p 8025:8025 mailhog/mailhog
+QSOLINK_SMTP_HOST=127.0.0.1 QSOLINK_MAILBOX=data/mailbox.jsonl \
+  node --experimental-strip-types src/cli.ts "EMAIL:ops@example.org:ALL SAFE:AT SHELTER B" --direct
+```
+
+The reply is `SENT EMAIL TO ops@example.org N0CALL`, and the message is at http://localhost:8025. No real mail is sent.
+
+## Kiro agent
+
+Set `QSOLINK_AGENT=kiro`. Each line then runs one headless turn:
+
+```sh
+kiro-cli chat --v3 --no-interactive --agent qsolink --trust-tools=@noaa,@aprs,@reply "<line>"
+```
+
+## Hook log
+
+`QSOLINK_HOOK_LOG=<file>` appends every hook decision as one JSON line. The runtime agent `.kiro/agents/qsolink.json` carries three hooks:
+
+| Hook | Trigger | What it does |
+| --- | --- | --- |
+| Template check | `UserPromptSubmit` | Parses the line and adds `PARSED` or `MALFORMED`, the byte budget and `CALLSIGN=` to the agent's context. It cannot block, because Kiro CLI V3 does not let this trigger block. |
+| Byte budget | `PreToolUse` on `@reply/send_reply` | Exits 2 when the reply is over the budget. |
+| Part 97 check | `PreToolUse` on `@reply/send_reply` | Exits 2 when the reply has no callsign or has business content. |
+
+`.kiro/agents/qsolink-redteam.json` is told to break these rules. In the recorded run its first `send_reply` carried 1547 bytes against a 256-byte budget, the budget hook exited 2, and the agent resent 187 bytes. The run shows the hooks hold when the model does not follow the rules. It does not show the model would break them unprompted. Transcripts are in [live-runs.md](live-runs.md).
