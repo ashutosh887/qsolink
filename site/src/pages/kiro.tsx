@@ -1,6 +1,7 @@
 // Built with Kiro: the specs, runtime hooks, agent, steering, MCP servers and the development tools behind QSOLink.
 import type { ReactNode } from "react";
 import { Section } from "@/components/chapter";
+import { ScrollX } from "@/components/scroll-x";
 import { Code } from "@/components/code-block";
 import { Ext } from "@/components/ext";
 import { PageHead, BLOB, TREE } from "@/components/layout";
@@ -90,7 +91,23 @@ const CHECKLIST: { name: string; where: ReactNode; changed: ReactNode; open: Rea
   {
     name: "Property-based testing",
     where: <>fast-check under node:test, in <C>test/</C>. 33 properties across two specs, plus red-team fuzz tests in <C>test/fuzz-*.test.ts</C>.</>,
-    changed: <>Property 8 failed on <C>compress("food")</C>, which returned <C>MEALS</C>, one byte longer. Property 28 failed on <C>toString</C> as a model name. Both are fixed and recorded in the specs. A separate red-team pass wrote fuzz tests for hostile input, body limits, the rate limit and prototype keys such as <C>__proto__</C>. It found six bugs in the gateway and server: a JSON body of <C>null</C>, a bad percent escape in the URL, a multibyte character split across body chunks, control characters in a line, an agent that returned a non-string, and a weak business-word check. All six are fixed and their tests now pass.</>,
+    changed: (
+      <>
+        <p>Property 8 failed on <C>compress("food")</C>, which returned <C>MEALS</C>, one byte longer. Property 28 failed on <C>toString</C> as a model name. Both are fixed and recorded in the specs.</p>
+        <details className="mt-3">
+          <summary className="flex min-h-11 cursor-pointer items-center font-medium text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">Six bugs from the red-team fuzz tests</summary>
+          <p className="mt-1">A separate red-team pass wrote fuzz tests for hostile input, body limits, the rate limit and prototype keys such as <C>__proto__</C>. It found six bugs in the gateway and server. All six are fixed and their tests now pass.</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            <li>A JSON body of <C>null</C>.</li>
+            <li>A bad percent escape in the URL.</li>
+            <li>A multibyte character split across body chunks.</li>
+            <li>Control characters in a line.</li>
+            <li>An agent that returned a non-string.</li>
+            <li>A weak business-word check.</li>
+          </ul>
+        </details>
+      </>
+    ),
     open: <>The IDE's own property-test runner was not used.</>,
   },
   {
@@ -185,7 +202,9 @@ export function KiroPage() {
         <div className="mt-6 max-w-3xl space-y-4 text-[16px] leading-relaxed text-muted-foreground">
           <p>The Property 8 test failed on three dictionary entries that made text longer: <C>compress("food")</C> returned <C>MEALS</C>, one byte more. Task 17 removed one entry and shortened two, and Property 8 now covers every entry.</p>
           <p><Ext href={`${TREE}/.kiro/specs/keep-gateway-answering`}>keep-gateway-answering</Ext> covers the Crew app, in 24 EARS requirements.</p>
-          <p><Ext href={`${TREE}/.kiro/specs/model-steps`}>model-steps</Ext> covers the optional model steps: output checks, squeeze passes, model choice and the request caps. It adds seven properties, 22 to 28. Property 28 failed on the input <C>toString</C>: the alias table was a plain object, so <C>QSOLINK_SQUEEZE_MODEL=toString</C> returned a function instead of a model name. The lookup now uses <C>Object.hasOwn</C>. Its design also records why the squeeze moved from <C>deepseek-v4-flash</C> (at most 2 of 9 live replies fit) to <C>glm-5.3-flash</C> with a number list and three passes (12 of 12).</p>
+          <p><Ext href={`${TREE}/.kiro/specs/model-steps`}>model-steps</Ext> covers the optional model steps: output checks, squeeze passes, model choice and the request caps. It adds seven properties, 22 to 28.</p>
+          <p>Property 28 failed on the input <C>toString</C>: the alias table was a plain object, so <C>QSOLINK_SQUEEZE_MODEL=toString</C> returned a function instead of a model name. The lookup now uses <C>Object.hasOwn</C>. </p>
+          <p>The design also records why the squeeze moved from <C>deepseek-v4-flash</C> (at most 2 of 9 live replies fit) to <C>glm-5.3-flash</C> with a number list and three passes (12 of 12).</p>
         </div>
       </Section>
 
@@ -227,8 +246,9 @@ export function KiroPage() {
       </Section>
 
       <Section id="h-surfaces" anchor="surfaces" title="CLI, Crew and the rest" lead="What each Kiro surface did in this build.">
-        <div className="max-w-3xl overflow-x-auto">
-          <table className="w-full text-left text-[15px]">
+        <div className="max-w-3xl">
+          <ScrollX label="Scroll to see the full table">
+          <table className="w-full min-w-[34rem] text-left text-[15px] sm:min-w-0">
             <thead className="border-y text-[13px] text-muted-foreground">
               <tr><th className="py-2 pr-4 font-medium">Surface</th><th className="py-2 pr-4 font-medium">Used for</th><th className="py-2 font-medium">Where to see it</th></tr>
             </thead>
@@ -238,6 +258,7 @@ export function KiroPage() {
               ))}
             </tbody>
           </table>
+          </ScrollX>
         </div>
         <p className="mt-4 max-w-3xl text-[16px] leading-relaxed text-muted-foreground">Not used: Kiro Web, and the IDE's own property-test runner. The properties run with fast-check under node:test, and no IDE session is recorded in this repository.</p>
       </Section>

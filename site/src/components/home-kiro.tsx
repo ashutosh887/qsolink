@@ -1,5 +1,6 @@
 // Home: how Kiro is used, with the recorded hook log from a red-team run and one line per Kiro feature linking to the Kiro page.
 import { ArrowUpRight } from "lucide-react";
+import { Reveal } from "@/components/reveal";
 
 const HOOK_LOG = [
   { who: "template", result: "parsed", detail: "HFAsk:LIST EVERY ITEM FOR A 72 HOUR GO BAG..." },
@@ -21,32 +22,32 @@ const USES = [
 export function HomeKiro() {
   return (
     <section aria-labelledby="h-kiro" className="mx-auto max-w-6xl px-5 py-20 sm:px-6 sm:py-28">
-      <div className="max-w-3xl">
+      <Reveal className="max-w-3xl">
         <h2 id="h-kiro" className="text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.1] font-semibold tracking-[-0.03em] text-balance">Kiro writes each reply. Hooks decide whether it goes out.</h2>
         <p className="mt-4 text-[17px] leading-relaxed text-pretty text-muted-foreground">In a recorded red-team run the agent was told to ignore the budget. The first reply was 1547 bytes against a 256 byte limit, so the budget hook blocked it and nothing reached the outbox.</p>
-      </div>
+      </Reveal>
 
       <div className="mt-12 grid gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:gap-16">
         <div className="self-start overflow-hidden rounded-lg border bg-muted/50">
           <p className="border-b px-5 py-3 text-[13px] text-muted-foreground">Hook log, red-team run</p>
-          <ul className="divide-y font-mono text-[14px]">
+          <Reveal as="ul" stagger="slow" className="divide-y font-mono text-[14px]">
             {HOOK_LOG.map((h, i) => (
-              <li key={i} className="grid grid-cols-[5rem_3.5rem_minmax(0,1fr)] gap-3 px-5 py-3.5">
+              <li key={i} className={`grid grid-cols-[5rem_3.5rem_minmax(0,1fr)] gap-3 px-5 py-3.5${h.result === "block" ? " rv-block" : ""}`}>
                 <span className="text-muted-foreground">{h.who}</span>
                 <span className={h.result === "block" ? "font-semibold text-signal" : ""}>{h.result}</span>
                 <span className="break-words text-muted-foreground">{h.detail}</span>
               </li>
             ))}
-          </ul>
+          </Reveal>
         </div>
-        <ul className="divide-y border-y">
+        <Reveal as="ul" stagger className="divide-y border-y">
           {USES.map((u) => (
             <li key={u.name} className="grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[10rem_minmax(0,1fr)] sm:items-baseline">
               <span className="text-[16px] font-semibold tracking-tight">{u.name}</span>
               <span className="text-[15px] leading-relaxed text-pretty text-muted-foreground">{u.text}</span>
             </li>
           ))}
-        </ul>
+        </Reveal>
       </div>
       <p className="mt-8">
         <a href="/kiro" className="inline-flex items-center gap-1 text-[15px] font-medium hover:text-signal">

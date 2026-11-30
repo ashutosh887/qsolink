@@ -1,4 +1,5 @@
 // How it works: the line, the ghost line, the hooks red-team replay, the squeeze and Part 97.
+import type { ReactNode } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Ext } from "@/components/ext";
 import { Chapter, Head } from "@/components/chapter";
@@ -20,6 +21,8 @@ const TEMPLATES = [
   { t: "MSG:<CALLSIGN>:<TEXT>", d: "Message to a station" },
   { t: "EMAIL:<TO>:<SUBJECT>:<BODY>", d: "Short email" },
 ];
+
+const C = ({ children }: { children: ReactNode }) => <code className="font-mono text-[0.9em] text-foreground">{children}</code>;
 
 function Steps() {
   return (
@@ -156,7 +159,7 @@ function Dictionary() {
       <div className="mt-8 grid gap-8 sm:mt-10 lg:grid-cols-2 lg:gap-12">
         <div className="max-w-xl text-[16px] leading-relaxed text-muted-foreground">
           <p>
-            Every token is a plain swap for an English phrase, for example <code className="font-mono text-[0.9em] text-foreground">WND</code> for wind. Nothing is keyed or encrypted. The full table is <Ext href={`${BLOB}/dict/dictionary.json`}>dict/dictionary.json</Ext> in the repository, and anyone can expand a reply with that file and <Ext href={`${BLOB}/src/compress.ts`}>src/compress.ts</Ext>.
+            Every token is a plain swap for an English phrase, for example <C>WND</C> for wind. Nothing is keyed or encrypted. The full table is <Ext href={`${BLOB}/dict/dictionary.json`}>dict/dictionary.json</Ext> in the repository, and anyone can expand a reply with that file and <Ext href={`${BLOB}/src/compress.ts`}>src/compress.ts</Ext>.
           </p>
           <p className="mt-4">
             A change to the dictionary needs a commit, so the published file always matches what goes on air. A model may propose entries, but a filter in <Ext href={`${BLOB}/src/dict-grow.ts`}>src/dict-grow.ts</Ext> decides: at most 4 words, seen at least 3 times, shorter than the phrase, and a net byte saving.
@@ -204,12 +207,21 @@ function Part97() {
           </div>
         ))}
       </dl>
-      <p className="mt-8 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">
-        <b className="font-semibold text-foreground">Not in use:</b> a LoRA for the squeeze step on Gemma 4 31B finished training (2 of 2 iterations) and the adapter was downloaded. It is not served and not measured, so the gateway uses no adapter and nothing here claims it does better than the prompted model. <Ext href={`${BLOB}/docs/gemma-adapter.md`}>Status and dataset</Ext>
-      </p>
-      <p className="mt-4 max-w-3xl text-[15px] leading-relaxed text-muted-foreground">
-        <b className="font-semibold text-foreground">Simulated:</b> the radio link. The public demo uses the direct agent, with no model, and live NOAA and Wikipedia data. It acknowledges MSG and EMAIL only. Run locally, EMAIL goes through SMTP to MailHog and MSG is stored. The Kiro agent runs locally with <code className="font-mono text-[0.9em] text-foreground">QSOLINK_AGENT=kiro</code>.
-      </p>
+      <h3 className="mt-12 text-[17px] font-semibold tracking-tight">What is not real here</h3>
+      <dl className="mt-4 divide-y border-y">
+        <div className="grid gap-1 py-4 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-8 sm:py-5">
+          <dt className="text-[16px] font-medium">No adapter in use</dt>
+          <dd className="text-[16px] leading-relaxed text-muted-foreground">
+            A LoRA for the squeeze step on Gemma 4 31B finished training (2 of 2 iterations) and the adapter was downloaded. It is not served and not measured, so the gateway uses no adapter and nothing here claims it does better than the prompted model. <Ext href={`${BLOB}/docs/gemma-adapter.md`}>Status and dataset</Ext>
+          </dd>
+        </div>
+        <div className="grid gap-1 py-4 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-8 sm:py-5">
+          <dt className="text-[16px] font-medium">Simulated radio link</dt>
+          <dd className="text-[16px] leading-relaxed text-muted-foreground">
+            The public demo uses the direct agent, with no model, and live NOAA and Wikipedia data. It acknowledges MSG and EMAIL only. Run locally, EMAIL goes through SMTP to MailHog and MSG is stored. The Kiro agent runs locally with <C>QSOLINK_AGENT=kiro</C>.
+          </dd>
+        </div>
+      </dl>
     </Chapter>
   );
 }
@@ -218,8 +230,14 @@ function Report() {
   return (
     <Chapter id="h-report">
       <Head id="h-report" title="After the net, one report an emergency manager can read.">
-        A local gateway serves <code className="font-mono text-[0.9em] text-foreground">GET /api/report</code>, a markdown after-action report built from the traffic log and the MSG mailbox. It counts lines per template, the ghost-line rate, Part 97 refusals and how many replies fit the byte budget, and lists the ICS-213 header fields of stored messages. Every line stays short enough for a narrow terminal, and the last line is the station callsign. <code className="font-mono text-[0.9em] text-foreground">QSOLINK_TRAFFIC</code> and <code className="font-mono text-[0.9em] text-foreground">QSOLINK_MAILBOX</code> choose the files. The endpoint is part of the local server, not of the public demo.
+        A local gateway serves <C>GET /api/report</C>, a markdown after-action report built from the traffic log and the MSG mailbox.
       </Head>
+      <ul className="mt-8 max-w-3xl divide-y border-y text-[16px] leading-relaxed text-muted-foreground">
+        <li className="py-3.5">It counts lines per template, the ghost-line rate, Part 97 refusals and how many replies fit the byte budget.</li>
+        <li className="py-3.5">It lists the ICS-213 header fields of stored messages.</li>
+        <li className="py-3.5">Every line stays short enough for a narrow terminal, and the last line is the station callsign.</li>
+        <li className="py-3.5"><C>QSOLINK_TRAFFIC</C> and <C>QSOLINK_MAILBOX</C> choose the files. The endpoint is part of the local server, not of the public demo.</li>
+      </ul>
     </Chapter>
   );
 }

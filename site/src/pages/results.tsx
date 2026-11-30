@@ -116,7 +116,7 @@ export function ResultsPage() {
         </p>
       </Section>
 
-      <Section id="h-model" title="Model steps" lead="Four optional steps call a hosted model. On this site they are capped per visitor and per hour. In this run a stub model stood in for the hosted one and wrote a bad rewrite about one time in five, so the counts show what the gateway's checks keep out.">
+      <Section id="h-model" title="Model steps" lead="Four optional steps call a hosted model. On this site they are capped per visitor and per hour.">
         <dl className="max-w-3xl divide-y border-y">
           {MODEL_STEPS.map(([k, v]) => (
             <div key={k} className="grid gap-1 py-4 sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-8">
@@ -126,6 +126,9 @@ export function ResultsPage() {
           ))}
         </dl>
         <p className="mt-6 max-w-3xl text-[16px] leading-relaxed text-muted-foreground">
+          In this run a stub model stood in for the hosted one and wrote a bad rewrite about one time in five, so the counts show what the gateway's checks keep out.
+        </p>
+        <p className="mt-4 max-w-3xl text-[16px] leading-relaxed text-muted-foreground">
           A separate script, <code className="font-mono text-[0.9em] text-foreground">npm run grow:dict</code>, asks the model for new entries in the published compression dictionary and keeps only the ones that pass the filter in <code className="font-mono text-[0.9em] text-foreground">src/dict-grow.ts</code>. Its live run is in <Ext href={`${BLOB}/docs/dict-growth.md`}>docs/dict-growth.md</Ext>.
         </p>
       </Section>

@@ -1,9 +1,12 @@
 // The squeeze band: one recorded live run of a cut reply against the squeezed rewrite, with its byte counts.
 import { Ext } from "@/components/ext";
+import { BLOB } from "@/components/layout";
 
 // Texts and byte counts are copied from docs/adaption-runs.md (recorded 29 Nov 2026, deepseek-v4-flash, 4.5 s).
 const CUT_HEAD = "Typhoon warning for Leyte. Storm surge of 3 m expected by 06:00 along the east coast. Evacuate to the Palo school shelter now, use Route 1 inland, and bring water for 3 days. Do not use the coast road, the Tanauan bridge is closed. Roads to";
 const SQUEEZED = "Typhoon Leyte. Surge 3m 06:00 east coast. Evacuate Palo school shelter via Route 1, bring 3d water. Tanauan bridge closed. Roads Tacloban may flood. Shelters Palo/Tanauan/Dulag open. Boats stop till warning ends. Radio on, hourly updates. N0CALL";
+
+const C = ({ children }: { children: React.ReactNode }) => <code className="font-mono text-[0.9em] text-foreground">{children}</code>;
 
 function Pane({ title, bytes, good, children }: { title: string; bytes: number; good?: boolean; children: React.ReactNode }) {
   return (
@@ -27,16 +30,17 @@ export function Squeeze() {
           {SQUEEZED}
         </Pane>
       </div>
-      <div className="mt-6 grid max-w-3xl gap-3 text-[15px] leading-relaxed text-muted-foreground">
-        <p>
-          The source answer is 409 bytes and the budget is 256. A code check keeps the rewrite only if it fits and every number in the source survives. Otherwise the cut reply goes out. The check cannot tell that &ldquo;3 days&rdquo; became &ldquo;3d&rdquo;. It compares digit runs only.
-        </p>
-        <p>
-          The first model, deepseek-v4-flash, fit at most 2 of 9 tries. The gateway now uses glm-5.3-flash in up to three passes, and 12 of 12 live tries fit. Ending a line with <code className="font-mono text-[0.9em] text-foreground">LANG:</code> and a language code asks for another language: <code className="font-mono text-[0.9em] text-foreground">WX:97035 LANG:TL</code> returned Tagalog in 119 bytes with every number and the callsign kept.
-        </p>
-        <p>
-          The example above is the first run, on 29 Nov 2026 with deepseek-v4-flash. The glm-5.3-flash runs are in the log. Model steps run only where a key is set and <code className="font-mono text-[0.9em] text-foreground">QSOLINK_ADAPTION=1</code>. On this site they are capped per visitor, hour and day. <Ext href="https://github.com/ashutosh887/qsolink/blob/main/docs/adaption-runs.md">Run log</Ext>
-        </p>
+      <div className="mt-8 grid max-w-3xl gap-8 text-[15px] leading-relaxed text-muted-foreground md:grid-cols-2 md:gap-10">
+        <div className="space-y-3">
+          <p>The source answer is 409 bytes and the budget is 256. A code check keeps the rewrite only if it fits and every number in the source survives. Otherwise the cut reply goes out.</p>
+          <p>The check compares digit runs only, so it cannot tell that &ldquo;3 days&rdquo; became &ldquo;3d&rdquo;.</p>
+          <p>This example is the first run, on 29 Nov 2026 with deepseek-v4-flash.</p>
+        </div>
+        <div className="space-y-3">
+          <p>deepseek-v4-flash fit at most 2 of 9 tries. The gateway now uses glm-5.3-flash in up to three passes, and 12 of 12 live tries fit.</p>
+          <p>End a line with <C>LANG:</C> and a language code to ask for another language. <C>WX:97035 LANG:TL</C> returned Tagalog in 119 bytes with every number and the callsign kept.</p>
+          <p>Model steps run only where the model-step variables are set in <C>.env</C>, and on this site they are capped per visitor, hour and day. <Ext href={`${BLOB}/docs/adaption-runs.md`}>Model-step run log</Ext></p>
+        </div>
       </div>
     </>
   );

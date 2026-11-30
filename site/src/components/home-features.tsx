@@ -1,6 +1,7 @@
 // Home: what the gateway does, one line per feature, grouped, each linking to the page or file that shows it.
 import { ArrowUpRight } from "lucide-react";
 import { BLOB } from "@/components/layout";
+import { Reveal } from "@/components/reveal";
 
 interface Feature { name: string; text: string; href: string; where: string }
 
@@ -41,19 +42,19 @@ const GROUPS: readonly { label: string; items: readonly Feature[] }[] = [
 export function HomeFeatures() {
   return (
     <section aria-labelledby="h-features" className="mx-auto max-w-6xl px-5 py-20 sm:px-6 sm:py-28">
-      <div className="max-w-2xl">
+      <Reveal className="max-w-2xl">
         <h2 id="h-features" className="text-[clamp(1.75rem,3.6vw,2.75rem)] leading-[1.1] font-semibold tracking-[-0.03em] text-balance">What the gateway does</h2>
         <p className="mt-4 text-[17px] leading-relaxed text-pretty text-muted-foreground">Each line links to the page or source file that shows it working.</p>
-      </div>
+      </Reveal>
 
-      <div className="mt-12 space-y-12">
+      <div className="mt-10 space-y-8">
         {GROUPS.map((g) => (
           <div key={g.label} className="grid gap-4 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10">
-            <h3 className="font-mono text-[12px] font-semibold tracking-[0.08em] text-foreground/70 uppercase lg:pt-5">{g.label}</h3>
-            <ul className="divide-y border-y">
+            <h3 className="text-[14px] font-semibold text-foreground/80 lg:pt-5">{g.label}</h3>
+            <Reveal as="ul" stagger className="divide-y border-y">
               {g.items.map((f) => (
                 <li key={f.name}>
-                  <a href={f.href} rel={f.href.startsWith("http") ? "noopener" : undefined} className="group grid gap-x-6 gap-y-1 py-5 sm:grid-cols-[13rem_minmax(0,1fr)_auto] sm:items-baseline">
+                  <a href={f.href} rel={f.href.startsWith("http") ? "noopener" : undefined} className="group grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[13rem_minmax(0,1fr)_auto] sm:items-baseline">
                     <span className="text-[17px] font-semibold tracking-tight group-hover:text-signal">{f.name}</span>
                     <span className="text-[15px] leading-relaxed text-pretty text-muted-foreground">{f.text}</span>
                     <span className="inline-flex items-center gap-1 text-[13px] whitespace-nowrap text-foreground/70 group-hover:text-foreground">
@@ -63,7 +64,7 @@ export function HomeFeatures() {
                   </a>
                 </li>
               ))}
-            </ul>
+            </Reveal>
           </div>
         ))}
       </div>

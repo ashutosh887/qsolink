@@ -1,0 +1,46 @@
+/* Scroll motion for the home sections. Nothing here hides content until reveal.tsx arms an element after hydration, so the prerendered page reads without script. */
+
+.rv-block { position: relative; }
+.rv-block::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 2px; background: var(--color-signal); transform-origin: top; }
+.rv-block::after { content: ""; position: absolute; inset: 0; background: var(--color-signal); opacity: 0.08; pointer-events: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal] { --rv-ease: cubic-bezier(0.2, 0.7, 0.2, 1); }
+  [data-stagger] { --step: 70ms; }
+  [data-stagger="slow"] { --step: 340ms; }
+
+  [data-reveal]:not([data-stagger]),
+  [data-reveal][data-stagger] > * {
+    transition: opacity 0.65s var(--rv-ease), transform 0.65s var(--rv-ease);
+    transition-delay: calc(var(--i, 0) * var(--step, 0ms));
+  }
+  [data-reveal="hidden"]:not([data-stagger]),
+  [data-reveal="hidden"][data-stagger] > * {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+
+  [data-stagger] > :nth-child(2) { --i: 1; }
+  [data-stagger] > :nth-child(3) { --i: 2; }
+  [data-stagger] > :nth-child(4) { --i: 3; }
+  [data-stagger] > :nth-child(5) { --i: 4; }
+  [data-stagger] > :nth-child(6) { --i: 5; }
+  [data-stagger] > :nth-child(7) { --i: 6; }
+  [data-stagger] > :nth-child(8) { --i: 7; }
+  [data-stagger] > :nth-child(n + 9) { --i: 8; }
+
+  /* Byte bar fills after the last log row has landed. */
+  .rv-bar { transform-origin: left; }
+  [data-reveal] .rv-bar { transform: scaleX(1); transition: transform 0.9s var(--rv-ease) 1.7s; }
+  [data-reveal="hidden"] .rv-bar { transform: scaleX(0); }
+
+  /* The blocked hook row draws its marker and tint once the log has landed. */
+  [data-reveal] .rv-block::before { transform: scaleY(1); transition: transform 0.5s var(--rv-ease) 0.9s; }
+  [data-reveal="hidden"] .rv-block::before { transform: scaleY(0); }
+  [data-reveal] .rv-block::after { transition: opacity 0.8s ease 0.9s; }
+  [data-reveal="hidden"] .rv-block::after { opacity: 0; }
+}
+
+@media print {
+  [data-reveal] > *, [data-reveal] { opacity: 1 !important; transform: none !important; }
+}
