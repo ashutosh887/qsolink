@@ -115,7 +115,7 @@ export function Composer({ locked, onKey, posNote }: { locked: boolean; onKey: (
             </select>
           </div>
           <label className={cn("flex min-h-11 items-center gap-2.5 self-end font-sans text-[13px]", rg ? "text-term-ink" : "text-term-dim")}>
-            <input type="checkbox" checked={rg && extras.ics} disabled={!rg} aria-disabled={locked} onChange={(e) => { if (!locked) setExtras((x) => ({ ...x, ics: e.target.checked })); }} className="size-4 accent-[var(--term-ghost)]" />
+            <input type="checkbox" checked={rg && extras.ics} disabled={!rg} aria-disabled={locked} onChange={(e) => { if (!locked) setExtras((x) => ({ ...x, ics: e.target.checked })); }} className="size-5 accent-[var(--term-ghost)]" />
             ICS-213 layout (FMT)
           </label>
         </div>

@@ -105,8 +105,10 @@ A reply in Tagalog:
 
 ```text
 > WX:97035 LANG:TL
-< (the forecast, translated, within the byte budget, ending N0CALL)
+< WX 97035 GABI MAULAN 44F HANGIN 5MPH HILAGANG-SILANGAN. BUKAS MAINIT NA ARAW 49F HANGIN 3MPH. WALANG MGA BABALA. N0CALL
 ```
+
+That reply is recorded in [docs/adaption-runs.md](docs/adaption-runs.md): 119 bytes, produced by `nemotron-SEA-LION-v4.8-120b-a12b` from an English reply of 89 bytes, with every number kept. See [Recorded LANG:TL run](#recorded-langtl-run) for what runs with no key.
 
 A refusal. Business traffic gets no `KEY:`, because no corrected line would be legal:
 
@@ -310,6 +312,26 @@ A trailing ` LANG:<code>` asks for the finished reply in another language. The c
 | `ES` | Spanish |
 
 `LANG:` is a suffix, not a template. The rest of the line parses as usual. A bad code gets `ERR:BAD LANG TL ID MS VI TH ES` with the line to key. A code in the wrong case gets `ERR:CASE` with the fixed line. Translation is a [model step](#model-steps): it runs only with a key set, passes a code check first, and falls back to English when the check fails. Receipts such as `QUEUED MSG` are never translated. The `translated` field of the JSON response says whether the reply was translated.
+
+### Recorded LANG:TL run
+
+Two recordings, kept apart because they ran differently.
+
+With the model step, recorded in [docs/adaption-runs.md](docs/adaption-runs.md) (a fixed agent supplied the English reply so NOAA was not a variable). Input `WX:97035 LANG:TL`; the reply was 119 bytes:
+
+```text
+WX 97035 GABI MAULAN 44F HANGIN 5MPH HILAGANG-SILANGAN. BUKAS MAINIT NA ARAW 49F HANGIN 3MPH. WALANG MGA BABALA. N0CALL
+```
+
+With no key, run on a local machine with the direct agent (`--direct`, no `kiro-cli`) and `ADAPTION_API_KEY` and `QSOLINK_ADAPTION` unset. The forecast came live from api.weather.gov, and the 300-baud link model carried the line and the reply. No model step ran, so the translation step was skipped and the reply stayed English:
+
+```text
+$ node src/cli.ts "WX:97035 LANG:TL" --direct
+Tonight: Light Rain, 45F, wind 3 to 15 mph ENE Monday: Light Rain, 54F, wind 8 to 21 mph S ALERTS: Wind Advisory N0CALL
+up 533 ms, down 3967 ms, 119 bytes
+```
+
+The 119 bytes are the English reply, not a translation. The `LANG:` suffix without a key never fails the line. It returns the English reply, still signed and within budget. The two 119-byte figures are a coincidence of the two replies.
 
 ## Ghost lines
 
@@ -765,7 +787,7 @@ Copy [`.env.example`](.env.example) to `.env`. Nothing in it is committed.
 | `QSOLINK_MODE` | `hf300` (256 bytes, 300 baud, default), `hf1200` (1024 bytes) or `vara` (4096 bytes). Sets the byte budget and the link model's baud rate. |
 | `QSOLINK_DROP_RATE`, `QSOLINK_FADE_RATE` | Link-model losses, 0 to 1. Defaults 0.05 and 0.08. |
 | `QSOLINK_SMTP_HOST`, `QSOLINK_SMTP_PORT` | SMTP server for `EMAIL:`, such as MailHog. Port defaults to 1025. Unset host: EMAIL is acknowledged only. |
-| `QSOLINK_MAILBOX` | JSON-lines file for `MSG:`, such as `data/mailbox.jsonl`. Unset: MSG is acknowledged only. The report and the Winlink export read it. |
+| `QSOLINK_MAILBOX` | JSON-lines file for `MSG:`, such as `data/mailbox.jsonl`. Each message gets an id (`M1`, `M2`, ...) that is never reused, even after a line is removed: the highest number issued is kept in a sidecar file next to it, `<mailbox>.seq` (for example `data/mailbox.jsonl.seq`), which is git-ignored with `*.seq`. Back it up with the mailbox. Unset: MSG is acknowledged only. The report and the Winlink export read it. |
 | `QSOLINK_TRAFFIC` | JSON-lines traffic log that `GET /api/report` reads. Default `data/traffic.jsonl`. |
 | `QSOLINK_WX_CACHE` | Optional JSON file that keeps the last good forecast per ZIP across restarts. |
 | `QSOLINK_HOOK_LOG` | Optional file. Each hook decision is appended as one JSON line. |

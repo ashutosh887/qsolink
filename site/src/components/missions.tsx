@@ -11,7 +11,7 @@ export function MissionStrip({ progress, onLoad, scripting, disabled, onScript }
   const active = activeMission(progress);
   return (
     <div className="flex flex-col gap-x-4 gap-y-2 border-b border-term-line px-4 py-2.5 sm:px-5 lg:flex-row lg:flex-wrap lg:items-center">
-      <div className="flex items-center justify-between gap-3 lg:justify-start">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:justify-start">
         <p className="m-0 font-sans text-[13px] font-semibold whitespace-nowrap text-term-ink">Start here: <span className="tabular-nums">{count} of {MISSIONS.length}</span> done</p>
         <button
           type="button"

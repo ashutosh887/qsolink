@@ -467,7 +467,7 @@ export function RadioRoom() {
       style={full && height ? { height } : undefined}
       className={cn(
         "flex flex-col bg-term text-term-ink",
-        full ? "fixed inset-0 z-40 h-[100dvh]" : "overflow-hidden rounded-xl border border-term-line",
+        full ? "fixed inset-0 z-40 h-[100dvh] max-lg:overflow-y-auto max-lg:[&>*]:shrink-0" : "overflow-hidden rounded-xl border border-term-line",
       )}
     >
       <a href="#line-builder" className={cn("sr-only rounded-md bg-term-ghost px-3 py-2 font-sans text-[14px] font-semibold text-term focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50", FOCUS)}>Skip to the line builder</a>
@@ -511,8 +511,8 @@ export function RadioRoom() {
 
       <MissionStrip progress={progress} onLoad={loadGuided} scripting={scripting} disabled={busy} onScript={() => void playScript()} />
 
-      <div className={cn("grid min-h-0 flex-1", full ? "max-lg:overflow-y-auto lg:grid-cols-[19rem_minmax(0,1fr)_16rem] xl:grid-cols-[22rem_minmax(0,1fr)_18rem]" : "lg:grid-cols-[22rem_minmax(0,1fr)]")}>
-        <section id="line-builder" tabIndex={-1} aria-label="Line builder" className={cn("min-h-0 border-b border-term-line px-4 py-4 outline-none sm:px-5 lg:border-r lg:border-b-0", full ? "overflow-y-auto" : "lg:row-span-2")}>
+      <div className={cn("grid min-h-0 flex-1", full ? "max-lg:flex-none lg:grid-cols-[19rem_minmax(0,1fr)_16rem] xl:grid-cols-[22rem_minmax(0,1fr)_18rem]" : "lg:grid-cols-[22rem_minmax(0,1fr)]")}>
+        <section id="line-builder" tabIndex={-1} aria-label="Line builder" className={cn("min-h-0 border-b border-term-line px-4 py-4 outline-none sm:px-5 lg:border-r lg:border-b-0", full ? "lg:overflow-y-auto" : "lg:row-span-2")}>
           <Composer locked={locked} onKey={(l) => void key(l)} posNote={posNote(posReply)} />
           {full && chips}
         </section>
