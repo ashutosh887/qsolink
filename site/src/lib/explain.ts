@@ -25,6 +25,7 @@ const ERRORS: ReadonlyArray<readonly [string, string, string]> = [
   ["CONTROL CHARS", "The line had hidden control characters.", "They can corrupt a message on the link, so the gateway dropped them and named a clean line."],
   ["DUPLICATE", "A modifier appeared twice.", "Each of PRI and FMT goes on a line once. The line after KEY: keeps the first."],
   ["BAD FMT", "That is not a message layout.", "FMT takes ICS213."],
+  ["TOO LONG", "That line is too long.", "Shorten the line and key it again."],
   ["TX CUT", "The reply was cut off on the link.", "A fade broke the reply mid-send. Key the same line again."],
   ["LINK DROPPED", "The reply was lost on the link.", "The band dropped it. Key the same line again."],
 ];
@@ -34,6 +35,14 @@ const bytesNote = (ex: Exchange): string => {
   const n = d?.bytes ?? ex.bytes;
   const cap = d?.budget ?? ex.budget;
   return n > 0 ? ` The reply used ${n} of ${cap} bytes and ends with ${ex.callsign ?? "the station callsign"}.` : "";
+};
+
+// What happened to a LANG: request: translated by a model step, or left in English.
+const langNote = (ex: Exchange): string => {
+  if (!/\sLANG:\w+/.test(ex.line)) return "";
+  if (ex.adaption === "used") return " A model step translated it into the language you asked for.";
+  if (ex.adaption === "capped") return " The reply stayed in English because the model-step limit for this hour is used up.";
+  return " The reply stayed in English because no model step ran.";
 };
 
 export function explain(ex: Exchange): Meaning {
@@ -51,15 +60,15 @@ export function explain(ex: Exchange): Meaning {
       return { tone: "ghost", title: "The gateway had no source for that.", body: "HFAsk answers from six built-in emergency topics and then Wikipedia, and neither had a match. Try a topic like FLASH FLOOD." };
     }
     const hit = ERRORS.find(([code]) => body.startsWith(code));
-    const key = ex.reply.includes(" KEY:") ? " The ghost line below names the exact line to key next." : "";
+    const key = ex.reply.includes(" KEY:") && !body.startsWith("TOO LONG") ? " The ghost line below names the exact line to key next." : "";
     if (hit) return { tone: "ghost", title: hit[1], body: hit[2] + (hit[2].includes("KEY:") || hit[2].includes("no line") ? "" : key) };
     return { tone: "ghost", title: "The gateway could not use that line.", body: `It sent a ghost line instead of guessing.${key}` };
   }
 
   const mods = [/PRI:(\w+)/.exec(ex.line)?.[1], /FMT:ICS213/.test(ex.line) ? "ICS-213" : null].filter(Boolean);
   const tag = mods.length ? ` It carried ${mods.join(" and ")}.` : "";
-  if (ex.line.startsWith("WX:")) return { tone: "ok", title: "That is the forecast.", body: `${/\bCACHED\b/.test(ex.reply) ? "NOAA did not answer in time, so the gateway sent its last good forecast for that ZIP and marked its age." : "The gateway read live NOAA text for that ZIP and cut it to fit."}${/\sLANG:\w+/.test(ex.line) ? " A model step then rewrote it in the language you asked for." : ""}${bytesNote(ex)}` };
-  if (ex.line.startsWith("HFAsk:")) return { tone: "ok", title: "That is a short answer with its source.", body: `The gateway checked its built-in emergency topics first, then Wikipedia, and kept the source at the end.${bytesNote(ex)}` };
+  if (ex.line.startsWith("WX:")) return { tone: "ok", title: "That is the forecast.", body: `${/\bCACHED\b/.test(ex.reply) ? "NOAA did not answer in time, so the gateway sent its last good forecast for that ZIP and marked its age." : "The gateway read live NOAA text for that ZIP and cut it to fit."}${langNote(ex)}${bytesNote(ex)}` };
+  if (ex.line.startsWith("HFAsk:")) return { tone: "ok", title: "That is a short answer with its source.", body: `The gateway checked its built-in emergency topics first, then Wikipedia, and kept the source at the end.${langNote(ex)}${bytesNote(ex)}` };
   if (ex.line.startsWith("MSG:")) return { tone: "ok", title: "The message was accepted.", body: `The public gateway acknowledges it and stores nothing. A local gateway keeps it in a mailbox file.${tag}${bytesNote(ex)}` };
   if (ex.line.startsWith("EMAIL:")) return { tone: "ok", title: "The email was accepted.", body: `The public gateway sends nothing. A local gateway sends it, it goes to a local mail server.${tag}${bytesNote(ex)}` };
   if (ex.line.startsWith("POS:")) return { tone: "ok", title: "That is the station's last position.", body: `The gateway read it from aprs.fi.${bytesNote(ex)}` };

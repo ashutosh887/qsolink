@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { checkText, checksSummary, type Decision } from "@/lib/console";
 import type { Meaning } from "@/lib/explain";
+import { expandReading } from "@/lib/expand";
 import { cn } from "@/lib/utils";
 import { FOCUS, PANEL_TITLE } from "@/components/composer";
 
@@ -10,7 +11,7 @@ const LINK_TONE: Record<Link, string> = { idle: "text-term-ink", transmitting: "
 const MEANING_TONE: Record<Meaning["tone"], string> = { ok: "border-term-rx/40", ghost: "border-term-warn/50", lost: "border-term-bad/50" };
 
 interface Props {
-  meaning: { m: Meaning; line: string } | null;
+  meaning: { m: Meaning; line: string; reply: string } | null;
   checks: readonly Decision[];
   wide: boolean;
   bytes: number;
@@ -26,6 +27,7 @@ export function DemoRail({ meaning, checks, wide, bytes, settled, budget, link, 
   const showChecks = open ?? wide;
   const ratio = Math.min(1, bytes / budget);
   const blocked = checks.some((d) => d.decision === "block");
+  const expanded = meaning ? expandReading(meaning.reply) : null;
 
   return (
     <aside aria-label="What happened" className="grid content-start gap-5 border-t border-term-line px-4 py-4 sm:px-5 lg:min-h-0 lg:overflow-y-auto lg:border-t-0 lg:border-l">
@@ -36,6 +38,7 @@ export function DemoRail({ meaning, checks, wide, bytes, settled, budget, link, 
             <>
               <p className="m-0 text-[15px] leading-snug font-semibold text-term-ink">{meaning.m.title}</p>
               <p className="mt-1 mb-0 text-[13.5px] leading-relaxed text-term-ink/85">{meaning.m.body}</p>
+              {expanded && <p className="mt-2 mb-0 font-mono text-[12px] break-words text-term-ink/85"><span className="font-sans text-term-dim">Expanded: </span>{expanded}</p>}
               <p className="mt-2 mb-0 font-mono text-[12px] break-words text-term-dim">You keyed {meaning.line}</p>
             </>
           ) : (

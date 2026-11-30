@@ -12,7 +12,8 @@ export const PANEL_TITLE = "m-0 font-sans text-[13px] font-semibold text-term-di
 
 const utf8 = new TextEncoder();
 
-export function Composer({ locked, onKey }: { locked: boolean; onKey: (line: string) => void }) {
+// `posNote` is one line about POS read from the last POS reply this visit; null until there is one.
+export function Composer({ locked, onKey, posNote }: { locked: boolean; onKey: (line: string) => void; posNote: string | null }) {
   const [tpl, setTpl] = useState<TemplateId>("WX");
   const [values, setValues] = useState<Record<string, Values>>({ WX: { zip: "97035" } });
   const [extras, setExtras] = useState({ pri: "", ics: false });
@@ -67,6 +68,7 @@ export function Composer({ locked, onKey }: { locked: boolean; onKey: (line: str
           ))}
         </div>
         <p className="mt-2 mb-0 font-sans text-[13px] text-term-dim">{template.what}.</p>
+        {tpl === "POS" && posNote && <p className="mt-1 mb-0 font-sans text-[13px] text-term-warn">{posNote}</p>}
       </div>
 
       <div className="grid gap-3">

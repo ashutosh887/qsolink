@@ -11,10 +11,10 @@ import { MissionStrip } from "@/components/missions";
 import { SoundConsent, useSound } from "@/components/radio-room-sound";
 import { useMedia } from "@/hooks/use-media";
 import { ghostHint } from "@/lib/compose";
-import { CPS, DEFAULT_BUDGET, DISASTER_DAY, GREETING, HELP_LINES, LINK_QUIPS, airSeconds, historyLines, isNoKeyReply, keyLine, localCommand, quipFor, type Decision, type KeyResult } from "@/lib/console";
+import { CPS, DEFAULT_BUDGET, DISASTER_DAY, GREETING, HELP_LINES, LINK_QUIPS, airSeconds, historyLines, isLinkFailure, isNoKeyReply, keyLine, localCommand, quipFor, type Decision, type KeyResult } from "@/lib/console";
 import { explain, type Meaning } from "@/lib/explain";
 import { advance, fold, START as NO_PROGRESS } from "@/lib/missions";
-import { shouldKeyAgain } from "@/lib/first-send";
+import { FADED_NOTE, shouldKeyAgain } from "@/lib/first-send";
 import { addToSession, loadSession, toExchange } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +49,14 @@ const Row = memo(function Row({ kind, text }: { kind: LineKind; text: string }) 
 const BTN = cn("inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md border border-term-line bg-term-2 px-3 font-sans text-[13px] whitespace-nowrap text-term-ink transition-colors hover:bg-term-line aria-disabled:opacity-50 lg:min-h-9 lg:min-w-0", FOCUS);
 const ICON_LABEL = "max-lg:sr-only";
 
+// The Position tab's one-line note, read from the last POS reply this visit. Null until one came back.
+function posNote(reply: string | null): string | null {
+  if (!reply) return null;
+  if (isNoKeyReply(reply)) return "The last POS reply said this gateway has no aprs.fi key set, so POS answers with a ghost line here.";
+  if (reply.startsWith("ERR:")) return `The last POS reply was a ghost line: ${reply.replace(/ KEY:.*$/, "")}.`;
+  return "The last POS reply came back with a position from aprs.fi.";
+}
+
 export function RadioRoom() {
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const desktop = useMedia("(min-width: 1024px)");
@@ -69,10 +77,11 @@ export function RadioRoom() {
   const [link, setLink] = useState<Link>("idle");
   const [callsign, setCallsign] = useState<string | null>(null);
   const [checks, setChecks] = useState<Decision[]>([]);
-  const [meaning, setMeaning] = useState<{ m: Meaning; line: string } | null>(null);
+  const [meaning, setMeaning] = useState<{ m: Meaning; line: string; reply: string } | null>(null);
   const [progress, setProgress] = useState(NO_PROGRESS);
   const [announce, setAnnounce] = useState("");
   const [noKey, setNoKey] = useState(false);
+  const [posReply, setPosReply] = useState<string | null>(null);
 
   const rootRef = useRef<HTMLElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
@@ -91,6 +100,8 @@ export function RadioRoom() {
   const scriptRef = useRef(0);
   const lastRef = useRef<"ok" | "ghost" | "lost" | "fail">("ok");
   const failRef = useRef<"limited" | "offline" | "timeout" | "error">("offline");
+  const guidedRef = useRef<string | null>(null);
+  const stepsRef = useRef(0);
 
   // Lines keyed on the home page carry over: they join the log, the recall list and the mission progress.
   const carried = useRef(false);
@@ -109,7 +120,9 @@ export function RadioRoom() {
     sentRef.current = earlier.map((e) => e.line).slice(-HISTORY_MAX);
     setProgress(fold(earlier));
     const last = earlier[earlier.length - 1]!;
-    setMeaning({ m: explain(last), line: last.line });
+    setMeaning({ m: explain(last), line: last.line, reply: last.reply });
+    const pos = [...earlier].reverse().find((e) => /^POS:/.test(e.line) && e.reply);
+    if (pos) { setPosReply(pos.reply); setNoKey(isNoKeyReply(pos.reply)); }
     setChecks(last.decisions);
     setCallsign(last.callsign);
     setGuide({ quip: "Welcome back. Your earlier lines are in the log. Keep going with the next mission.", line: null, scared: 0 });
@@ -186,15 +199,18 @@ export function RadioRoom() {
   };
 
   // Keys one line, or runs a local command. The room stays locked until the exchange ends, even if it throws.
-  const key = async (input: string) => {
+  const key = async (input: string, script = false) => {
     const line = input.trim();
     if (!line || busyRef.current) return;
     const cmd = localCommand(line);
     if (cmd) return runLocal(cmd, line);
+    // A Disaster day line, or a line loaded by a mission button (once), counts as guided.
+    const guided = script || guidedRef.current === line;
+    guidedRef.current = null;
     busyRef.current = true;
     setBusy(true);
     try {
-      await transmit(line, false);
+      await transmit(line, 0, guided);
     } catch {
       setState({ text: "Page error", tone: "bad" });
       addLine("why", "Something went wrong in this page. Key the line again.");
@@ -203,8 +219,8 @@ export function RadioRoom() {
     }
   };
 
-  // One exchange, start to finish. `retried` marks the automatic second try of a visitor's first line.
-  const transmit = async (line: string, retried: boolean): Promise<void> => {
+  // One exchange, start to finish. `attempt` counts the automatic re-keys already made for this line.
+  const transmit = async (line: string, attempt: number, guided: boolean): Promise<void> => {
     if (!desktop && !full) logBoxRef.current?.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
     sentRef.current = [...sentRef.current.filter((l) => l !== line), line].slice(-HISTORY_MAX);
     recallRef.current = -1;
@@ -217,7 +233,7 @@ export function RadioRoom() {
     setGuide(null);
     setAnnounce("");
     sound.stop();
-    setState({ text: retried ? "Keying again" : "Sending", tone: "live" });
+    setState({ text: attempt ? "Keying again" : "Sending", tone: "live" });
     setLink("transmitting");
     const tx = addLine("tx", "");
 
@@ -249,31 +265,30 @@ export function RadioRoom() {
     const data = outcome.result;
     await crawl(tx, data.status === "cut-up" ? line.slice(0, data.up.bytes) : line);
     setAirMs(data.up.ms);
-    record(line, data);
 
-    // A visitor's very first line gets one real second try when the link spoils it.
-    if (shouldKeyAgain(data, retried)) {
+    // The link spoiled it and this line may be keyed again by itself: one lost line, one short note, then a real second exchange. Nothing is invented.
+    if (shouldKeyAgain(data, attempt, guided)) {
       lastRef.current = "lost";
       setLink(data.status === "ok" ? "fade" : "drop");
-      if (data.status === "ok" || data.status === "lost-down") {
-        if (data.reply) await crawl(addLine("rx-err", ""), data.reply);
-      }
-      addLine("why", "The link lost your first line, as HF sometimes does. Keying it once more for you, as an operator would.");
+      patchLine(tx, { kind: "unsent" });
+      addLine("why", FADED_NOTE);
       if (!reduced) await sleep(700);
-      return transmit(line, true);
+      return transmit(line, attempt + 1, guided);
     }
+    record(line, data);
 
     lastRef.current = data.status !== "ok" ? "lost" : data.ghost ? "ghost" : "ok";
     if (data.status === "lost-up") {
       setLink("drop");
       setState({ text: "Lost going up", tone: "bad" });
-      showGhost("Your line was lost on the way up. It never reached the gateway.", data.nextLine ?? line, LINK_QUIPS["lost-up"], "Your line was lost on the way up.");
+      patchLine(tx, { kind: "unsent" });
+      showGhost("Lost on the way up. The gateway never heard it.", data.nextLine ?? line, LINK_QUIPS.again, "Your line was lost on the way up.");
       return;
     }
     if (data.status === "cut-up") {
       setLink("fade");
       setState({ text: "Cut by a fade", tone: "warn" });
-      showGhost("A fade cut your line mid-send. It never reached the gateway.", data.nextLine ?? line, LINK_QUIPS["cut-up"], "A fade cut your line mid-send.");
+      showGhost("A fade cut the line mid-send. The gateway did not act on it.", data.nextLine ?? line, LINK_QUIPS.again, "A fade cut your line mid-send.");
       return;
     }
 
@@ -283,7 +298,7 @@ export function RadioRoom() {
     setLink("receiving");
     if (data.budget) setBudget(data.budget);
     if (data.callsign) setCallsign(data.callsign);
-    if (/^POS:/i.test(line)) setNoKey(isNoKeyReply(data.reply));
+    if (/^POS:/i.test(line) && data.reply) { setNoKey(isNoKeyReply(data.reply)); setPosReply(data.reply); }
     if (data.reply) {
       sound.burst(data.reply);
       const rx = addLine(data.ghost ? "rx-err" : "rx", "");
@@ -295,15 +310,15 @@ export function RadioRoom() {
     setSettled(data.down.bytes);
     setLink(data.status === "lost-down" ? (data.reply ? "fade" : "drop") : "idle");
     if (data.adaption === "used") addLine("why", "A model step wrote part of this reply.");
-    else if (data.adaption === "capped") addLine("why", "Model steps are capped right now, try again later. This reply came from plain code.");
+    else if (data.adaption === "capped") addLine("why", "The model-step limit for this hour is used up, so plain code wrote this reply.");
 
     if (data.status === "lost-down") {
       setState(data.reply ? { text: "Reply faded", tone: "warn" } : { text: "Reply lost", tone: "bad" });
-      showGhost("The reply faded out on the way down.", data.nextLine ?? line, LINK_QUIPS["lost-down"], "The reply faded out on the way down.");
+      showGhost(data.reply ? null : "Lost on the way down. The gateway answered, but the band dropped it.", data.nextLine ?? line, LINK_QUIPS.again, "The reply faded out on the way down.");
     } else if (data.ghost) {
       setState({ text: "Rejected, see ghost line", tone: "warn" });
       const hint = ghostHint(data.reply, data.nextLine);
-      showGhost(null, hint.line, hint.quip ?? quipFor(data.reply), explain(toExchange(line, data)).title);
+      showGhost(null, hint.line, hint.quip ?? (isLinkFailure(data) ? LINK_QUIPS.again : quipFor(data.reply)), explain(toExchange(line, data)).title);
     } else {
       setState({ text: "Reply received", tone: "good" });
       setGuide({ quip: "Reply received. Pick the next mission, or key a mistake on purpose and watch the ghost line.", line: null, scared: 0 });
@@ -316,9 +331,10 @@ export function RadioRoom() {
     const ex = toExchange(line, data);
     addToSession(ex);
     setProgress((p) => advance(p, line, data));
-    setMeaning({ m: explain(ex), line });
+    setMeaning({ m: explain(ex), line, reply: ex.reply });
   };
 
+  const loadGuided = (text: string) => { if (scriptRef.current) return; guidedRef.current = text; fillRaw(text); };
   const fillRaw = (text: string) => {
     if (scriptRef.current) return;
     recallRef.current = -1;
@@ -327,9 +343,17 @@ export function RadioRoom() {
   };
 
   const stopScript = () => { scriptRef.current = 0; setScripting(false); setRaw(""); };
-  // Disaster day: five scripted lines keyed to the real gateway. A line the link loses is keyed again, up to three tries.
+  // Disaster day: five scripted lines keyed to the real gateway. A line the link loses is keyed again, up to twice.
   const playScript = async () => {
-    if (scriptRef.current) return stopScript();
+    if (scriptRef.current) {
+      stopScript();
+      const n = stepsRef.current;
+      // A line already on the link finishes first, so the stop note is the last line in the log.
+      while (busyRef.current) await sleep(100);
+      addLine("why", `Stopped after ${n} of ${DISASTER_DAY.steps.length} lines.`);
+      setAnnounce(`Disaster day stopped after ${n} of ${DISASTER_DAY.steps.length} lines.`);
+      return;
+    }
     if (busyRef.current) return;
     const mine = (scriptRef.current = Date.now());
     const live = () => scriptRef.current === mine;
@@ -343,6 +367,7 @@ export function RadioRoom() {
       }
       return live();
     };
+    stepsRef.current = 0;
     setScripting(true);
     setLines([]);
     setAnnounce("Disaster day started.");
@@ -351,21 +376,17 @@ export function RadioRoom() {
     for (const [i, step] of DISASTER_DAY.steps.entries()) {
       if (!(await wait(900))) return;
       addLine("why", `${i + 1} of ${DISASTER_DAY.steps.length}. ${step.note}`);
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        if (!(await wait(500)) || !(await typeIn(step.line))) return;
-        await wait(300);
-        await key(step.line);
-        if (!(await waitIdle())) return;
-        if (lastRef.current === "ok" || lastRef.current === "ghost") break;
-        if (lastRef.current === "fail") {
-          stopScript();
-          const why = failRef.current === "limited" ? "The gateway is taking no more lines this minute. Run it again in a minute." : "The gateway did not take that line. Run it again when it answers.";
-          addLine("why", `Disaster day stopped. ${why}`);
-          setAnnounce("Disaster day stopped. The gateway did not take the line.");
-          return;
-        }
-        if (!(await wait(900))) return;
-        addLine("why", "The link lost that line. The script keys it again.");
+      // Guided: the room itself keys a line the link spoils again, up to twice, with one note.
+      if (!(await wait(500)) || !(await typeIn(step.line))) return;
+      if (!(await wait(300))) return;
+      await key(step.line, true);
+      if (!(await waitIdle())) return;
+      if (lastRef.current === "fail") {
+        stopScript();
+        const why = failRef.current === "limited" ? "The gateway is taking no more lines this minute. Run it again in a minute." : "The gateway did not take that line. Run it again when it answers.";
+        addLine("why", `Disaster day stopped. ${why}`);
+        setAnnounce("Disaster day stopped. The gateway did not take the line.");
+        return;
       }
       if (step.recover && lastRef.current === "ghost" && nextRef.current) {
         const fixed = nextRef.current;
@@ -376,6 +397,7 @@ export function RadioRoom() {
         await key(fixed);
         if (!(await waitIdle())) return;
       }
+      stepsRef.current = i + 1;
     }
     if (!live()) return;
     addLine("why", DISASTER_DAY.outro);
@@ -440,14 +462,15 @@ export function RadioRoom() {
         full ? "fixed inset-0 z-40 h-[100dvh]" : "lg:h-[calc(100dvh-4rem)] lg:min-h-[620px]",
       )}
     >
+      <a href="#line-builder" className={cn("sr-only rounded-md bg-term-ghost px-3 py-2 font-sans text-[14px] font-semibold text-term focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50", FOCUS)}>Skip to the line builder</a>
       <div className="border-b border-term-line px-4 py-2 sm:px-5">
-        <div className="flex items-center gap-x-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           <GhostMark eye="var(--term)" className="h-[22px] w-[19px] shrink-0 text-term-ghost" />
-          <h1 id="room-title" className={cn("m-0 shrink-0 font-sans text-[15px] font-semibold", sound.on && "max-sm:sr-only")}>Radio room</h1>
+          <h1 id="room-title" className="m-0 shrink-0 font-sans text-[15px] font-semibold">Radio room</h1>
           <p className="m-0 min-w-0 flex-1 font-sans text-[13px] max-sm:hidden">
             <span className={cn("block truncate", TONE_TEXT[state.tone])}>{state.text}</span>
           </p>
-          <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-1.5 sm:gap-2">
+          <div className="ml-auto flex shrink-0 flex-nowrap items-center gap-1.5 max-sm:ml-0 max-sm:w-full sm:gap-2">
             <DemoInfo noKey={noKey} />
             <button type="button" onClick={() => { if (!locked) void key("HELP"); }} aria-disabled={locked} aria-label="Help" title="List the templates with examples" className={BTN}>
               <HelpCircle className="size-4 lg:size-3.5" aria-hidden="true" /><span className={ICON_LABEL} aria-hidden="true">Help</span>
@@ -468,7 +491,7 @@ export function RadioRoom() {
               ref={fullBtnRef}
               type="button"
               onClick={toggleFull}
-              className={cn("inline-flex min-h-11 items-center gap-2 rounded-md bg-term-ghost px-3.5 font-sans text-[14px] font-semibold whitespace-nowrap text-term transition-[filter] hover:brightness-110 lg:min-h-9", FOCUS, "focus-visible:ring-offset-2 focus-visible:ring-offset-term")}
+              className={cn("inline-flex min-h-11 items-center gap-2 rounded-md bg-term-ghost max-sm:ml-auto px-3.5 font-sans text-[14px] font-semibold whitespace-nowrap text-term transition-[filter] hover:brightness-110 lg:min-h-9", FOCUS, "focus-visible:ring-offset-2 focus-visible:ring-offset-term")}
             >
               {full ? <Minimize2 className="size-4" aria-hidden="true" /> : <Maximize2 className="size-4" aria-hidden="true" />}
               {full ? <>Exit<span className="max-sm:hidden"> full screen (Esc)</span></> : <><span className="sm:hidden">Full screen</span><span className="max-sm:hidden">Enter the radio room full screen</span></>}
@@ -478,11 +501,11 @@ export function RadioRoom() {
         <p aria-hidden="true" className={cn("m-0 mt-1 truncate font-sans text-[13px] sm:hidden", TONE_TEXT[state.tone])}>{state.text}</p>
       </div>
 
-      <MissionStrip progress={progress} onLoad={fillRaw} scripting={scripting} disabled={busy} onScript={() => void playScript()} />
+      <MissionStrip progress={progress} onLoad={loadGuided} scripting={scripting} disabled={busy} onScript={() => void playScript()} />
 
       <div className="grid min-h-0 flex-1 max-lg:overflow-y-auto lg:grid-cols-[19rem_minmax(0,1fr)_16rem] xl:grid-cols-[22rem_minmax(0,1fr)_18rem]">
-        <section aria-label="Line builder" className="min-h-0 overflow-y-auto border-b border-term-line px-4 py-4 sm:px-5 lg:border-r lg:border-b-0">
-          <Composer locked={locked} onKey={(l) => void key(l)} />
+        <section id="line-builder" tabIndex={-1} aria-label="Line builder" className="outline-none min-h-0 overflow-y-auto border-b border-term-line px-4 py-4 sm:px-5 lg:border-r lg:border-b-0">
+          <Composer locked={locked} onKey={(l) => void key(l)} posNote={posNote(posReply)} />
           <details className="group mt-5 border-t border-term-line pt-3">
             <summary className={cn("flex min-h-11 cursor-pointer list-none items-center rounded-md font-sans text-[13px] font-medium text-term-ink [&::-webkit-details-marker]:hidden", FOCUS)}>
               <span aria-hidden="true" className="mr-2 font-mono text-term-dim group-open:hidden">+</span>
@@ -508,7 +531,7 @@ export function RadioRoom() {
           </div>
           <p className="sr-only" role="status" aria-live="polite">{announce}</p>
 
-          {meaning && !desktop && (
+          {meaning && !desktop && meaning.m.tone !== "lost" && (
             <p aria-hidden="true" className="mx-3 mb-2 font-sans text-[13.5px] leading-snug text-term-ink sm:mx-5"><b className="font-semibold">{meaning.m.title}</b> <span className="text-term-ink/80">{meaning.m.body}</span></p>
           )}
           {guide && (
@@ -525,7 +548,7 @@ export function RadioRoom() {
 
           <form onSubmit={onRawSubmit} autoComplete="off" className="mx-3 mb-4 sm:mx-5">
             <label htmlFor="raw-line" className="mb-1.5 block font-sans text-[13px] font-medium text-term-dim">Or type the whole line. Tab fills the ghost's line.</label>
-            <div className="flex items-center gap-2.5 rounded-xl border border-term-line bg-term-2 py-1.5 pr-1.5 pl-4 transition-colors focus-within:border-term-ghost focus-within:ring-2 focus-within:ring-term-ghost">
+            <div className="flex items-center gap-2.5 rounded-xl border border-term-line bg-term-2 py-1.5 pr-1.5 pl-4 transition-colors focus-within:border-term-ghost">
               <span aria-hidden="true" className="font-mono text-term-dim">&gt;</span>
               <input
                 id="raw-line"
@@ -542,7 +565,7 @@ export function RadioRoom() {
                 autoCapitalize="off"
                 enterKeyHint="send"
                 placeholder="WX:97035, or HELP"
-                className="min-w-0 flex-1 bg-transparent py-2 font-mono text-[16px] text-term-ink outline-none placeholder:font-sans placeholder:text-[13.5px] placeholder:text-term-dim read-only:opacity-60 sm:text-[15px]"
+                className="min-w-0 flex-1 rounded-md bg-transparent px-1 py-2 font-mono focus-visible:ring-2 focus-visible:ring-term-ghost text-[16px] text-term-ink outline-none placeholder:font-sans placeholder:text-[13.5px] placeholder:text-term-dim read-only:opacity-60 sm:text-[15px]"
               />
               <button type="submit" aria-disabled={locked} className={cn("inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-4 font-sans text-sm font-semibold transition-colors aria-disabled:opacity-50 lg:h-9", FOCUS, raw.trim() && !locked ? "bg-term-ink text-term hover:bg-term-ink/90" : "bg-term-line text-term-ink hover:bg-term-line/80")}>
                 Send

@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { CPS, isLinkFailure, keyLine } from "@/lib/console";
-import { shouldKeyAgain } from "@/lib/first-send";
+import { FADED_NOTE, shouldKeyAgain } from "@/lib/first-send";
+import { expandReading } from "@/lib/expand";
 import { explain, type Meaning } from "@/lib/explain";
 import { addToSession, loadSession, toExchange, type Exchange } from "@/lib/session";
 import { useMedia } from "@/hooks/use-media";
@@ -47,12 +48,11 @@ export function HomeOperator() {
     setSaid("");
     setTyping({ line, reply: "" });
     let out = await keyLine(line);
-    // A visitor's very first line gets one real second try when the link spoils it.
-    if (out.kind === "result" && shouldKeyAgain(out.result, false)) {
-      setSaid("The link lost your first line. Keying it once more.");
-      const lost = toExchange(line, out.result);
-      setShown((s) => [...s, { line, reply: lost.reply, note: "the link lost your first line, so it was keyed once more", meaning: explain(lost), ex: lost }]);
-      addToSession(lost);
+    // These are guided buttons: a line the link spoils is keyed again, up to twice. Each try is a real exchange; only the last one is shown.
+    let rekeyed = false;
+    for (let attempt = 0; out.kind === "result" && shouldKeyAgain(out.result, attempt, true); attempt++) {
+      rekeyed = true;
+      setSaid(FADED_NOTE);
       setTyping({ line, reply: "" });
       out = await keyLine(line);
     }
@@ -69,14 +69,15 @@ export function HomeOperator() {
       }
     }
     const meaning = explain(ex);
-    const note = isLinkFailure(ex) ? "the link faded, so no checks ran" : `${ex.bytes} of ${ex.budget} bytes`;
+    // One note per line: the re-key when there was one, otherwise the size. A final loss is explained once, below the log.
+    const note = rekeyed ? FADED_NOTE : isLinkFailure(ex) ? "" : `${ex.bytes} of ${ex.budget} bytes`;
     setShown((s) => [...s, { line, reply: text, note, meaning, ex }]);
     setCount(addToSession(ex).length);
     setSaid(meaning.title);
   };
 
   const last = shown[shown.length - 1];
-  const cta = count > 0 ? "Continue in the radio room" : "Open the radio room";
+  const cta = count > 0 ? "Continue in Try it" : "Try it";
 
   return (
     <section id="operator" aria-labelledby="h-operator" className="mx-auto max-w-6xl scroll-mt-20 px-4 pb-20 sm:px-6 sm:pb-28">
@@ -120,7 +121,8 @@ export function HomeOperator() {
                 ) : (
                   <p className="m-0 text-term-warn">The link lost this one.</p>
                 )}
-                <p className="m-0 text-xs text-term-dim">{s.note}</p>
+                {s.reply && !s.ex.ghost && expandReading(s.reply) && <p className="m-0 text-xs text-term-ink/80">Expanded: {expandReading(s.reply)}</p>}
+                {s.note && <p className="m-0 text-xs text-term-dim">{s.note}</p>}
               </div>
             ))}
             {typing && (

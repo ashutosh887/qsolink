@@ -13,6 +13,7 @@ export function DemoInfo({ noKey }: { noKey: boolean }) {
     "Weather comes live from NOAA and answers from Wikipedia.",
     "MSG and EMAIL are acknowledged here. Nothing is stored or sent.",
     noKey ? "POS answers with a ghost line because the gateway reports no aprs.fi key set." : "POS reads the last position from aprs.fi.",
+    "N0CALL is a placeholder callsign until the station sets its own.",
     "Model steps, such as LANG replies, run under hourly caps. When a cap is spent, the reply comes from plain code.",
   ];
   return (

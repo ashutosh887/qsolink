@@ -49,8 +49,10 @@ export function buildLine(t: Template, values: Values, extras: Extras): { line: 
 // A source that needs a key the demo lacks (ERR:NO SOURCE ... KEY NOT SET) points to a source that works.
 const DEMO_FALLBACK = "HFAsk:FLASH FLOOD";
 export function ghostHint(reply: string, nextLine: string | null): { line: string | null; quip: string | null } {
+  // The gateway's KEY: repeats the oversize line, so it cannot be keyed.
+  if (/^ERR:TOO LONG\b/.test(reply)) return { line: null, quip: "Shorten the line and key it again." };
   if (/^ERR:NO SOURCE\b/.test(reply) && /\bKEY NOT SET\b/.test(reply)) {
-    return { line: DEMO_FALLBACK, quip: "This source needs an aprs.fi key that is not set here. Try WX or HFAsk." };
+    return { line: DEMO_FALLBACK, quip: "This gateway has no aprs.fi key, so POS cannot answer. Key this working line instead." };
   }
   const at = reply.indexOf(" KEY:");
   if (at < 0) return { line: null, quip: null };

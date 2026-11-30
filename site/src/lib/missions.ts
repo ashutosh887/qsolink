@@ -28,7 +28,7 @@ export function advance(p: Progress, line: string, r: Outcome): Progress {
   let pending = p.pending;
   if (r.status === "ok" && r.ghost) {
     // The gateway's own TX CUT and LINK DROPPED name the same line again; only a corrected line counts as a fix.
-    pending = r.nextLine && r.nextLine !== l && !/^ERR:(TX CUT|LINK DROPPED)\b/.test(r.reply) ? r.nextLine : null;
+    pending = r.nextLine && r.nextLine !== l && !/^ERR:(TX CUT|LINK DROPPED|TOO LONG)\b/.test(r.reply) ? r.nextLine : null;
   } else if (whole(r)) {
     if (/^WX:/.test(l)) done.add("forecast");
     if (/^HFAsk:/.test(l)) done.add("ask");

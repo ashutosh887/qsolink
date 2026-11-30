@@ -11,6 +11,7 @@ export interface Exchange {
   bytes: number;
   budget: number;
   callsign: string | null;
+  adaption?: "used" | "capped" | null;
 }
 
 const KEY = "qsolink-session";
@@ -18,7 +19,7 @@ const MAX = 20;
 const STATUSES: readonly string[] = ["ok", "lost-up", "cut-up", "lost-down"];
 
 export function toExchange(line: string, r: KeyResult): Exchange {
-  return { line, reply: r.status === "lost-up" || r.status === "cut-up" ? "" : r.reply, ghost: r.ghost, status: r.status, nextLine: r.nextLine, decisions: r.decisions, bytes: r.down.bytes, budget: r.budget ?? 256, callsign: r.callsign };
+  return { line, reply: r.status === "lost-up" || r.status === "cut-up" ? "" : r.reply, ghost: r.ghost, status: r.status, nextLine: r.nextLine, decisions: r.decisions, bytes: r.down.bytes, budget: r.budget ?? 256, callsign: r.callsign, adaption: r.adaption };
 }
 
 const valid = (x: unknown): x is Exchange => {
