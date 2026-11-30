@@ -134,6 +134,10 @@ Pages: /how (templates, ghost lines, hooks replay, Part 97), /results, /kiro (th
 
 A 2:50 walkthrough is on YouTube: https://www.youtube.com/watch?v=lTUVzJzVmjY. It shows the radio room, the hooks blocking a red-team reply, the Part 97 steering, the specs and tests, the results and the Crew app.
 
+## Submission
+
+QSOLink is entered in Kiroween 2026, category Resurrection: https://devpost.com/software/qsolink
+
 ## Writing
 
 What I learned about Kiro by making it answer ham radio in one 256-byte turn: https://dev.to/ashutosh887/what-i-learned-about-kiro-by-making-it-answer-ham-radio-in-one-256-byte-turn-3j4. It covers what live kiro-cli runs, a Kiro Crew gateway and property tests showed about hooks, steering, powers and Crew while building QSOLink. It was written for the Kiroween 2026 hackathon.

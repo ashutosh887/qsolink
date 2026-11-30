@@ -13,7 +13,7 @@
 ![properties](https://img.shields.io/badge/properties-49-informational.svg)
 ![built with Kiro](https://img.shields.io/badge/built%20with-Kiro-7c3aed.svg)
 
-[Site](https://qsolink.vercel.app) · [Try it](https://qsolink.vercel.app/demo) · [Video](https://www.youtube.com/watch?v=lTUVzJzVmjY) · [Blog](https://dev.to/ashutosh887/what-i-learned-about-kiro-by-making-it-answer-ham-radio-in-one-256-byte-turn-3j4) · [Built with Kiro](#built-with-kiro) · [Docs](#docs)
+[Site](https://qsolink.vercel.app) · [Try it](https://qsolink.vercel.app/demo) · [Video](https://www.youtube.com/watch?v=lTUVzJzVmjY) · [Blog](https://dev.to/ashutosh887/what-i-learned-about-kiro-by-making-it-answer-ham-radio-in-one-256-byte-turn-3j4) · [Devpost](https://devpost.com/software/qsolink) · [Built with Kiro](#built-with-kiro) · [Docs](#docs)
 
 <br>
 
