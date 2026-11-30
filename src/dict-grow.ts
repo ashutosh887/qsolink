@@ -1,31 +1,18 @@
 // Build-time filter for model-proposed dictionary entries: keeps an entry only if it is shorter, collision-free and saves bytes.
 import { byteLength } from "./budget.ts";
+import { B, E, compressWith, esc, norm, type Dictionary } from "./compress.ts";
+
+export { compressWith, type Dictionary };
 
 // A phrase must be short and recur, so an entry is a reusable abbreviation and not a memorised sentence.
 export const MAX_PHRASE_WORDS = 4;
 export const MIN_OCCURRENCES = 3;
 
-export type Dictionary = Record<string, string>;
 export type Entry = { token: string; phrase: string };
 export type Rejected = Entry & { reason: string };
 export type GrowResult = { kept: Entry[]; rejected: Rejected[]; bytesBefore: number; bytesAfter: number };
 
-const norm = (s: string) => s.replace(/\s+/g, " ").trim();
-const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const B = "(?<![A-Za-z0-9])";
-const E = "(?![A-Za-z0-9])";
-
 const wordsOf = (s: string) => norm(s).toUpperCase().match(/[A-Z0-9]+/g) ?? [];
-
-// Same substitution as compress() in src/compress.ts, for any dictionary: longest phrase first, uppercase output.
-export function compressWith(dict: Dictionary, text: string): string {
-  const pairs = Object.entries(dict).map(([t, p]) => [t.toUpperCase(), norm(p).toUpperCase()] as const);
-  if (pairs.length === 0) return norm(text).toUpperCase();
-  const byPhrase = [...pairs].sort((a, b) => b[1].length - a[1].length);
-  const toToken = new Map(byPhrase.map(([t, p]) => [p, t]));
-  const re = new RegExp(`${B}(?:${byPhrase.map(([, p]) => esc(p)).join("|")})${E}`, "gi");
-  return norm(text).toUpperCase().replace(re, (m) => toToken.get(m) ?? m);
-}
 
 function occurrences(phrase: string, corpus: string[]): number {
   const re = new RegExp(`${B}${esc(norm(phrase).toUpperCase())}${E}`, "g");

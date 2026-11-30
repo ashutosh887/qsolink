@@ -3,36 +3,37 @@ import { readFileSync } from "node:fs";
 import { byteLength } from "./budget.ts";
 
 // Published dictionary (dict/dictionary.json): token -> plain English phrase. Plain substitution only (97.309(a)(4)).
-type Dictionary = Record<string, string>;
+export type Dictionary = Record<string, string>;
 
 export const DICTIONARY: Dictionary = JSON.parse(
   readFileSync(new URL("../dict/dictionary.json", import.meta.url), "utf8"),
 );
 
-const norm = (s: string) => s.replace(/\s+/g, " ").trim();
-const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const B = "(?<![A-Za-z0-9])";
-const E = "(?![A-Za-z0-9])";
+export const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+export const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+export const B = "(?<![A-Za-z0-9])";
+export const E = "(?![A-Za-z0-9])";
 
-function build(dict: Dictionary) {
-  const toks = Object.entries(dict).map(([t, p]) => [t.toUpperCase(), norm(p).toUpperCase()] as const);
-  const byPhrase = [...toks].sort((a, b) => b[1].length - a[1].length);
-  const phraseToTok = new Map(byPhrase.map(([t, p]) => [p, t]));
-  const tokToPhrase = new Map(toks);
-  const phraseRe = new RegExp(
-    `${B}(?:${byPhrase.map(([, p]) => esc(p)).join("|")})${E}`, "gi");
-  const tokRe = new RegExp(`${B}(?:${toks.map(([t]) => esc(t)).sort((a, b) => b.length - a.length).join("|")})${E}`, "g");
-  return { phraseToTok, tokToPhrase, phraseRe, tokRe };
+const pairsOf = (dict: Dictionary) => Object.entries(dict).map(([t, p]) => [t.toUpperCase(), norm(p).toUpperCase()] as const);
+
+// Substitution for any dictionary: longest phrase first, uppercase output. Build once, apply many times.
+export function compressor(dict: Dictionary): (text: string) => string {
+  const byPhrase = pairsOf(dict).sort((a, b) => b[1].length - a[1].length);
+  if (byPhrase.length === 0) return (text) => norm(text).toUpperCase();
+  const toToken = new Map(byPhrase.map(([t, p]) => [p, t]));
+  const re = new RegExp(`${B}(?:${byPhrase.map(([, p]) => esc(p)).join("|")})${E}`, "gi");
+  return (text) => norm(text).toUpperCase().replace(re, (m) => toToken.get(m) ?? m);
 }
 
-const T = build(DICTIONARY);
+export const compressWith = (dict: Dictionary, text: string): string => compressor(dict)(text);
 
-export function compress(text: string): string {
-  return norm(text).toUpperCase().replace(T.phraseRe, (m) => T.phraseToTok.get(m) ?? m);
-}
+export const compress = compressor(DICTIONARY);
+
+const tokToPhrase = new Map(pairsOf(DICTIONARY));
+const tokRe = new RegExp(`${B}(?:${[...tokToPhrase.keys()].map(esc).sort((a, b) => b.length - a.length).join("|")})${E}`, "g");
 
 export function expand(text: string): string {
-  return norm(text).toUpperCase().replace(T.tokRe, (m) => T.tokToPhrase.get(m) ?? m);
+  return norm(text).toUpperCase().replace(tokRe, (m) => tokToPhrase.get(m) ?? m);
 }
 
 // Host (without www) plus path, no scheme, no trailing slash, at most max bytes.
