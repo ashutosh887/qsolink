@@ -207,18 +207,12 @@ function Part97() {
           </div>
         ))}
       </dl>
-      <h3 className="mt-12 text-[17px] font-semibold tracking-tight">Demo and adapter status</h3>
+      <h3 className="mt-12 text-[17px] font-semibold tracking-tight">Public demo status</h3>
       <dl className="mt-4 divide-y border-y">
         <div className="grid gap-1 py-4 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-8 sm:py-5">
           <dt className="text-[16px] font-medium">Public demo</dt>
           <dd className="text-[16px] leading-relaxed text-muted-foreground">
             It uses the direct agent, with no model, and live NOAA and Wikipedia data. MSG and EMAIL are acknowledged. Run locally, EMAIL goes through SMTP to MailHog and MSG is stored. The Kiro agent runs locally with <C>QSOLINK_AGENT=kiro</C>.
-          </dd>
-        </div>
-        <div className="grid gap-1 py-4 sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-8 sm:py-5">
-          <dt className="text-[16px] font-medium">Squeeze adapter</dt>
-          <dd className="text-[16px] leading-relaxed text-muted-foreground">
-            A LoRA for the squeeze step on Gemma 4 31B is trained (2 of 2 iterations) and not in use yet. The gateway runs the prompted model until the adapter is served and measured. <Ext href={`${BLOB}/docs/gemma-adapter.md`}>Status and dataset</Ext>
           </dd>
         </div>
       </dl>

@@ -99,7 +99,6 @@ Each output passes a check in code before it is sent: within the byte budget, ca
 
 Public mode caps: a server can limit model steps so visitors can try them without an open bill. A request that reaches a model step takes one unit from QSOLINK_ADAPTION_PER_IP_HOUR (default 3), QSOLINK_ADAPTION_GLOBAL_HOUR (default 30) and QSOLINK_ADAPTION_DAILY (default 100). When any is spent, the gateway sends the model-free reply. The /api/key response carries adaption: "used" or adaption: "capped" when a model step was asked for. The counters are in memory per server instance, so on Vercel the caps bound one instance, not the whole site.
 
-Gemma adapter (trained, not served, not measured): scripts/gemma-dataset.mjs builds 10,500 squeeze rows from 105,966 candidates, each passing the gateway's own checks. A LoRA run on google/gemma-4-31B-it finished on 30 Nov 2026 (status succeeded, 2 of 2 iterations; the platform reports a best win rate of 0.6684, not a QSOLink measurement). The adapter (rank 8, alpha 8, q_proj and v_proj, about 44 MB) was downloaded. It is not served and not measured, so no adapter is in use and the gateway uses none. Serving needs a GPU host and is pending a quota. QSOLINK_SQUEEZE_MODEL swaps the squeeze model: unset keeps glm-5.3-flash, gemma selects the hosted base gemma-4-31b-it. Details: docs/gemma-adapter.md.
 
 ## Built with Kiro
 

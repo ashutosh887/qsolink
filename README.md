@@ -43,7 +43,6 @@
 - [After-action report](#after-action-report)
 - [KISS transport](#kiss-transport)
 - [Model steps](#model-steps)
-- [Gemma adapter](#gemma-adapter)
 - [Dictionary](#dictionary)
 - [Results](#results)
 - [Built with Kiro](#built-with-kiro)
@@ -522,16 +521,6 @@ When any budget is spent, the gateway sends the model-free reply. The response J
 
 **Squeeze history.** The squeeze step first used `deepseek-v4-flash` and fit at most 2 of 9 attempts. `glm-5.3-flash` with the source's digit runs listed in the prompt fit 12 of 12. Without that list it fit 5 of 12, then 6 of 12. On 12 harder held-out texts with 8 to 15 numbers each, one pass fit 2 of 12, so the 12 of 12 holds for proof-style answers only. `QSOLINK_SQUEEZE_MODEL` swaps the model: unset keeps `glm-5.3-flash`, `gemma` selects the hosted base `gemma-4-31b-it`, and any other value is used as a model id. In a one-pass trial of 9 attempts the base `gemma-4-31b-it` fit 3 in 19 to 60 s, and `glm-5.3-flash` fit 3 in 1 to 2 s. [docs/adaption-runs.md](docs/adaption-runs.md) records the live calls with inputs, outputs, times and failures. See also [docs/model-steps.md](docs/model-steps.md).
 
-## Gemma adapter
-
-A LoRA for the squeeze step on `google/gemma-4-31B-it` has been trained and downloaded. It is not served and not measured, and no adapter is in use. Nothing in the gateway calls it.
-
-- `scripts/gemma-dataset.mjs` builds 10,500 rows from 105,966 generated candidates. Each row passes the same `checkSqueeze` and `checkTranslation` checks the gateway applies, so every kept completion fits its byte limit, keeps every number and ends with the callsign.
-- The hosted training run finished on 30 Nov 2026 with status succeeded, 2 of 2 iterations and a platform best win rate of 0.6684. That figure is the platform's, not a QSOLink measurement.
-- The adapter is rank 8, alpha 8, on `q_proj` and `v_proj`, about 44 MB.
-- The provider does not host trained checkpoints, so serving needs a GPU host. That waits on a quota.
-
-Until the adapter is served and measured with `scripts/gemma-compare.mjs`, no result is claimed. See [docs/gemma-adapter.md](docs/gemma-adapter.md).
 
 ## Dictionary
 
@@ -868,11 +857,11 @@ After each deploy, check the live `/api/key` and CI, and keep one deployment. On
 
 What runs today: the gateway with its five templates, ghost lines with mechanical repair, the Part 97 checks including encoded text, the radio room, the model steps under caps, the Crew app, drill mode, the Winlink export, the after-action report and the proof run. The suite passes (476 tests) and CI is green.
 
-Not yet done: a run of the KISS transport against a TNC and a radio, an import test of the Winlink export in Winlink Express or Pat, a Crew run on a default Crew home with the manifest's default paths, and serving the trained adapter for the squeeze step. The link in the public demo is a model, so nothing from it transmits. The public demo sets no mailbox, so MSG and EMAIL are acknowledged and nothing is stored or sent. It has an aprs.fi key, so `POS:` answers with a live position. A self-hosted gateway without `APRS_FI_KEY` answers `POS:` with a ghost line. Set your own callsign in `QSOLINK_CALLSIGN` before you transmit.
+Limits: the KISS transport has run only against a fake TNC, and the Winlink export has not been imported into Winlink Express or Pat. The link in the public demo is a model, so nothing from it transmits. The public demo sets no mailbox, so MSG and EMAIL are acknowledged and nothing is stored or sent. It has an aprs.fi key, so `POS:` answers with a live position. A self-hosted gateway without `APRS_FI_KEY` answers `POS:` with a ghost line. Set your own callsign in `QSOLINK_CALLSIGN` before you transmit.
 
 ## Docs
 
-[Configuration](docs/configuration.md) · [API](docs/api.md) · [Radio room](docs/console.md) · [Model steps](docs/model-steps.md) · [Model runs](docs/adaption-runs.md) · [Gemma adapter](docs/gemma-adapter.md) · [Dictionary growth](docs/dict-growth.md) · [Drill mode](docs/drill-mode.md) · [Winlink export](docs/winlink-export.md) · [KISS transport](docs/kiss-transport.md) · [Outage replay](docs/outage-replay.md) · [Live runs](docs/live-runs.md) · [Kiro power](docs/kiro-power.md) · [Crew app](crew/README.md) · [Proof results](proof/results.md)
+[Configuration](docs/configuration.md) · [API](docs/api.md) · [Radio room](docs/console.md) · [Model steps](docs/model-steps.md) · [Model runs](docs/adaption-runs.md) · [Dictionary growth](docs/dict-growth.md) · [Drill mode](docs/drill-mode.md) · [Winlink export](docs/winlink-export.md) · [KISS transport](docs/kiss-transport.md) · [Outage replay](docs/outage-replay.md) · [Live runs](docs/live-runs.md) · [Kiro power](docs/kiro-power.md) · [Crew app](crew/README.md) · [Proof results](proof/results.md)
 
 ## Credits
 

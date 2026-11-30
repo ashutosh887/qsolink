@@ -31,13 +31,6 @@ The squeeze step first used `deepseek-v4-flash` and fit at most 2 of 9 attempts.
 
 `QSOLINK_SQUEEZE_MODEL` swaps the squeeze model. In a one-pass trial of 9 attempts, the base `gemma-4-31b-it` fit 3 in 19 to 60 s, and `glm-5.3-flash` fit 3 in 1 to 2 s.
 
-## Gemma adapter (trained, not served, not measured)
-
-A LoRA for the squeeze step on `google/gemma-4-31B-it` has been trained and downloaded. `scripts/gemma-dataset.mjs` builds 10,500 rows from 105,966 generated candidates. Each row passes the same `checkSqueeze` and `checkTranslation` checks the gateway applies, so every kept completion fits its byte limit, keeps every number and ends with the callsign.
-
-The hosted training run finished on 30 Nov 2026: status succeeded, 2 of 2 iterations, platform best win rate 0.6684 (the platform's figure, not a QSOLink measurement). The adapter is rank 8, alpha 8, on `q_proj` and `v_proj`, about 44 MB.
-
-No adapter is in use. The provider does not host trained checkpoints, so serving needs a GPU host, and that is waiting on a quota. Until the adapter is served and measured with `scripts/gemma-compare.mjs`, nothing in the gateway calls it and no result is claimed. [gemma-adapter.md](gemma-adapter.md) records the dataset, the run and its limits.
 
 ## Dictionary growth
 
