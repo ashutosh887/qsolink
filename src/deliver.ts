@@ -1,6 +1,6 @@
 // EMAIL delivery over a dependency-free SMTP client (MailHog in the demo) and the per-callsign MSG mailbox.
 import { connect } from "node:net";
-import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { stationCallsign } from "./part97.ts";
 import { radiogramTag, renderRadiogram, type Radiogram } from "./templates.ts";
@@ -79,10 +79,20 @@ export function smtpSend(
   });
 }
 
-// Queue a message in the mailbox file. Returns the entry with its id (M1, M2, ...).
-export function storeMessage(file: string, to: string, text: string, via: string): MailboxEntry {
+// The next mailbox number. Counting lines reuses ids once a line is removed or the file is deleted,
+// so the highest number ever issued is kept in a sidecar file and the next one is above both it and any id in the mailbox.
+function nextNumber(file: string): number {
+  let high = 0;
+  try { high = Number(readFileSync(file + ".seq", "utf8")) || 0; } catch { /* no counter yet */ }
+  for (const m of readAll(file)) high = Math.max(high, Number(/^M(\d+)$/.exec(m.id)?.[1]) || 0);
+  return high + 1;
+}
+
+// Queue a message in the mailbox file. Returns the entry with its id (M1, M2, ...), never reused.
+export function storeMessage(file: string, to: string, text: string, via: string, num = nextNumber(file)): MailboxEntry {
   mkdirSync(dirname(file), { recursive: true });
-  const id = `M${readAll(file).length + 1}`;
+  const id = `M${num}`;
+  writeFileSync(file + ".seq", String(num));
   const entry: MailboxEntry = { id, to, text, via, at: new Date().toISOString() };
   appendFileSync(file, JSON.stringify(entry) + "\n");
   return entry;
@@ -127,7 +137,7 @@ export function deliverMessage(callsign: string, text: string, env: Env = proces
   const file = setting(env, "QSOLINK_MAILBOX");
   if (!file) return `QUEUED MSG TO ${callsign}${radiogramTag(rg)}`;
   const from = stationCallsign(env);
-  const nr = readAll(file).length + 1;
-  const m = storeMessage(file, callsign, renderRadiogram({ ...rg, to: callsign, from, text, nr, at: new Date() }), from);
+  const nr = nextNumber(file);
+  const m = storeMessage(file, callsign, renderRadiogram({ ...rg, to: callsign, from, text, nr, at: new Date() }), from, nr);
   return `STORED MSG ${m.id} FOR ${callsign}${radiogramTag({ ...rg, nr })}`;
 }

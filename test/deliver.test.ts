@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createServer, type AddressInfo, type Server } from "node:net";
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { smtpSend, deliverEmail, deliverMessage, storeMessage, readMailbox } from "../src/deliver.ts";
@@ -155,4 +155,15 @@ test("MSG through the gateway is stored, signed and within every budget", async 
   } finally {
     process.env = saved;
   }
+});
+
+test("mailbox ids never repeat after lines are removed or the file is deleted", () => {
+  const file = join(mkdtempSync(join(tmpdir(), "qso-")), "mailbox.jsonl");
+  storeMessage(file, "W1AW", "ONE", CS);
+  storeMessage(file, "W1AW", "TWO", CS);
+  writeFileSync(file, readFileSync(file, "utf8").split("\n")[1] + "\n"); // M1 removed, M2 left
+  assert.equal(storeMessage(file, "W1AW", "THREE", CS).id, "M3");
+  unlinkSync(file); // whole mailbox deleted
+  assert.equal(storeMessage(file, "W1AW", "FOUR", CS).id, "M4");
+  assert.equal(deliverMessage("W1AW", "FIVE", { QSOLINK_MAILBOX: file, QSOLINK_CALLSIGN: CS }).includes("M5"), true);
 });

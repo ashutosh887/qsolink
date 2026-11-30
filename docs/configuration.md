@@ -13,7 +13,7 @@ Copy `.env.example` to `.env`. Nothing in it is committed.
 | `QSOLINK_MODE` | Mode: `hf300` (256 bytes, 300 baud, default), `hf1200` (1024 bytes) or `vara` (4096 bytes). It sets the byte budget and the baud rate of the link model. An unknown value is logged once and the default is used. |
 | `QSOLINK_DROP_RATE`, `QSOLINK_FADE_RATE` | Link-model losses, 0 to 1. Defaults 0.05 and 0.08. |
 | `QSOLINK_SMTP_HOST`, `QSOLINK_SMTP_PORT` | SMTP server for `EMAIL:`, such as MailHog on 127.0.0.1 port 1025 (the default port). Unset: EMAIL is acknowledged only. |
-| `QSOLINK_MAILBOX` | JSON-lines file for `MSG:`, such as `data/mailbox.jsonl`. Unset: MSG is acknowledged only. `GET /api/report` also reads it. |
+| `QSOLINK_MAILBOX` | JSON-lines file for `MSG:`, such as `data/mailbox.jsonl`. Each message gets an id (`M1`, `M2`, ...) that is never reused, even after a line is removed: the highest number issued is kept in a sidecar file next to it, `<mailbox>.seq` (for example `data/mailbox.jsonl.seq`), which is git-ignored with `*.seq`. Back it up with the mailbox. Unset: MSG is acknowledged only. `GET /api/report` also reads it. |
 | `QSOLINK_TRAFFIC` | JSON-lines traffic log that `GET /api/report` reads. Default `data/traffic.jsonl`. |
 | `QSOLINK_WX_CACHE` | Optional JSON file that keeps the last good forecast per ZIP across restarts. The in-memory cache works without it. |
 | `QSOLINK_HOOK_LOG` | Optional file. Each hook decision is appended as one JSON line. |
