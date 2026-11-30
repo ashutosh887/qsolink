@@ -9,6 +9,7 @@
     "test": "node --test --experimental-strip-types test/*.test.ts crew/test/*.test.mjs",
     "proof": "node --experimental-strip-types proof/run.mjs",
     "proof:gen": "node --experimental-strip-types proof/generate.mjs",
+    "replay:outage": "node --experimental-strip-types scripts/outage-replay.mjs",
     "setup:data": "node scripts/fetch-zcta.mjs",
     "build:site": "npm --prefix site ci && npm --prefix site run build",
     "grow:dict": "node --env-file=.env --experimental-strip-types scripts/grow-dict.mjs"

@@ -28,7 +28,7 @@ if (up.status !== "delivered") {
 const adaption = adaptionFromEnv();
 const reply = await handle(up.payload, { agent: args.includes("--direct") ? directAgentWith(adaption) : kiroAgent(), adaption });
 const down = await link.send(reply);
-console.log(reply);
+console.log(down.status === "delivered" ? reply : `ERR:${down.status === "cut" ? "TX CUT" : "LINK DROPPED"} KEY:${line}`);
 if (radio) {
   try {
     await radio.send(reply);

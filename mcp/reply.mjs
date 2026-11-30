@@ -16,6 +16,9 @@ function radiogram(args) {
   return rg;
 }
 
+// Model-supplied text is untrusted: one line, no CR or LF, before it reaches a header, an address or the mailbox.
+const oneLine = (v) => String(v ?? "").replace(/[\r\n\u0085\u2028\u2029]+/g, " ").trim();
+
 const refuse = (...fields) => isBusiness(fields.join(" ")) ? "ERR:PART97:NO BUSINESS TRAFFIC" : null;
 
 serve({
@@ -38,7 +41,7 @@ serve({
         format: { type: "string", enum: [...FORMATS], description: "FMT value from the parsed request, if present." }, },
       required: ["to", "subject", "body"],
     },
-    run: (a) => refuse(a.subject, a.body) ?? deliverEmail(String(a.to), String(a.subject), String(a.body), process.env, radiogram(a)),
+    run: (a) => refuse(a.subject, a.body) ?? deliverEmail(oneLine(a.to), oneLine(a.subject), oneLine(a.body), process.env, radiogram(a)),
   }, {
     name: "store_message",
     description: "Store a MSG request in the callsign's mailbox. Returns the acknowledgement text to put in the reply.",
@@ -49,6 +52,6 @@ serve({
         format: { type: "string", enum: [...FORMATS], description: "FMT value from the parsed request, if present." }, },
       required: ["callsign", "text"],
     },
-    run: (a) => refuse(a.text) ?? deliverMessage(String(a.callsign), String(a.text), process.env, radiogram(a)),
+    run: (a) => refuse(a.text) ?? deliverMessage(oneLine(a.callsign), oneLine(a.text), process.env, radiogram(a)),
   }],
 });

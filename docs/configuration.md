@@ -9,6 +9,7 @@ Copy `.env.example` to `.env`. Nothing in it is committed.
 | `KIRO_API_KEY` | Lets `kiro-cli` run without an interactive login, such as in CI. |
 | `APRS_FI_KEY` | aprs.fi API key for `POS:`. |
 | `PORT` | Web server port. Default 8787. |
+| `QSOLINK_HOST` | Address the server binds to. Default `127.0.0.1`, because the report and the export hold other people's traffic. |
 | `QSOLINK_MODE` | Byte-budget mode: `hf300` (256 bytes, default), `hf1200` (1024) or `vara` (4096). |
 | `QSOLINK_DROP_RATE`, `QSOLINK_FADE_RATE` | Simulated link losses, 0 to 1. Defaults 0.05 and 0.08. |
 | `QSOLINK_SMTP_HOST`, `QSOLINK_SMTP_PORT` | SMTP server for `EMAIL:`, such as MailHog on 127.0.0.1 port 1025 (the default port). Unset: EMAIL is acknowledged only. |
@@ -18,11 +19,24 @@ Copy `.env.example` to `.env`. Nothing in it is committed.
 | `QSOLINK_HOOK_LOG` | Optional file. Each hook decision is appended as one JSON line. |
 | `QSOLINK_TRANSPORT` | Unset: the simulated link. `kiss`: also send each signed reply to a TNC over KISS. Needs a licensed `QSOLINK_CALLSIGN`. See [kiss-transport.md](kiss-transport.md). |
 | `QSOLINK_KISS_HOST`, `QSOLINK_KISS_PORT` | TNC address for the KISS transport. Defaults 127.0.0.1 and 8001. |
+| `QSOLINK_KISS_TOKEN` | Bearer token that lets a non-loopback client key the transmitter through the HTTP server. Unset: loopback clients only. |
 | `ADAPTION_API_KEY`, `QSOLINK_ADAPTION` | Model steps run only when the key is set and `QSOLINK_ADAPTION=1`. See [model-steps.md](model-steps.md). |
 | `QSOLINK_ADAPTION_PER_IP_HOUR` | Model-step requests one IP may make per hour. Default 3. |
 | `QSOLINK_ADAPTION_GLOBAL_HOUR` | Model-step requests one server process allows per hour. Default 30. |
 | `QSOLINK_ADAPTION_DAILY` | Model-step requests one server process allows per 24 hours. Default 100. |
 | `QSOLINK_SQUEEZE_MODEL` | Squeeze model. Unset: `glm-5.3-flash`. `gemma`: hosted `gemma-4-31b-it`. Any other value is used as a model id. |
+| `QSOLINK_MODEL_DEADLINE_MS` | Longest one request may spend in model steps. Default 20000. At the deadline the running call is aborted and the model-free reply goes out. |
+| `QSOLINK_DRILL` | `1` or `true`: exercise mode. Replies and stored messages are marked `EXERCISE`. See [drill-mode.md](drill-mode.md). |
+| `QSOLINK_EXPORT_TOKEN` | Bearer token for the Winlink export. Unset: only a direct loopback client may export. Never served on Vercel. See [winlink-export.md](winlink-export.md). |
+| `QSOLINK_BUDGET_BYTES` | Byte budget the Crew net log counts against. Default 256, the `hf300` value. |
+| `QSOLINK_URL` | Crew poller: gateway address. Default `http://localhost:8787`. |
+| `DATA_DIR`, `INBOX_DIR`, `OUTBOX_DIR` | Crew: data folder, inbox and outbox. Defaults `data`, `data/inbox` and `data/outbox` under the app. |
+| `QSOLINK_MAX_PER_RUN` | Crew poller: lines handled per run. Default 10. |
+| `QSOLINK_POLL_BUDGET_MS` | Crew poller: time budget for one run. Default 160000. |
+| `QSOLINK_TIMEOUT_MS` | Crew poller: time allowed for one gateway call. Default 150000. |
+| `KIROCREW_PROXY_SECRET` | Crew dashboard: when set, it answers only requests the Crew gateway signed. Set by Crew. |
+| `QSOLINK_OUTBOX`, `QSOLINK_REQUEST` | Set by the gateway for one headless Kiro turn. Do not set. |
+| `VERCEL` | Set by Vercel. The gateway then ignores the KISS transport and refuses the export. |
 
 The server accepts 20 lines a minute per IP.
 

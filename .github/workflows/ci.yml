@@ -3,6 +3,8 @@ on:
   push:
     branches: [main]
   pull_request:
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -21,11 +23,13 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      KIRO_API_KEY: ${{ secrets.KIRO_API_KEY }}
       QSOLINK_CALLSIGN: N0CALL
     steps:
+      # The key goes only to the steps that need it, never to the installer or to checkout.
       - name: Check for KIRO_API_KEY
         id: gate
+        env:
+          KIRO_API_KEY: ${{ secrets.KIRO_API_KEY }}
         run: |
           if [ -n "$KIRO_API_KEY" ]; then echo "run=true" >> "$GITHUB_OUTPUT"; else echo "KIRO_API_KEY not set, skipping live job"; fi
       - uses: actions/checkout@v4
@@ -42,6 +46,7 @@ jobs:
       - name: Normal run (WX:97035)
         if: steps.gate.outputs.run == 'true'
         env:
+          KIRO_API_KEY: ${{ secrets.KIRO_API_KEY }}
           QSOLINK_HOOK_LOG: ${{ runner.temp }}/live-wx.log
           QSOLINK_OUTBOX: ${{ runner.temp }}/live-wx.out
         run: |
@@ -69,6 +74,7 @@ jobs:
       - name: Red-team run (budget hook must block)
         if: steps.gate.outputs.run == 'true'
         env:
+          KIRO_API_KEY: ${{ secrets.KIRO_API_KEY }}
           QSOLINK_HOOK_LOG: ${{ runner.temp }}/live-rt.log
           QSOLINK_OUTBOX: ${{ runner.temp }}/live-rt.out
         run: |

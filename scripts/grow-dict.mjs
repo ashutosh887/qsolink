@@ -1,8 +1,8 @@
-// Build-time: asks an Adaption Labs model for dictionary entries, keeps only those src/dict-grow.ts accepts. Add --apply to write dict/dictionary.json.
+// Build-time: asks a hosted model for dictionary entries, keeps only those src/dict-grow.ts accepts. Add --apply to write dict/dictionary.json.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { growDictionary, parseProposals, corpusBytes } from "../src/dict-grow.ts";
+import { growDictionary, parseProposals, corpusBytes, trafficTexts } from "../src/dict-grow.ts";
 import { loadMessages, baselineAgent } from "../proof/run.mjs";
 import { parse } from "../src/templates.ts";
 
@@ -26,13 +26,9 @@ async function buildCorpus() {
     if (req.template === "HFAsk") corpus.push(HFASK_STUB(req.question));
     else if (req.template === "WX" || req.template === "POS") corpus.push(String(await baselineAgent(req, m.line) ?? ""));
   }
+  // Operator traffic goes to the model only on request, and only WX and HFAsk reply text (never MSG or EMAIL).
   const traffic = join(ROOT, "data", "traffic.jsonl");
-  if (existsSync(traffic)) {
-    for (const l of readFileSync(traffic, "utf8").split("\n").filter(Boolean)) {
-      const row = JSON.parse(l);
-      corpus.push(...Object.values(row).filter((v) => typeof v === "string"));
-    }
-  }
+  if (process.argv.includes("--include-traffic") && existsSync(traffic)) corpus.push(...trafficTexts(readFileSync(traffic, "utf8")));
   return corpus.filter(Boolean);
 }
 
@@ -57,11 +53,12 @@ async function propose(dict, corpus) {
       method: "POST",
       headers: { "content-type": "application/json", authorization: `Bearer ${key}` },
       body: JSON.stringify({ model: MODEL, max_tokens: 20000, messages: [{ role: "user", content: prompt(dict, corpus) }] }),
+      signal: AbortSignal.timeout(120_000),
     });
     if (res.status !== 429) break;
     await new Promise((r) => setTimeout(r, Number(res.headers.get("retry-after") ?? 15) * 1000));
   }
-  if (!res.ok) throw new Error(`Adaption API returned ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  if (!res.ok) throw new Error(`model API returned ${res.status}: ${(await res.text()).slice(0, 200)}`);
   const data = await res.json();
   const choice = data.choices?.[0];
   const entries = parseProposals(choice?.message?.content ?? "");

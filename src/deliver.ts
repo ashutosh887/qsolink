@@ -21,16 +21,21 @@ function setting(env: Env, name: string): string | undefined {
   return v && !v.startsWith("${") ? v : undefined;
 }
 
-const oneLine = (s: string) => s.replace(/[\r\n]+/g, " ");
+const oneLine = (s: string) => s.replace(/[\r\n\u0085\u2028\u2029]+/g, " ");
+
+// A plain mailbox address: no angle brackets, spaces, quotes or control characters, so it cannot end an SMTP command or start a header.
+const ADDRESS = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/;
+export const isAddress = (s: string): boolean => s.length <= 254 && ADDRESS.test(s);
 
 // Speak SMTP to host:port. Rejects on a non-2xx/3xx reply, a socket error or a timeout.
 export function smtpSend(
   opts: { host: string; port: number; from: string; to: string; subject: string; body: string; timeoutMs?: number },
 ): Promise<void> {
   const { host, port, from, to, subject, body } = opts;
+  if (!isAddress(to) || !isAddress(from)) return Promise.reject(new Error("smtp: bad address"));
   const data = [
-    `From: <${from}>`,
-    `To: <${to}>`,
+    `From: <${oneLine(from)}>`,
+    `To: <${oneLine(to)}>`,
     `Subject: ${oneLine(subject)}`,
     `Date: ${new Date().toUTCString()}`,
     "",
@@ -103,6 +108,7 @@ export function readMailbox(file: string, callsign: string): MailboxEntry[] {
 // Send the email when QSOLINK_SMTP_HOST is set; otherwise acknowledge only. Throws if the server refuses.
 // A precedence goes into the subject and an ICS213 format lays the body out as the General Message line.
 export async function deliverEmail(to: string, subject: string, body: string, env: Env = process.env, rg: Radiogram = {}): Promise<string> {
+  if (!isAddress(to)) throw new Error("bad address");
   const host = setting(env, "QSOLINK_SMTP_HOST");
   const tag = radiogramTag(rg);
   if (!host) return `QUEUED EMAIL TO ${to}${tag}`;

@@ -4,6 +4,7 @@ import { buildRows } from "./gemma-dataset.mjs";
 import { createAdaption, MODELS, squeezeModelFrom } from "../src/adaption.ts";
 import { byteLength } from "../src/budget.ts";
 
+if (!process.env.ADAPTION_API_KEY) { console.error("ADAPTION_API_KEY is not set"); process.exit(1); }
 const n = Number(process.argv[2] ?? 12);
 const models = process.argv.slice(3).length ? process.argv.slice(3) : [MODELS.squeeze, "gemma"];
 // A seed the training rows did not use, and only the 256-byte rows.

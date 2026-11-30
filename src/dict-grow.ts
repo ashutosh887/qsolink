@@ -107,3 +107,18 @@ export async function growDictionary(
 ): Promise<GrowResult> {
   return filterProposals(await propose(dict, corpus), dict, corpus, english);
 }
+
+// Reply text of WX and HFAsk rows from a traffic log, the only traffic a third-party model may see. MSG and EMAIL rows,
+// operator lines, ghost lines and rows that do not parse are skipped, so one torn line cannot stop a run.
+export function trafficTexts(log: string): string[] {
+  const out: string[] = [];
+  for (const l of log.split("\n")) {
+    if (!l.trim()) continue;
+    let row: unknown;
+    try { row = JSON.parse(l); } catch { continue; }
+    if (!row || typeof row !== "object") continue;
+    const { template, reply } = row as { template?: unknown; reply?: unknown };
+    if ((template === "WX" || template === "HFAsk") && typeof reply === "string" && reply.trim()) out.push(reply);
+  }
+  return out;
+}

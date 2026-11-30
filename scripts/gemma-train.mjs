@@ -1,4 +1,4 @@
-// Uploads data/gemma-squeeze.jsonl to Adaption, starts an AutoScientist LoRA run on Gemma 4 31B, and polls it. State is kept in data/gemma-run.json.
+// Uploads data/gemma-squeeze.jsonl to the model host, starts an AutoScientist LoRA run on Gemma 4 31B, and polls it. State is kept in data/gemma-run.json.
 // Usage: node --env-file=.env scripts/gemma-train.mjs upload | recommend | run | status | download
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -21,6 +21,7 @@ async function api(method, path, body) {
     method,
     headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(30_000),
   });
   const text = await res.text();
   let json; try { json = JSON.parse(text); } catch { json = text; }
@@ -37,7 +38,7 @@ if (cmd === "upload") {
     source: { name: "qsolink-gemma-squeeze.jsonl", file_format: "jsonl", processing_mode: "raw", column_mapping: { prompt: "prompt", completion: "completion" } },
   });
   state.datasetId = created.dataset_id;
-  const put = await fetch(created.upload_instructions.url, { method: created.upload_instructions.method, body: bytes });
+  const put = await fetch(created.upload_instructions.url, { method: created.upload_instructions.method, body: bytes, signal: AbortSignal.timeout(300_000) });
   console.log(`PUT presigned url -> ${put.status}`);
   if (!put.ok) process.exit(1);
   const done = await api("POST", `/datasets/${state.datasetId}/upload/complete`, {
@@ -72,7 +73,7 @@ if (cmd === "upload") {
     console.log(JSON.stringify(await api("GET", `/datasets/${state.datasetId}/status`)));
   }
 } else if (cmd === "download") {
-  const res = await fetch(`${BASE}/autoscientist/${state.runId}/download`, { headers: { authorization: `Bearer ${KEY}` } });
+  const res = await fetch(`${BASE}/autoscientist/${state.runId}/download`, { headers: { authorization: `Bearer ${KEY}` }, signal: AbortSignal.timeout(300_000) });
   console.log(`GET download -> ${res.status}`);
   if (!res.ok) process.exit(1);
   writeFileSync(join(ROOT, "data", "gemma-adapter.tgz"), Buffer.from(await res.arrayBuffer()));

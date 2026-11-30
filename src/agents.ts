@@ -1,6 +1,6 @@
 // Agents that turn a parsed request into reply text: a no-model baseline and the headless Kiro runtime.
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, existsSync } from "node:fs";
+import { mkdtempSync, readFileSync, existsSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Agent } from "./gateway.ts";
@@ -36,14 +36,25 @@ export function kiroAgent(opts: { timeoutMs?: number; cwd?: string } = {}): Agen
         cwd: opts.cwd ?? process.cwd(),
         env: { ...process.env, QSOLINK_OUTBOX: outbox, QSOLINK_REQUEST: join(dir, "request.json") },
         stdio: ["ignore", "ignore", "ignore"],
+        detached: true, // its own process group, so a timeout can stop the MCP servers it started too
       });
-      const timer = setTimeout(() => p.kill("SIGKILL"), opts.timeoutMs ?? 120_000);
-      p.on("close", () => {
+      let reply: string | null = null;
+      const killGroup = () => {
+        try { if (p.pid) process.kill(-p.pid, "SIGKILL"); } catch { p.kill("SIGKILL"); }
+      };
+      const timer = setTimeout(killGroup, opts.timeoutMs ?? 120_000);
+      const finish = () => {
         clearTimeout(timer);
-        if (!existsSync(outbox)) return resolve(null);
-        const last = readFileSync(outbox, "utf8").trim().split("\n").pop();
-        try { const r = JSON.parse(last ?? "").reply; resolve(typeof r === "string" ? r : null); } catch { resolve(null); }
+        rmSync(dir, { recursive: true, force: true });
+        resolve(reply);
+      };
+      p.on("close", () => {
+        if (existsSync(outbox)) {
+          const last = readFileSync(outbox, "utf8").trim().split("\n").pop();
+          try { const r = JSON.parse(last ?? "").reply; reply = typeof r === "string" ? r : null; } catch { reply = null; }
+        }
+        finish();
       });
-      p.on("error", () => resolve(null));
+      p.on("error", finish);
     });
 }

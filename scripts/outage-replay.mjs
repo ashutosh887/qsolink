@@ -1,14 +1,16 @@
 // Measures how many WX requests over the proof ZIPs are still answered from the cache when NOAA is unreachable.
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, dirname } from "node:path";
+import { fileURLToPath } from "node:url";
 import { weatherFor, ageLabel } from "../src/weather.ts";
 import { finalize } from "../src/gateway.ts";
-import { DEFAULT_MODE, budgetFor } from "../src/budget.ts";
+import { DEFAULT_MODE, budgetFor, byteLength } from "../src/budget.ts";
 
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CALLSIGN = "N0CALL";
 const zips = [...new Set(
-  (await import("node:fs")).readFileSync("proof/messages.jsonl", "utf8").trim().split("\n")
+  readFileSync(join(ROOT, "proof", "messages.jsonl"), "utf8").trim().split("\n")
     .map((l) => JSON.parse(l)).filter((m) => m.template === "WX" && !m.malformed).map((m) => m.line.slice(3)),
 )];
 
@@ -39,7 +41,7 @@ async function run(f) {
       answered++;
       if (raw.startsWith("CACHED ")) cached++;
       const reply = finalize(raw, CALLSIGN);
-      if (new TextEncoder().encode(reply).length <= budget) fits++;
+      if (byteLength(reply) <= budget) fits++;
       if (reply.trimEnd().endsWith(CALLSIGN)) signed++;
     } catch { failed++; }
   }
@@ -60,5 +62,5 @@ const result = {
   warm,
   outageAfterWarm: { ...outage, ageLabel: ageLabel(3 * 3600_000) },
 };
-writeFileSync("proof/outage-replay.json", JSON.stringify(result, null, 2) + "\n");
+writeFileSync(join(ROOT, "proof", "outage-replay.json"), JSON.stringify(result, null, 2) + "\n");
 console.log(JSON.stringify(result, null, 2));

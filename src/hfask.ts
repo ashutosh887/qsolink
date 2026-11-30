@@ -39,17 +39,26 @@ export function hfaskAgent(search: Search, opts: { mode?: Mode; callsign?: strin
 }
 
 const TABLE: { keys: string[]; answer: string; url: string }[] = [
-  { keys: ["evac"], answer: "Evacuation: use the routes posted by county emergency management. Leave early. Take water, ID and medicine.", url: "https://www.ready.gov/evacuation" },
-  { keys: ["tornado"], answer: "Tornado warning: go to shelter in the lowest floor, interior room, away from windows.", url: "https://www.weather.gov/safety/tornado" },
-  { keys: ["flood"], answer: "Flash flood: move to higher ground. Never drive through a flooded road.", url: "https://www.weather.gov/safety/flood" },
-  { keys: ["water", "drink"], answer: "No water safe? Boil water for one minute before drinking water.", url: "https://www.ready.gov/water" },
+  { keys: ["evac*"], answer: "Evacuation: use the routes posted by county emergency management. Leave early. Take water, ID and medicine.", url: "https://www.ready.gov/evacuation" },
+  { keys: ["tornado*"], answer: "Tornado warning: go to shelter in the lowest floor, interior room, away from windows.", url: "https://www.weather.gov/safety/tornado" },
+  { keys: ["flood*"], answer: "Flash flood: move to higher ground. Never drive through a flooded road.", url: "https://www.weather.gov/safety/flood" },
+  { keys: ["water", "drink*"], answer: "No water safe? Boil water for one minute before drinking water.", url: "https://www.ready.gov/water" },
   { keys: ["power", "outage"], answer: "Power outage: use a generator outdoors only. Keep fridge shut. Check in on neighbors.", url: "https://www.ready.gov/power-outages" },
-  { keys: ["first aid", "bleed"], answer: "Bleeding: apply firm pressure with clean cloth. Call ambulance if bleeding continues.", url: "https://www.redcross.org/take-a-class/first-aid" },
+  { keys: ["first aid", "bleed*"], answer: "Bleeding: apply firm pressure with clean cloth. Call ambulance if bleeding continues.", url: "https://www.redcross.org/take-a-class/first-aid" },
 ];
+
+// A key matches a whole word, with an optional plural s. A trailing * marks a stem (evac*: evacuate, evacuation).
+// "waterloo" must not hit "water" and "powerpoint" must not hit "power".
+const keyPattern = (k: string): RegExp => {
+  const stem = k.endsWith("*");
+  const body = (stem ? k.slice(0, -1) : k).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, "\\s+");
+  return new RegExp(`(?<![a-z0-9])${body}${stem ? "[a-z]*" : "s?"}(?![a-z0-9])`);
+};
+const TABLE_PATTERNS = TABLE.map((r) => r.keys.map(keyPattern));
 
 export const staticSearch: Search = async (q) => {
   const s = q.toLowerCase();
-  const hit = TABLE.find((r) => r.keys.some((k) => s.includes(k)));
+  const hit = TABLE.find((_, i) => TABLE_PATTERNS[i].some((re) => re.test(s)));
   return hit ? { answer: hit.answer, url: hit.url } : null;
 };
 

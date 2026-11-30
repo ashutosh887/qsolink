@@ -2,7 +2,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 
-const USER_AGENT = "qsolink (github.com/ashutosh887/qsolink)";
+const USER_AGENT = "qsolink/0.1 (https://qsolink.vercel.app)";
 type Fetch = typeof fetch;
 
 function zipToLatLon(zip: string, file = "data/zcta.tsv"): { lat: number; lon: number } | null {
@@ -19,8 +19,8 @@ function zipToLatLon(zip: string, file = "data/zcta.tsv"): { lat: number; lon: n
   return null;
 }
 
-async function getJson(url: string, f: Fetch): Promise<any> {
-  const res = await f(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/geo+json" } });
+async function getJson(url: string, f: Fetch, signal?: AbortSignal): Promise<any> {
+  const res = await f(url, { headers: { "User-Agent": USER_AGENT, Accept: "application/geo+json" }, signal });
   if (!res.ok) throw new Error(`${url} -> ${res.status}`);
   return res.json();
 }
@@ -70,6 +70,7 @@ export function ageLabel(ms: number): string {
 }
 
 const WX_TIMEOUT_MS = 8000;
+const POS_TIMEOUT_MS = 5000;
 
 // Live forecast when NOAA answers. When it fails or times out, the last good forecast for the ZIP,
 // prefixed CACHED <age>:. With no cached forecast, the NOAA error propagates as before.
@@ -84,11 +85,13 @@ export async function weatherFor(
   const env = opts.env ?? process.env;
   const now = opts.now ?? Date.now;
   const file = cacheFile(env);
+  const ctl = new AbortController();
   try {
-    const text = await withTimeout(liveWeather(loc, f), opts.timeoutMs ?? WX_TIMEOUT_MS);
+    const text = await withTimeout(liveWeather(loc, f, ctl.signal), opts.timeoutMs ?? WX_TIMEOUT_MS);
     remember(zip, text, now(), file);
     return text;
   } catch (err) {
+    ctl.abort(); // a timed-out request must not keep its socket open
     const hit = recall(zip, file);
     if (!hit) throw err;
     return `CACHED ${ageLabel(now() - hit.at)}: ${hit.text}`;
@@ -101,11 +104,11 @@ function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
   return Promise.race([p, t]).finally(() => clearTimeout(timer));
 }
 
-async function liveWeather(loc: { lat: number; lon: number }, f: Fetch): Promise<string> {
-  const point = await getJson(`https://api.weather.gov/points/${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`, f);
+async function liveWeather(loc: { lat: number; lon: number }, f: Fetch, signal: AbortSignal): Promise<string> {
+  const point = await getJson(`https://api.weather.gov/points/${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`, f, signal);
   const [forecast, alerts] = await Promise.all([
-    getJson(point.properties.forecast, f),
-    getJson(`https://api.weather.gov/alerts/active?point=${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`, f),
+    getJson(point.properties.forecast, f, signal),
+    getJson(`https://api.weather.gov/alerts/active?point=${loc.lat.toFixed(4)},${loc.lon.toFixed(4)}`, f, signal),
   ]);
   const periods = (forecast.properties.periods as any[]).slice(0, 2).map(
     (p) => `${p.name}: ${p.shortForecast}, ${p.temperature}${p.temperatureUnit}, wind ${p.windSpeed} ${p.windDirection}`,
@@ -117,9 +120,14 @@ async function liveWeather(loc: { lat: number; lon: number }, f: Fetch): Promise
 export async function positionFor(callsign: string, key: string | undefined, f: Fetch = fetch): Promise<string> {
   if (!key) return "NO SOURCE: APRS key not set";
   const url = `https://api.aprs.fi/api/get?name=${encodeURIComponent(callsign)}&what=loc&apikey=${encodeURIComponent(key)}&format=json`;
-  const res = await f(url, { headers: { "User-Agent": USER_AGENT } });
-  if (!res.ok) return "NO SOURCE: aprs.fi error";
-  const j: any = await res.json();
+  let j: any;
+  try {
+    const res = await f(url, { headers: { "User-Agent": USER_AGENT }, signal: AbortSignal.timeout(POS_TIMEOUT_MS) });
+    if (!res.ok) return "NO SOURCE: aprs.fi error";
+    j = await res.json();
+  } catch {
+    return "NO SOURCE: aprs.fi unreachable";
+  }
   const e = j.entries?.[0];
   if (j.result !== "ok" || !e) return "NO SOURCE: callsign not found on aprs.fi";
   return `${e.name} at ${e.lat},${e.lng} seen ${new Date(Number(e.lasttime) * 1000).toISOString()} (data: aprs.fi)`;
