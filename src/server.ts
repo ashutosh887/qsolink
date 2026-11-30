@@ -140,8 +140,8 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
       const url = new URL(req.url ?? "/", "http://localhost");
       if (url.pathname === "/api/report") {
         if (req.method !== "GET" && req.method !== "HEAD") return send(405, { error: "GET only" });
-        if (!exportAllowed(req.socket.remoteAddress, req.headers)) return send(403, { error: "the report is for the station's own operator" });
-        if (adminLimited(req.socket.remoteAddress ?? "?")) return send(429, { error: "too many report requests, wait a minute" });
+        if (!exportAllowed(req.socket?.remoteAddress, req.headers)) return send(403, { error: "the report is for the station's own operator" });
+        if (adminLimited(req.socket?.remoteAddress ?? "?")) return send(429, { error: "too many report requests, wait a minute" });
         const md = await readReport({
           traffic: opts.trafficLog ?? process.env.QSOLINK_TRAFFIC ?? "data/traffic.jsonl",
           mailbox: opts.mailbox ?? process.env.QSOLINK_MAILBOX,
@@ -151,8 +151,8 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
       }
       if (url.pathname === "/api/export/winlink") {
         if (req.method !== "GET" && req.method !== "HEAD") return send(405, { error: "GET only" });
-        if (!exportAllowed(req.socket.remoteAddress, req.headers)) return send(403, { error: "export is for the station's own operator" });
-        if (adminLimited(req.socket.remoteAddress ?? "?")) return send(429, { error: "too many export requests, wait a minute" });
+        if (!exportAllowed(req.socket?.remoteAddress, req.headers)) return send(403, { error: "export is for the station's own operator" });
+        if (adminLimited(req.socket?.remoteAddress ?? "?")) return send(429, { error: "too many export requests, wait a minute" });
         const file = opts.mailbox ?? process.env.QSOLINK_MAILBOX;
         if (!file) return send(404, { error: "QSOLINK_MAILBOX is not set" });
         const id = url.searchParams.get("id") ?? undefined;
@@ -162,7 +162,7 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
       }
       if (url.pathname === "/api/key") {
         if (req.method !== "POST") return send(405, { error: "POST only" });
-        const ip = clientIp(req.headers, req.socket.remoteAddress);
+        const ip = clientIp(req.headers, req.socket?.remoteAddress);
         if (limited(ip)) return send(429, { error: `The gateway takes ${limit} lines a minute. Wait a minute, then key the same line.` });
         // Collect bytes and decode once, so a multi-byte character split across chunks stays whole.
         const chunks: Buffer[] = [];
@@ -204,7 +204,7 @@ export function createHandler(opts: ServerOptions = {}): (req: IncomingMessage, 
         const handled = await handleDetailed(line, { agent, callsign, mode, adaption: guard?.adaption ?? null });
         const { reply, decisions, noSource } = drill ? markHandled(handled, callsign, mode) : handled;
         const use = guard?.use() ?? null;
-        const onAir = await transmit(reply, mayKey(req.socket.remoteAddress, req.headers));
+        const onAir = await transmit(reply, mayKey(req.socket?.remoteAddress, req.headers));
         const radioField = onAir ? { radio: onAir } : {};
         timeline.push({ t: up.ms, event: "gateway-reply", bytes: byteLength(reply) });
         const down = await link.send(reply);
