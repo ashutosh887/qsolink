@@ -211,3 +211,83 @@ Not proven:
 - That `test/compress.test.ts` passed or failed inside that hook. The session log has no exit code or output for the save hook, and the agent saw none. The same script run by hand (`node .kiro/hooks/scripts/dev-test.mjs test/compress.test.ts`) and `test/hook-scripts.test.ts` cover the behaviour.
 - The `src/templates.ts`, `src/budget.ts` and `proof-on-save` hooks were not triggered here; they share the trigger and file format of the one that fired.
 - Nothing was run in the Kiro IDE.
+
+## Runtime agent isolation (30 Nov 2026)
+
+Problem: kiro-cli 3.7.1 with `--v3` loads every always-on or frontmatter-less steering file of its working folder into a custom agent, even though the agent's `resources` list only three files. `chat.disableInheritingDefaultResources` (workspace and global) had no effect, and `kiro-cli chat --help` has no flag to point the agent at another workspace.
+
+Fix: `kiroAgent` in `src/agents.ts` now runs kiro-cli in a clean workspace built per call inside its temp folder (`buildRuntimeWorkspace`). The workspace holds four files: `.kiro/agents/qsolink.json` (MCP server paths and hook commands rewritten to absolute repo paths), `.kiro/steering/part97.md`, `.kiro/steering/product.md` and `dict/README.md`. The call passes `--trust-workspace` because the folder is new. `test/agents-isolation.test.ts` asserts the exact file list and the absolute paths. An explicit `cwd` option still overrides the workspace, as the fake-kiro tests use it.
+
+Side fix: the ZIP table path in `src/weather.ts` was relative to the working folder, so the first isolated run answered `ERR:NO SOURCE KEY`. It is now anchored to the repo.
+
+Run:
+
+```
+QSOLINK_HOOK_LOG=/tmp/qsiso-hook.log QSOLINK_AGENT=kiro QSOLINK_CALLSIGN=N0CALL node src/cli.ts "WX:97035"
+```
+
+Reply (131 bytes, ends with the callsign): `WX 97035 Tonight: Light Rain, 45F, wind 3 to 15 mph ENE. Monday: Light Rain, 54F, wind 8 to 21 mph S. ALERTS: Wind Advisory. N0CALL`
+
+Hook log, trimmed: template parsed `WX:97035`; budget allow 128/256; part97 block (`NO CALLSIGN`, first draft); budget allow 131/256; part97 allow.
+
+Session `messages.jsonl` for the run: the `steering_inclusion` event lists only `part97.md` and `product.md`; `dict/README.md` is present as an agent resource; `memory.md` and `planning-context.md` appear zero times. The same command before the fix listed six steering files.
+
+Note: relative values of `QSOLINK_MAILBOX` or `QSOLINK_WX_CACHE` now resolve against the temp workspace under the kiro runtime, so use absolute paths there.
+
+## Crew app inside a live Crew gateway (30 Nov 2026)
+
+This run puts the `crew/` app inside a running Kiro Crew 0.13.1 gateway and drives it only through Crew: `kirocrew cron trigger`, the gateway's own cron scheduler, the dashboard proxy and Crew's notification file. No script was called by hand. Times are UTC, on 30 Nov 2026.
+
+Setup:
+
+- A throwaway Crew home, so the default home was not touched: `KIROCREW_HOME=/tmp/kc-live KIRO_HOME=/tmp/kc-live/kiro kirocrew gateway --port 5499`. The default home had no gateway and no apps before (`kirocrew app list` printed `No apps installed.`) and the same output after. The throwaway home was stopped with `kirocrew stop`.
+- The QSOLink gateway was not running before. I started it with `PORT=8787 node src/server.ts` from the repo, and stopped it at the end.
+- `kirocrew app install ./crew`, then `kirocrew config set agent.apps_allow_third_party true` (the first `app enable` was refused by the execution policy until this was set), then `kirocrew app enable qsolink-crew`. The gateway reported 1 agent, 2 skills and a backend on port 9100. `kirocrew cron list` showed `45eab81b qsolink-crew/poll-mailbox` (1m), `edc49f2c qsolink-crew/net-log` (1h) and `101d3f02 qsolink-crew/keeper-check` (1h).
+- Crew keeps its evidence in the Crew home: `notifications.jsonl` (one JSON line per notification), `cron-history/<job id>.jsonl` (one line per run with `status` and `idle`), and `crons.json` (`auto_paused`, `user_paused`). The app's files are in `apps/qsolink-crew/data/`.
+
+### 1. poll-mailbox cron
+
+Three lines in `data/inbox/`: `W1AW.txt` = `WX:97035`, `K7ABC.txt` = `HFAsk:what is a dipole`, `N0BAD.txt` = `WX:9703`. At 05:31:54 `kirocrew cron trigger 45eab81b`. About 6 s later:
+
+```
+status.json  {"ok":true,"processed":3,"pending":0,"error":null}
+outbox/W1AW-1796016712456.txt  Tonight: Light Rain, 45F, wind 3 to 15 mph ENE Monday: Light Rain, 54F, wind 8 to 21 mph S ALERTS: Wind Advisory N0CALL   (119 bytes, ok)
+outbox/N0BAD-1796016712456.txt ERR:BAD ZIP KEY:WX:97035 N0CALL
+outbox/K7ABC-1796016712456.txt ERR:TX CUT KEY:HFAsk:what is a dipole
+traffic.jsonl  3 rows (WX ok 119 B, WX ghost, HFAsk ghost)
+```
+
+The HFAsk ghost line is the gateway's simulated link dropping the reply, so it is the designed ghost line and not a Crew fault. The cron history line for the run is `status: success, idle: false`.
+
+### 2. Gateway down and recovery
+
+At about 05:33 I stopped the QSOLink gateway (`lsof -i :8787` empty), put `DOWN1.txt` (`WX:97035`) in the inbox and triggered the cron three times, 13 s apart (05:33:26, 05:33:39, 05:33:52).
+
+- `notifications.jsonl` gained exactly one line, at 05:33:27: `QSOLink gateway is not answering: gateway unreachable: ECONNREFUSED. 1 line(s) wait in data/inbox/. Start it with npm start ... You get no more notices until it recovers.`
+- The second and third runs sent nothing. The cron history shows all three as `status: success, idle: true` (skipped runs). `crons.json` had `user_paused: false, auto_paused: false`.
+- `data/gateway-down` existed and `status.json` read `ok: false, pending: 1, error: gateway unreachable: ECONNREFUSED`.
+
+I restarted the gateway and triggered the cron at 05:34:23 and again about 15 s later.
+
+- `notifications.jsonl` gained one line at 05:34:26: `QSOLink gateway is answering again. 1 line(s) answered, 0 pending.` The file then held exactly two lines for the whole down and up cycle.
+- `outbox/DOWN1-1796016804060.txt` held the weather reply. `data/gateway-down` was gone. The second trigger was a skipped run with no new notice. `auto_paused` stayed false.
+
+### 3. net-log cron
+
+At 05:34:57 `kirocrew cron trigger edc49f2c` wrote `data/net-log.jsonl` (one entry) and `data/net-log.txt`:
+
+```
+Messages: 4 (WX 3, HFAsk 1)
+Answered 2, ghost lines 2, refused by the poller 0. Ghost-line rate 50%.
+Reply bytes: average 77, largest 119, budget 256 per reply. Budget use 29.9%. Over budget: 0.
+Cached weather replies: 0.
+Top failure: BAD ZIP (1).
+```
+
+A second trigger was a skipped run (no traffic since the last entry), and `net-log.jsonl` stayed at one line. The `keeper-check` agent was not triggered in this run.
+
+### 4. Dashboard
+
+With the dashboard token from `kirocrew token`, `GET /apps/qsolink-crew/api/traffic` and `/api/net-log` on port 5499 returned the rows and the entry above. Headless Chrome loaded `http://localhost:5499/apps/qsolink-crew` and the page text showed the ghost-line count (2), average reply (77), the net-log tiles (ghost-line rate 50%, budget use 29.9%), the after-action text and the traffic table with the `W1AW` row. The `DOWN1` row showed callsign `UNKNOWN`, which is the documented result for an inbox file name that is not a callsign.
+
+Result: no defect found in `crew/`, so no code change and no new test. Not covered: the scheduler's own once-a-minute firing was seen only as the `scheduled` run at 05:32:57 (idle), and the `keeper-check` agent turn.

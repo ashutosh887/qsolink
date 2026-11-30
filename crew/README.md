@@ -232,7 +232,16 @@ On 29 November 2026 I also ran one full pass on a throwaway Crew home (port 5499
 - The second run read the file and replied: "Gateway is up (http://localhost:8791), the status is 1 minute old, and 0 lines are pending." It took 211 s.
 - Not run: the manifest's default path on a default Crew home. The test home was outside `~/.kiro/crew`, so I put the test path in the cron message with `kirocrew cron update`. The keeper-down branch was not triggered.
 
-On 29 November 2026 I ran the net log locally, without Crew, against a gateway on a spare port with its NOAA access cut off (an unreachable proxy), so weather lines came back from the forecast cache as `CACHED`. The poller answered seven lines. `node src/net-log-run.mjs` wrote one entry: 7 messages (WX 6, HFAsk 1), 5 answered and 2 ghost lines, ghost-line rate 28.6%, average reply 99 bytes, 38.8% of the 256-byte budget, 5 cached weather replies and top failure NO SOURCE. An earlier batch of five ghost lines made the first entry's window; the second run's window started at the first one's `to` and counted only the new seven. `/api/net-log` returned the entry. Not run: the `net-log` cron inside a Crew gateway, and the `keeper-check` turn that quotes `net-log.txt`. Only the manifest test covers those.
+On 29 November 2026 I ran the net log locally, without Crew, against a gateway on a spare port with its NOAA access cut off (an unreachable proxy), so weather lines came back from the forecast cache as `CACHED`. The poller answered seven lines. `node src/net-log-run.mjs` wrote one entry: 7 messages (WX 6, HFAsk 1), 5 answered and 2 ghost lines, ghost-line rate 28.6%, average reply 99 bytes, 38.8% of the 256-byte budget, 5 cached weather replies and top failure NO SOURCE. An earlier batch of five ghost lines made the first entry's window; the second run's window started at the first one's `to` and counted only the new seven. `/api/net-log` returned the entry. Not run in that pass: the `net-log` cron inside a Crew gateway, and the `keeper-check` turn that quotes `net-log.txt`.
+
+On 30 November 2026 I ran the app inside a live Crew 0.13.1 gateway (throwaway home, port 5499) against a QSOLink gateway on port 8787, using only `kirocrew cron trigger`, Crew's notification file and cron history, and the dashboard proxy:
+
+- `poll-mailbox` answered three inbox lines (one weather reply, one bad-ZIP ghost line, one dropped-link ghost line) and wrote the outbox files, three traffic rows and `status.json`.
+- With the QSOLink gateway stopped, three polls produced one Crew notification and three skipped runs. The cron was not auto-paused. After the gateway restarted, the next poll answered the waiting line and sent one recovery notification. The notification file held exactly two lines.
+- The `net-log` cron wrote `net-log.jsonl` and `net-log.txt` (4 messages, ghost-line rate 50%, 29.9% of the 256-byte budget). A second trigger with no new traffic was skipped.
+- The dashboard page loaded through the Crew proxy and showed the traffic table and the net-log tiles.
+
+Commands, times and outputs are in [docs/live-runs.md](../docs/live-runs.md). Still not run: the `keeper-check` agent turn that quotes `net-log.txt`, and a default Crew home with the manifest's default paths.
 
 ## Related
 

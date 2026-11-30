@@ -9,7 +9,7 @@
 [![ci](https://github.com/ashutosh887/qsolink/actions/workflows/ci.yml/badge.svg)](https://github.com/ashutosh887/qsolink/actions/workflows/ci.yml)
 [![licence: MIT](https://img.shields.io/badge/licence-MIT-green.svg)](LICENSE)
 ![node](https://img.shields.io/badge/node-%E2%89%A522.18-blue.svg)
-![tests](https://img.shields.io/badge/tests-465%20pass-brightgreen.svg)
+![tests](https://img.shields.io/badge/tests-475%20pass-brightgreen.svg)
 ![built with Kiro](https://img.shields.io/badge/built%20with-Kiro-7c3aed.svg)
 
 [Site](https://qsolink.vercel.app) · [Demo](https://qsolink.vercel.app/demo) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Results](#results) · [Built with Kiro](#built-with-kiro) · [Crew app](#kiro-crew-app) · [Part 97](#fcc-part-97) · [Docs](#docs)
@@ -149,7 +149,7 @@ The live runtime caught three problems the unit tests could not: an agent config
 
 ## Kiro Crew app
 
-`crew/` is a Kiro Crew app that runs the gateway unattended. A cron script reads `data/inbox/*.txt` every 60 seconds and sends each line to the gateway. A dashboard lists the traffic and the ghost lines, and a failed poll sends a notification. An hourly net log counts traffic and writes a plain-text after-action summary. The app has 53 of the 465 tests. The net-log cron has not run inside a live Crew gateway. See [crew/README.md](crew/README.md).
+`crew/` is a Kiro Crew app that runs the gateway unattended. A cron script reads `data/inbox/*.txt` every 60 seconds and sends each line to the gateway. A dashboard lists the traffic and the ghost lines, and a failed poll sends a notification. An hourly net log counts traffic and writes a plain-text after-action summary. The app has 53 of the 475 tests. The net-log cron has not run inside a live Crew gateway. See [crew/README.md](crew/README.md).
 
 ```sh
 kirocrew app install ./crew
@@ -176,7 +176,7 @@ Next: a run of the KISS transport against a TNC and a radio (it has only met a f
 ## Testing
 
 ```sh
-npm test         # 465 tests: test/*.test.ts and crew/test/*.test.mjs
+npm test         # 475 tests: test/*.test.ts and crew/test/*.test.mjs
 npm run proof    # the 200-request proof run, writes proof/results.md
 ```
 
