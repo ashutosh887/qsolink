@@ -1,7 +1,8 @@
 // Poll logic: send each inbox/*.txt line to the QSOLink gateway, write the reply to outbox/ and log a traffic row.
 // Retries are left to the next run by keeping the inbox file in place.
+// A reply goes to outbox/<stem>-<inbox mtime in ms>.txt, so a reused inbox name (W1AW.txt again) never meets an older reply.
 // A run with a deadline never starts a request that could outlast it, so the cron script's kill never lands mid-request.
-import { appendFile, mkdir, readFile, readdir, rename, stat, writeFile, access } from "node:fs/promises";
+import { appendFile, mkdir, readFile, readdir, rename, rm, stat, writeFile, access } from "node:fs/promises";
 import { join } from "node:path";
 import { makeRow, toJsonl } from "./traffic.mjs";
 
@@ -46,6 +47,27 @@ export function lineFrom(text) {
   return text.split(/\r?\n/).map((l) => l.trim()).find((l) => l) ?? "";
 }
 
+// outbox name for an inbox file: same file, same name after a crash; a rewritten file gets a new name
+export function outboxName(file, mtimeMs) {
+  return `${file.replace(/\.[^.]*$/, "")}-${Math.round(mtimeMs)}.txt`;
+}
+
+// Gateway-down notice state in data/gateway-down: "down" on the first failed poll, "recovered" on the first good poll after, null otherwise.
+export async function gatewayNotice(data, failed) {
+  const marker = join(data, "gateway-down");
+  const wasDown = await exists(marker);
+  if (failed && !wasDown) {
+    await mkdir(data, { recursive: true });
+    await writeFile(marker, "");
+    return "down";
+  }
+  if (!failed && wasDown) {
+    await rm(marker, { force: true });
+    return "recovered";
+  }
+  return null;
+}
+
 async function moveToDone(inbox, file, now) {
   const done = join(inbox, "done");
   await mkdir(done, { recursive: true });
@@ -76,17 +98,18 @@ export async function pollOnce(opts = {}) {
     .map((e) => e.name)
     .sort();
 
-  const result = { pending: names.length, processed: 0, rows: [], error: null, deferred: false };
+  const result = { pending: names.length, processed: 0, rows: [], error: null, deferred: false, notice: null };
   for (const file of names) {
     if (result.processed >= max) break;
     if (now() + timeoutMs > deadline) {
       result.deferred = true; // the next request might not finish in time; its line stays in the inbox
       break;
     }
-    const age = now() - (await stat(join(inbox, file))).mtimeMs;
-    if (age < minAgeMs) continue; // still being written
+    const { mtimeMs } = await stat(join(inbox, file));
+    if (now() - mtimeMs < minAgeMs) continue; // still being written
 
-    const outPath = join(outbox, file);
+    const outName = outboxName(file, mtimeMs);
+    const outPath = join(outbox, outName);
     // A crash after the outbox write must not cost a second gateway call or a duplicate row.
     if (await exists(outPath)) {
       await moveToDone(inbox, file, now());
@@ -115,7 +138,7 @@ export async function pollOnce(opts = {}) {
       }
     }
 
-    const row = makeRow({ time: now(), file, line, reply, nextLine, rejected });
+    const row = makeRow({ time: now(), file: outName, line, reply, nextLine, rejected });
     await writeFile(outPath, reply + "\n");
     await appendFile(join(data, "traffic.jsonl"), toJsonl(row));
     await moveToDone(inbox, file, now());
@@ -124,6 +147,7 @@ export async function pollOnce(opts = {}) {
   }
 
   result.pending = Math.max(0, names.length - result.processed);
+  result.notice = await gatewayNotice(data, result.error !== null);
   const status = { time: new Date(now()).toISOString(), ok: result.error === null, gateway: url, processed: result.processed, pending: result.pending, error: result.error };
   const tmp = join(data, "status.json.tmp");
   await writeFile(tmp, JSON.stringify(status) + "\n");

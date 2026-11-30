@@ -21,9 +21,9 @@
 This app runs that gateway unattended inside [Kiro Crew](https://kiro.dev/docs/crew):
 
 - A cron script reads `data/inbox/*.txt` every 60 seconds and sends each line to the gateway. It makes no model call. A poll stops starting requests when the time left cannot fit another one, so Crew never kills it mid-request. The remaining lines wait for the next poll.
-- Replies go to `data/outbox/`. Each exchange adds one row to `data/traffic.jsonl`.
+- Replies go to `data/outbox/<stem>-<ms>.txt`, where `<stem>` is the inbox file name without `.txt` and `<ms>` is the inbox file's modification time in milliseconds. Keying a new line under the same name later gets a new reply file. Each exchange adds one row to `data/traffic.jsonl`.
 - A dashboard page in Crew lists the traffic, the ghost lines and whether the last poll reached the gateway.
-- When the gateway is down, every failed poll sends a Crew notification, so you get one per minute until it recovers. The lines stay in the inbox and the next run retries them.
+- When the gateway goes down, the first failed poll sends one Crew notification, and the first good poll after it sends one more to say it is back. The polls in between send nothing and end as skipped runs, so Crew does not auto-pause the cron after repeated failures. The lines stay in the inbox and every run retries them. The state is the file `data/gateway-down`.
 - A second cron script, `net-log`, runs once an hour. It counts the traffic since its last entry and appends one entry to `data/net-log.jsonl`. It also writes a plain-text after-action summary to `data/net-log.txt`. The entry has messages per template, ghost lines and the ghost-line rate, reply bytes against the byte budget, cached weather replies and the top failure. Code computes every number, with no model call. The dashboard shows the latest entry.
 - A keeper agent owns the goal "keep the gateway answering". It reads `data/status.json` and `data/net-log.txt` once an hour, reports what blocks the gateway and quotes the net-log numbers as written.
 
@@ -57,7 +57,11 @@ flowchart LR
   C1 -. "gateway down: notify" .-> N["Crew notification"]
 ```
 
-Each inbox file holds one operator line, the first non-empty line of the file. The file name starts with the operator callsign (`W1AW.txt`, `W1AW-7_0930.txt`). After a reply, the poller moves the file to `data/inbox/done/`.
+Each inbox file holds one operator line, the first non-empty line of the file. The file name starts with the operator callsign (`W1AW.txt`, `W1AW-7_0930.txt`). After a reply, the poller moves the file to `data/inbox/done/`, so the same name can be used again. The reply for `W1AW.txt` is `data/outbox/W1AW-<ms>.txt`, and the `file` field of the traffic row names it. Pick the newest `W1AW-*.txt` in the outbox for the latest answer. Writing the next line to `W1AW.txt` before the poller has moved the first one overwrites it, so wait for the file to disappear from `data/inbox/`.
+
+### Drill mode and Winlink export
+
+These live in the gateway, not in this app. With `QSOLINK_DRILL=1` on the gateway, every reply carries the word `EXERCISE`: before ` KEY:` on a ghost line, before the callsign on any other reply. A drill ghost line still starts with `ERR:` and still ends with the callsign, so the poller classifies it as a ghost line, the traffic row and the dashboard are unchanged, and the net log counts it with the same failure reason as a live one (it drops `EXERCISE` and the trailing callsign before it groups). The Winlink-style message export is the gateway's `GET /api/export/winlink`, built from the gateway's mailbox. This app neither calls nor changes it.
 
 Every failure is a ghost line that names the next line to key, and every reply ends with the station callsign (47 CFR 97.119(a)). The gateway enforces both. The poller writes its own ghost line in two cases: the line is longer than 300 characters, or the gateway refuses it with a 4xx status other than 429. That ghost line ends with `QSOLINK_CALLSIGN`.
 
@@ -76,7 +80,7 @@ Each exchange appends one row to `data/traffic.jsonl`:
 | `lineBytes` | UTF-8 bytes of the operator line |
 | `ghost` | next line to key when the reply is a failure, else `null` |
 | `status` | `ok`, `ghost` (gateway sent `ERR:`) or `rejected` (poller refused the line) |
-| `file` | inbox file name |
+| `file` | outbox file name of the reply, `<inbox name without .txt>-<ms>.txt` |
 
 ### Net log
 
@@ -89,7 +93,7 @@ Each entry in `data/net-log.jsonl` covers the window from the previous entry's `
 | `ok`, `ghosts`, `rejected` | answered, `ERR:` replies from the gateway, lines the poller refused. They add up to `total` |
 | `ghostRatePct` | (`ghosts` + `rejected`) / `total`, percent, one decimal |
 | `avgBytes`, `maxBytes`, `overBudget` | reply sizes, and replies over `budget` |
-| `budget`, `budgetUsePct` | per-reply byte budget (`QSOLINK_BUDGET_BYTES`), and total bytes / (`total` x `budget`) |
+| `budget`, `budgetUsePct` | per-reply byte budget (see `QSOLINK_MODE` and `QSOLINK_BUDGET_BYTES` under Configuration), and total bytes / (`total` x `budget`) |
 | `cached` | ok replies that start with `CACHED <age>:`, the NOAA outage replay |
 | `failures`, `topFailure` | count per `ERR:` reason read from the outbox file, and the most frequent one |
 
@@ -159,7 +163,8 @@ Set these in `.env` in the app folder (`src/poll.mjs` and the npm scripts read i
 | `QSOLINK_MAX_PER_RUN` | `10` | Files handled per run. The gateway allows 20 requests a minute. |
 | `QSOLINK_TIMEOUT_MS` | `150000` | Per-request timeout. The gateway's agent can take up to 120 s. |
 | `QSOLINK_POLL_BUDGET_MS` | `160000` | Time one poll may run. The poller starts a request only if `QSOLINK_TIMEOUT_MS` still fits before this deadline, and leaves the other lines in the inbox for the next run. The cron script kills a poll at 170 s, so keep this below that. With the defaults, the first request of a poll always starts and a second starts only if the first took 10 s or less. |
-| `QSOLINK_BUDGET_BYTES` | `256` | Byte budget the net log measures replies against. Set it to the gateway's value for your mode (`hf300` is 256). |
+| `QSOLINK_MODE` | `hf300` | Gateway byte-budget mode the net log measures replies against: `hf300` is 256 bytes, `hf1200` 1024, `vara` 4096. The table mirrors `BUDGETS` in `src/budget.ts`, and a test fails if they differ. An unknown value gives `hf300`. |
+| `QSOLINK_BUDGET_BYTES` | unset | Optional. A byte budget that overrides the `QSOLINK_MODE` value. |
 | `INBOX_DIR`, `OUTBOX_DIR`, `DATA_DIR` | `data/inbox`, `data/outbox`, `data` | Mailbox and data folders. |
 | `PORT` | `8790` | Port for `npm run dashboard`. Crew sets its own. |
 
@@ -207,7 +212,7 @@ data/                       runtime mailbox, traffic log, status (created at run
 
 On 28 and 29 November 2026 I checked the app against a Kiro Crew 0.13.1 gateway (installed from the signed release into a throwaway data home) and a local QSOLink gateway:
 
-- 40 tests pass. The poller tests use a fake gateway and a fake clock.
+- 53 tests pass (`npm test` in `crew/`). The poller tests use a fake gateway and a fake clock.
 - The app installed, enabled and registered both crons, the `gateway-keeper` agent and the backend. `kirocrew cron list` shows `qsolink-crew/poll-mailbox` every 1m and `qsolink-crew/keeper-check` every 1h. The page mounted in the Crew sidebar with the app icon.
 - A triggered `poll-mailbox` run answered `WX`, `POS`, `HFAsk` and `EMAIL` lines. Bad lines produced ghost lines (`ERR:BAD ZIP KEY:WX:97035 N0CALL`). The run wrote rows, outbox files and `status.json`.
 - With `QSOLINK_POLL_BUDGET_MS` set below one request timeout, a poll against the live gateway started no request, left the line in the inbox and reported `1 pending: no time left for another request`.

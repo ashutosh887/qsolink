@@ -26,5 +26,5 @@ const result = await pollOnce({
   deadline: started + budgetMs,
 });
 
-console.log(JSON.stringify({ processed: result.processed, pending: result.pending, deferred: result.deferred, ghosts: result.rows.filter((r) => r.status !== "ok").length, error: result.error }));
+console.log(JSON.stringify({ processed: result.processed, pending: result.pending, deferred: result.deferred, ghosts: result.rows.filter((r) => r.status !== "ok").length, error: result.error, notice: result.notice }));
 process.exit(result.error ? 1 : 0);

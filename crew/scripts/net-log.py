@@ -7,13 +7,17 @@ from pathlib import Path
 from kiro_crew.cron_script import Skip
 
 ROOT = Path(__file__).resolve().parent.parent
+NET_LOG_TIMEOUT = 45  # the manifest timeout is 50; this one fires first so the failure is reported
 
 
 def run(ctx):
     node = shutil.which("node")
     if not node:
         raise RuntimeError("node is not on PATH for cron scripts")
-    proc = subprocess.run([node, str(ROOT / "src" / "net-log-run.mjs")], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    try:
+        proc = subprocess.run([node, str(ROOT / "src" / "net-log-run.mjs")], cwd=ROOT, capture_output=True, text=True, timeout=NET_LOG_TIMEOUT)
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"net-log timed out after {NET_LOG_TIMEOUT} s")
     try:
         result = json.loads(proc.stdout.strip().splitlines()[-1])
     except (IndexError, ValueError):

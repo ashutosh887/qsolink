@@ -95,3 +95,16 @@ test("with a proxy secret, unsigned requests get 401 and signed ones pass once",
     await new Promise((r) => server.close(r));
   }
 });
+
+test("a malformed percent escape is a 400, and icon.png has an image content type", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "qsolink-dash-"));
+  const s = await start(dir);
+  try {
+    assert.equal((await fetch(`${s.base}/%E0%A4%A`)).status, 400);
+    const icon = await fetch(`${s.base}/icon.png`);
+    assert.equal(icon.status, 200);
+    assert.equal(icon.headers.get("content-type"), "image/png");
+  } finally {
+    await s.close();
+  }
+});

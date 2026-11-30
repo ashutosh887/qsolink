@@ -5,7 +5,8 @@ import { mkdtemp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import fc from "fast-check";
-import { computeNetLog, failureReason, parseNetLog, renderSummary, writeNetLog } from "../src/netlog.mjs";
+import { computeNetLog, failureReason, parseNetLog, renderSummary, writeNetLog, MODE_BUDGETS, DEFAULT_BUDGET, DEFAULT_MODE, budgetForMode } from "../src/netlog.mjs";
+import { existsSync } from "node:fs";
 import { TEMPLATES, makeRow, toJsonl } from "../src/traffic.mjs";
 
 const T0 = Date.parse("2026-11-29T10:00:00Z");
@@ -74,7 +75,7 @@ const rowArb = fc.record({
   pad: fc.integer({ min: 0, max: 400 }),
 });
 
-test("property: totals equal the sum of their parts", () => {
+test("KG-5: property: totals equal the sum of their parts", () => {
   fc.assert(
     fc.property(fc.array(rowArb, { maxLength: 60 }), fc.integer({ min: 1, max: 4096 }), (specs, budget) => {
       const replies = new Map();
@@ -102,7 +103,7 @@ test("property: totals equal the sum of their parts", () => {
   );
 });
 
-test("writeNetLog writes windows that do not overlap or skip rows", async () => {
+test("KG-5: writeNetLog writes windows that do not overlap or skip rows", async () => {
   const dir = await mkdtemp(join(tmpdir(), "qsolink-netlog-"));
   const data = dir;
   const outbox = join(dir, "outbox");
@@ -134,4 +135,36 @@ test("writeNetLog writes windows that do not overlap or skip rows", async () => 
 test("parseNetLog skips torn lines", () => {
   const good = JSON.stringify({ total: 1, to: "2026-11-29T10:00:00.000Z" });
   assert.equal(parseNetLog(`${good}\n{"total":\nnot json\n`).length, 1);
+});
+
+test("failureReason drops the trailing callsign and the EXERCISE marker so counts group", () => {
+  assert.equal(failureReason("ERR:PART97:NO BUSINESS TRAFFIC N0CALL"), "PART97:NO BUSINESS TRAFFIC");
+  assert.equal(failureReason("ERR:PART97:NO BUSINESS TRAFFIC EXERCISE N0CALL"), "PART97:NO BUSINESS TRAFFIC");
+  assert.equal(failureReason("ERR:BAD ZIP EXERCISE KEY:WX:1 N0CALL"), "BAD ZIP");
+  assert.equal(failureReason("ERR:BAD ZIP KEY:WX:1 N0CALL"), "BAD ZIP");
+  assert.equal(failureReason("ERR:NO SOURCE"), "NO SOURCE"); // a word without a digit is not a callsign
+});
+
+test("the same failure with and without drill and callsign counts as one reason", () => {
+  fc.assert(
+    fc.property(fc.constantFrom("BAD ZIP", "NO MAILBOX", "TX CUT"), fc.constantFrom("N0CALL", "W1AW", "K7ABC"), fc.boolean(), (reason, call, exercise) => {
+      const ex = exercise ? " EXERCISE" : "";
+      assert.equal(failureReason(`ERR:${reason}${ex} KEY:WX:1 ${call}`), reason);
+      assert.equal(failureReason(`ERR:${reason}${ex} ${call}`), reason);
+    }),
+  );
+});
+
+// Runs in the monorepo only: a standalone checkout of crew/ has no ../../src/budget.ts to compare against.
+const gatewayBudget = new URL("../../src/budget.ts", import.meta.url);
+test("net-log budget table equals the gateway's table in src/budget.ts", { skip: !existsSync(gatewayBudget) && "src/budget.ts is not next to crew/" }, async () => {
+  const { BUDGETS, DEFAULT_MODE: GATEWAY_DEFAULT_MODE } = await import(gatewayBudget.href);
+  assert.deepEqual(MODE_BUDGETS, BUDGETS);
+  assert.equal(DEFAULT_MODE, GATEWAY_DEFAULT_MODE);
+  assert.equal(DEFAULT_BUDGET, BUDGETS[GATEWAY_DEFAULT_MODE]);
+});
+
+test("budgetForMode reads QSOLINK_MODE values and falls back to the default for anything else", () => {
+  for (const [mode, bytes] of Object.entries(MODE_BUDGETS)) assert.equal(budgetForMode(mode), bytes);
+  for (const bad of [undefined, "", "toString", "__proto__", "HF300", "nope"]) assert.equal(budgetForMode(bad), DEFAULT_BUDGET);
 });

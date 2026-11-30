@@ -81,10 +81,10 @@
   },
   "highlights": [
     "Cron script polls data/inbox/*.txt every 60 seconds with no model call",
-    "Posts each operator line to the QSOLink gateway and writes the reply to data/outbox/",
+    "Posts each operator line to the QSOLink gateway and writes the reply to data/outbox/ under a unique name",
     "Ghost lines name the exact next line to key",
     "Dashboard page lists every message with callsign, template, reply bytes and ghost line",
-    "Notifies once per failed poll when the gateway is down; lines wait and are retried",
+    "Notifies when the gateway first goes down and when it recovers; lines wait and every poll retries them",
     "Hourly net-log script counts templates, ghost-line rate, byte-budget use, cached weather and the top failure into data/net-log.jsonl, with no model math",
     "A keeper agent owns the goal and checks it hourly, read-only on data/, and quotes the net log"
   ],

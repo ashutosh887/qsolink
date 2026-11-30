@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import { mkdtemp, mkdir, readFile, readdir, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { callGateway, lineFrom, pollOnce } from "../src/poller.mjs";
+import { callGateway, gatewayNotice, lineFrom, outboxName, pollOnce } from "../src/poller.mjs";
+import fc from "fast-check";
 import { parseJsonl } from "../src/traffic.mjs";
 
 const NOW = Date.parse("2026-11-28T12:00:00Z");
@@ -39,13 +40,15 @@ test("lineFrom takes the first non-empty line", () => {
   assert.equal(lineFrom(""), "");
 });
 
-test("a new line is posted to <url>/api/key and the reply lands in outbox, traffic and done", async () => {
+test("KG-1: a new line is posted to <url>/api/key and the reply lands in outbox, traffic and done", async () => {
   const o = await setup({ "W1AW.txt": "WX:97035\n" });
   const g = gateway((l) => okReply(l));
   const r = await pollOnce({ ...o, url: "http://gw.test:8787/", fetchImpl: g.fetchImpl });
   assert.deepEqual(g.calls, [{ url: "http://gw.test:8787/api/key", line: "WX:97035", method: "POST" }]);
   assert.equal(r.processed, 1);
-  assert.equal(await readFile(join(o.outbox, "W1AW.txt"), "utf8"), "OK WX:97035 N0CALL\n");
+  const out = outboxName("W1AW.txt", NOW);
+  assert.equal(await readFile(join(o.outbox, out), "utf8"), "OK WX:97035 N0CALL\n");
+  assert.equal(r.rows[0].file, out);
   assert.deepEqual(await readdir(join(o.inbox, "done")), ["W1AW.txt"]);
   const rows = parseJsonl(await readFile(join(o.data, "traffic.jsonl"), "utf8"));
   assert.equal(rows.length, 1);
@@ -64,7 +67,7 @@ test("a ghost reply is recorded with the next line to key", async () => {
   assert.equal(r.rows[0].ghost, "WX:97035");
 });
 
-test("files are handled once: a second poll makes no gateway call", async () => {
+test("KG-4: files are handled once: a second poll makes no gateway call", async () => {
   const o = await setup({ "W1AW.txt": "WX:97035" });
   const g = gateway((l) => okReply(l));
   await pollOnce({ ...o, fetchImpl: g.fetchImpl });
@@ -80,7 +83,7 @@ test("only .txt files are picked up, in name order", async () => {
   assert.deepEqual(g.calls.map((c) => c.line), ["WX:2", "WX:1"]);
 });
 
-test("unreachable gateway leaves files in inbox, writes nothing, and reports the error", async () => {
+test("KG-2: unreachable gateway leaves files in inbox, writes nothing, and reports the error", async () => {
   const o = await setup({ "W1AW.txt": "WX:97035" });
   const fetchImpl = async () => { throw new TypeError("fetch failed", { cause: { code: "ECONNREFUSED" } }); };
   const r = await pollOnce({ ...o, fetchImpl });
@@ -116,7 +119,7 @@ test("a 4xx rejection becomes a ghost reply ending with the station callsign", a
   const g = gateway(() => ({ status: 400, body: { error: "bad JSON" } }));
   const r = await pollOnce({ ...o, fetchImpl: g.fetchImpl, callsign: "K1TEST" });
   assert.equal(r.rows[0].status, "rejected");
-  assert.equal(await readFile(join(o.outbox, "W1AW.txt"), "utf8"), "ERR:REJECTED KEY:WX:97035 K1TEST\n");
+  assert.equal(await readFile(join(o.outbox, outboxName("W1AW.txt", NOW)), "utf8"), "ERR:REJECTED KEY:WX:97035 K1TEST\n");
 });
 
 test("a line over 300 chars never reaches the gateway", async () => {
@@ -125,7 +128,7 @@ test("a line over 300 chars never reaches the gateway", async () => {
   const r = await pollOnce({ ...o, fetchImpl: g.fetchImpl, callsign: "K1TEST" });
   assert.equal(g.calls.length, 0);
   assert.equal(r.rows[0].status, "rejected");
-  assert.ok((await readFile(join(o.outbox, "W1AW.txt"), "utf8")).trimEnd().endsWith("K1TEST"));
+  assert.ok((await readFile(join(o.outbox, outboxName("W1AW.txt", NOW)), "utf8")).trimEnd().endsWith("K1TEST"));
 });
 
 test("a file younger than minAgeMs is skipped as still being written", async () => {
@@ -139,7 +142,7 @@ test("a file younger than minAgeMs is skipped as still being written", async () 
 test("an outbox file left by a crash is not answered twice", async () => {
   const o = await setup({ "W1AW.txt": "WX:97035" });
   await mkdir(o.outbox, { recursive: true });
-  await writeFile(join(o.outbox, "W1AW.txt"), "already N0CALL\n");
+  await writeFile(join(o.outbox, outboxName("W1AW.txt", NOW)), "already N0CALL\n");
   const g = gateway((l) => okReply(l));
   await pollOnce({ ...o, fetchImpl: g.fetchImpl });
   assert.equal(g.calls.length, 0);
@@ -212,4 +215,71 @@ test("a request never starts when timeoutMs alone exceeds the budget", async () 
   assert.equal(g.calls.length, 0);
   assert.equal(r.deferred, true);
   assert.equal(r.pending, 1);
+});
+
+// Writes a line to the inbox under a reused name, with its own mtime, as an operator keying again would.
+async function key(o, file, line, mtimeMs) {
+  await writeFile(join(o.inbox, file), line);
+  await utimes(join(o.inbox, file), mtimeMs / 1000, mtimeMs / 1000);
+}
+
+test("outboxName keeps the stem and differs for every mtime", () => {
+  fc.assert(
+    fc.property(fc.integer({ min: 1, max: 2e12 }), fc.integer({ min: 1, max: 2e12 }), (a, b) => {
+      assert.match(outboxName("W1AW-7_0930.txt", a), /^W1AW-7_0930-\d+\.txt$/);
+      assert.equal(outboxName("W1AW.txt", a) === outboxName("W1AW.txt", b), a === b);
+    }),
+  );
+});
+
+test("the same inbox name keyed again gets its own gateway call, traffic row and reply", async () => {
+  const o = await setup();
+  const g = gateway((l) => okReply(l));
+  const lines = ["WX:97035", "HFAsk:WHERE IS SHELTER", "POS:W1AW"];
+  for (const [i, line] of lines.entries()) {
+    await key(o, "W1AW.txt", line, NOW + i * 120_000);
+    const r = await pollOnce({ ...o, fetchImpl: g.fetchImpl, now: () => NOW + i * 120_000 + 60_000 });
+    assert.equal(r.processed, 1, `line ${i + 1} was processed`);
+  }
+  assert.deepEqual(g.calls.map((c) => c.line), lines);
+  const rows = parseJsonl(await readFile(join(o.data, "traffic.jsonl"), "utf8"));
+  assert.equal(rows.length, 3);
+  assert.equal(new Set(rows.map((r) => r.file)).size, 3);
+  assert.ok(rows.every((r) => r.callsign === "W1AW"));
+  const replies = await Promise.all(rows.map((r) => readFile(join(o.outbox, r.file), "utf8")));
+  assert.deepEqual(replies, lines.map((l) => `OK ${l} N0CALL\n`));
+  assert.equal((await readdir(join(o.inbox, "done"))).length, 3);
+});
+
+test("a crash after the outbox write still skips the line when the name is reused later", async () => {
+  const o = await setup({ "W1AW.txt": "WX:97035" });
+  await mkdir(o.outbox, { recursive: true });
+  await writeFile(join(o.outbox, outboxName("W1AW.txt", NOW)), "old N0CALL\n");
+  const g = gateway((l) => okReply(l));
+  await pollOnce({ ...o, fetchImpl: g.fetchImpl });
+  assert.equal(g.calls.length, 0);
+  await key(o, "W1AW.txt", "WX:97035", NOW + 300_000); // the operator keys the same name again
+  const r = await pollOnce({ ...o, fetchImpl: g.fetchImpl, now: () => NOW + 400_000 });
+  assert.equal(r.processed, 1);
+  assert.equal(g.calls.length, 1);
+});
+
+test("gatewayNotice reports down once, nothing while it stays down, and recovered once", async () => {
+  const o = await setup();
+  const seq = [true, true, true, false, false, true, false];
+  const got = [];
+  for (const failed of seq) got.push(await gatewayNotice(o.data, failed));
+  assert.deepEqual(got, ["down", null, null, "recovered", null, "down", "recovered"]);
+});
+
+test("pollOnce carries the notice: down on the first failed poll only, recovered on the next good one", async () => {
+  const o = await setup({ "W1AW.txt": "WX:97035" });
+  const dead = async () => { throw Object.assign(new TypeError("fetch failed"), { cause: { code: "ECONNREFUSED" } }); };
+  const g = gateway((l) => okReply(l));
+  const a = await pollOnce({ ...o, fetchImpl: dead });
+  const b = await pollOnce({ ...o, fetchImpl: dead });
+  const c = await pollOnce({ ...o, fetchImpl: g.fetchImpl });
+  const d = await pollOnce({ ...o, fetchImpl: g.fetchImpl });
+  assert.deepEqual([a.notice, b.notice, c.notice, d.notice], ["down", null, "recovered", null]);
+  assert.equal(c.processed, 1);
 });

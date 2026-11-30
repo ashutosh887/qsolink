@@ -21,7 +21,7 @@ test("operator callsign comes from the file name", () => {
   assert.equal(callsignFromFile("W1AWX123.txt"), "UNKNOWN");
 });
 
-test("an ok row has exactly the documented fields and a null ghost", () => {
+test("KG-3: an ok row has exactly the documented fields and a null ghost", () => {
   const row = makeRow({ time: T, file: "W1AW.txt", line: "WX:97035", reply: "PDX 54F CLR N0CALL" });
   assert.deepEqual(Object.keys(row).sort(), [...ROW_FIELDS].sort());
   assert.deepEqual(row, { time: "2026-11-28T12:00:00.000Z", callsign: "W1AW", template: "WX", bytes: 18, lineBytes: 8, ghost: null, status: "ok", file: "W1AW.txt" });

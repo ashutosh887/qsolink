@@ -7,7 +7,7 @@
 //   ghosts        replies the gateway sent that start with ERR:
 //   rejected      lines the poller refused itself
 //   ghostRatePct  (ghosts + rejected) / total * 100, one decimal
-//   budget        byte budget for one reply (QSOLINK_BUDGET_BYTES, default 256, the hf300 value in the gateway's table)
+//   budget        byte budget for one reply (QSOLINK_BUDGET_BYTES if set, else the table value for QSOLINK_MODE; hf300 is 256)
 //   budgetUsePct  bytes / (total * budget) * 100, one decimal
 //   cached        ok replies that start with "CACHED <age>:" (NOAA outage replay)
 //   failures      count per reason, from the ERR: text of each failed reply
@@ -17,17 +17,29 @@ import { join } from "node:path";
 import { TEMPLATES, parseJsonl } from "./traffic.mjs";
 
 export const HOUR_MS = 3_600_000;
-export const DEFAULT_BUDGET = 256;
+// Mirror of BUDGETS in ../src/budget.ts. This app installs on its own, so it cannot import the gateway's table;
+// test/netlog.test.mjs fails if the two differ.
+export const MODE_BUDGETS = { hf300: 256, hf1200: 1024, vara: 4096 };
+export const DEFAULT_MODE = "hf300";
+export const DEFAULT_BUDGET = MODE_BUDGETS[DEFAULT_MODE];
+
+// Budget for a QSOLINK_MODE value; an unset or unknown mode gives the default mode's budget.
+export function budgetForMode(mode) {
+  return Object.hasOwn(MODE_BUDGETS, mode ?? "") ? MODE_BUDGETS[mode] : DEFAULT_BUDGET;
+}
 const CACHED = /^CACHED \d+[MHD]:/;
 
 const pct = (n, d) => (d === 0 ? 0 : Math.round((n / d) * 1000) / 10);
 
-// "ERR:BAD ZIP KEY:WX:97035 N0CALL" gives "BAD ZIP". A reply that is missing gives "UNKNOWN".
+// "ERR:BAD ZIP KEY:WX:97035 N0CALL" gives "BAD ZIP". The trailing callsign and the drill EXERCISE marker are not part of the reason.
+// A reply that is missing gives "UNKNOWN".
 export function failureReason(reply) {
   if (typeof reply !== "string" || !reply.startsWith("ERR:")) return "UNKNOWN";
-  const body = reply.slice(4);
+  const body = reply.slice(4).trim();
   const i = body.indexOf(" KEY:");
-  return (i >= 0 ? body.slice(0, i) : body.trim()).trim() || "UNKNOWN";
+  let reason = i >= 0 ? body.slice(0, i) : body.replace(/\s+(?=[A-Z0-9]*\d)[A-Z0-9]{3,7}$/, "");
+  reason = reason.replace(/\s+EXERCISE$/, "").trim();
+  return reason || "UNKNOWN";
 }
 
 // rows: valid traffic rows already inside the window. replies: Map of row.file to the reply text from data/outbox/.

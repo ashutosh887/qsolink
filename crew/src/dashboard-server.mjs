@@ -21,6 +21,8 @@ const TYPES = {
   ".js": "text/javascript; charset=utf-8",
   ".css": "text/css; charset=utf-8",
   ".json": "application/json; charset=utf-8",
+  ".png": "image/png",
+  ".svg": "image/svg+xml",
 };
 
 export function createDashboard({ dataDir = join(root, "data"), uiDir = join(root, "ui"), proxySecret = "" } = {}) {
@@ -54,7 +56,12 @@ export function createDashboard({ dataDir = join(root, "data"), uiDir = join(roo
         const text = await readFile(join(dataDir, "status.json"), "utf8").catch(() => "null");
         return send(200, text.trim() || "null");
       }
-      let rel = decodeURIComponent(path);
+      let rel;
+      try {
+        rel = decodeURIComponent(path);
+      } catch {
+        return send(400, { error: "bad path" });
+      }
       if (rel.endsWith("/")) rel += "index.html";
       const file = normalize(join(uiDir, rel));
       if (!file.startsWith(uiDir + sep)) return send(404, "not found", "text/plain");
