@@ -13,7 +13,7 @@
 ![properties](https://img.shields.io/badge/properties-49-informational.svg)
 ![built with Kiro](https://img.shields.io/badge/built%20with-Kiro-7c3aed.svg)
 
-[Site](https://qsolink.vercel.app) · [Try it](https://qsolink.vercel.app/demo) · [Video](https://www.youtube.com/watch?v=lTUVzJzVmjY) · [Blog](https://dev.to/ashutosh887/what-i-learned-about-kiro-by-making-it-answer-ham-radio-in-one-256-byte-turn-3j4) · [Devpost](https://devpost.com/software/qsolink) · [Built with Kiro](#built-with-kiro) · [Docs](#docs)
+[Site](https://qsolink.vercel.app) · [Try it](https://qsolink.vercel.app/demo) · [Video](https://www.youtube.com/watch?v=lTUVzJzVmjY) · [Blog](https://dev.to/ashutosh887/what-i-learned-about-kiro-by-making-it-answer-ham-radio-in-one-256-byte-turn-3j4) · [Devpost](https://devpost.com/software/qsolink) · [LinkedIn post](https://www.linkedin.com/feed/update/urn:li:activity:7534155333678747648/) · [X post](https://x.com/ashutosh887_/status/2128389601903702032) · [Built with Kiro](#built-with-kiro) · [Docs](#docs)
 
 <br>
 
@@ -120,7 +120,7 @@ Kiro built QSOLink and runs it. Each operator line is one headless `kiro-cli` tu
 | Headless CLI | [`src/agents.ts`](src/agents.ts) | One `kiro-cli chat --v3 --no-interactive --agent qsolink` turn per line, with `--trust-tools=@noaa,@aprs,@reply`. | The first live run caught three problems the unit tests could not. A `live` CI job runs a real line and the red-team line. |
 | Property-based tests | [`test/`](test/) | fast-check for the parser, budget, dictionary, ghost lines, model-step checks, drill marking, the Winlink format and KISS framing. | 476 tests pass. Fuzz tests found six bugs, all fixed. |
 
-What the live runs taught me about Kiro, with the error text and each fix, is in the blog post [What I learned about Kiro by making it answer ham radio in one 256-byte turn](https://dev.to/ashutosh887/what-i-learned-about-kiro-by-making-it-answer-ham-radio-in-one-256-byte-turn-3j4).
+What the live runs taught me about Kiro, with the error text and each fix, is in the blog post [What I learned about Kiro by making it answer ham radio in one 256-byte turn](https://dev.to/ashutosh887/what-i-learned-about-kiro-by-making-it-answer-ham-radio-in-one-256-byte-turn-3j4). My favorite thing about Kiro, and how it changed the way I build agents, is in my posts on [LinkedIn](https://www.linkedin.com/feed/update/urn:li:activity:7534155333678747648/) and [X](https://x.com/ashutosh887_/status/2128389601903702032).
 
 ### Specs
 
